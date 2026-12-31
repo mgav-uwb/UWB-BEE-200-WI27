@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Project I: bridge or buffered divider · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="../index.html">← course hub</a> · <a href="index.html">design projects</a></div>
+  <h1>Design Project I</h1>
+  <div class="sub">Wheatstone bridge or op-amp buffer · direct current (DC) · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>You design, build and demonstrate one of two circuits: a Wheatstone bridge that measures an unknown resistance over a range, or an adjustable voltage divider followed by a unity-gain operational amplifier (op-amp) buffer. The brief is in the lab manual on Canvas. The tools here evaluate values that you choose.</p>
+    <ul class="toc">
+      <li><a href="#follower">1 · Voltage follower</a></li>
+      <li><a href="#power">2 · Power rating</a></li>
+      <li><a href="#bridge">3 · Bridge</a></li>
+      <li><a href="#check">4 · Self-check</a></li>
+      <li><a href="#report">5 · Report</a></li>
+    </ul>
+  </section>
+
+  <section class="read" id="follower">
+    <h2><span class="kind">Tutorial</span>1 · The ideal op-amp and the voltage follower</h2>
+    <p>A voltage divider holds its calculated voltage only while nothing draws current from it. A load resistor R<sub>L</sub> sits in parallel with the lower resistor, lowers the resistance of that side and pulls the output down. The smaller R<sub>L</sub>, the larger the droop.</p>
+    <div class="def"><span class="tag">Ideal op-amp with negative feedback</span>
+      No current enters either input. The output resistance is zero. The output takes whatever voltage makes the two inputs equal (v<sub>+</sub> = v<sub>−</sub>), as long as that voltage lies between the supply limits.</div>
+    <p>A <strong>voltage follower</strong> (unity-gain buffer) wires the output straight back to the inverting (−) input and takes the signal at the non-inverting (+) input. Then v<sub>o</sub> = v<sub>+</sub>. The divider sees an input that draws no current, and the load is fed by the op-amp, whose power comes from its supply pins.</p>
+    <div class="fig"><svg id="figFollow" class="sch" viewBox="0 0 520 220" role="img" aria-label="Voltage divider feeding a voltage follower that drives a load resistor"></svg></div>
+    <div class="warn"><span class="tag">Real parts</span>The output cannot go above the positive supply V+ or below the negative supply V−, and most op-amps stop 1 V or more short of each. It can also supply only a limited current, typically a few tens of milliamperes (mA). Read both limits in the data sheet of the op-amp in your kit.</div>
+  </section>
+
+  <section class="tool">
+    <h2><span class="kind">Tool</span>Divider with and without the buffer</h2>
+    <p>A potentiometer (pot) between an optional resistor above and one below. Enter your own values (for example 470, 4.7k). A value of 0 means a wire.</p>
+    <div class="fields">
+      <label><span>Divider source V<sub>s</sub> (V)</span> <input type="text" id="dVs" value="9"></label>
+      <label><span>Resistor above the pot (Ω)</span> <input type="text" id="dRt" value="0"></label>
+      <label><span>Potentiometer, end to end (Ω)</span> <input type="text" id="dRp" value="10k"></label>
+      <label><span>Resistor below the pot (Ω)</span> <input type="text" id="dRb" value="0"></label>
+      <label><span>Op-amp supply V+ (V)</span> <input type="text" id="dVp" value="9"></label>
+      <label><span>Op-amp supply V− (V)</span> <input type="text" id="dVn" value="0"></label>
+      <label><span>Output stops short of each supply by (V)</span> <input type="text" id="dHr" value="1.5"></label>
+    </div>
+    <div id="dSliders"></div>
+    <div class="row">
+      <div class="panel"><dl class="readout" id="dOut"></dl><p id="dNote"></p></div>
+      <div class="panel"><svg id="dPlot" class="plot" viewBox="0 0 460 280" role="img" aria-label="Load voltage against load resistance, with and without the buffer"></svg></div>
+    </div>
+  </section>
+
+  <section class="read" id="power">
+    <h2><span class="kind">Tutorial</span>2 · Resistor power rating</h2>
+    <p>A resistor turns electrical power into heat. The resistors in the kit are rated for a quarter of a watt (0.25 W); above that they overheat, drift in value and can burn.</p>
+    <div class="def"><span class="tag">Formulas</span>P = V<sup>2</sup>/R = I<sup>2</sup>R = VI, with V the voltage across the resistor itself and I the current through it.</div>
+    <p>Check each resistor at its <strong>worst case</strong>: the setting of the adjustable parts, and the load or unknown, that puts the most power into it. A potentiometer's rating applies to its whole track. When only part of the track carries current, that part can take only its share, so the limit is really a current: I<sub>max</sub> = √(P<sub>rated</sub> / R<sub>pot</sub>).</p>
+  </section>
+
+  <section class="tool">
+    <h2><span class="kind">Tool</span>Power calculator</h2>
+    <div class="fields">
+      <label><span>Resistance R (Ω)</span> <input type="text" id="pR" value="1k"></label>
+      <label><span>Known quantity</span> <select id="pKind"><option value="V">voltage across (V)</option><option value="I">current through (A)</option></select></label>
+      <label><span>Its value</span> <input type="text" id="pX" value="5"></label>
+      <label><span>Rating</span> <select id="pW"><option value="0.125">1/8 W</option><option value="0.25" selected>1/4 W</option><option value="0.5">1/2 W</option></select></label>
+    </div>
+    <dl class="readout" id="pOut"></dl>
+  </section>
+
+  <section class="read" id="bridge">
+    <h2><span class="kind">Tutorial</span>3 · The Wheatstone bridge</h2>
+    <p>A bridge is two voltage dividers across one source, with a current meter or voltmeter between their midpoints A and B. The unknown R<sub>x</sub> is in one divider and an adjustable resistance R<sub>v</sub> in the other. Adjust R<sub>v</sub> until the meter reads zero: the two dividers then split the source in the same ratio.</p>
+    <div class="fig"><svg id="figBridge" class="sch" viewBox="0 0 440 220" role="img" aria-label="Wheatstone bridge with ratio arms Ra and Rb, adjustable resistor Rv and unknown Rx"></svg></div>
+    <div class="def"><span class="tag">Balance (no current between A and B)</span>R<sub>x</sub> / R<sub>b</sub> = R<sub>v</sub> / R<sub>a</sub></div>
+    <p>The reading does not depend on the source voltage or on the meter's calibration, only on three known resistances. The two ratio arms R<sub>a</sub> and R<sub>b</sub> set which unknowns the travel of the potentiometer can reach. A wanted range that uses more of the travel is read more finely. The names here are this page's; match them to the labels in your own schematic.</p>
+  </section>
+
+  <section class="tool">
+    <h2><span class="kind">Tool</span>Bridge range explorer</h2>
+    <p>Enter your ratio arms and potentiometer. The tool shows which unknowns can be nulled and the largest power each part can see. The wanted range is optional.</p>
+    <div class="fields">
+      <label><span>Source V<sub>s</sub> (V)</span> <input type="text" id="bVs" value="5"></label>
+      <label><span>Ratio arm R<sub>a</sub> (Ω)</span> <input type="text" id="bRa" value="2.2k"></label>
+      <label><span>Ratio arm R<sub>b</sub> (Ω)</span> <input type="text" id="bRb" value="2.2k"></label>
+      <label><span>Pot, smallest setting (Ω)</span> <input type="text" id="bMin" value="0"></label>
+      <label><span>Pot, largest setting (Ω)</span> <input type="text" id="bMax" value="1k"></label>
+      <label><span>Wanted range, from (Ω)</span> <input type="text" id="bLo" value="" placeholder="optional"></label>
+      <label><span>Wanted range, to (Ω)</span> <input type="text" id="bHi" value="" placeholder="optional"></label>
+      <label><span>Try an unknown R<sub>x</sub> (Ω)</span> <input type="text" id="bX" value="" placeholder="optional"></label>
+      <label><span>Rating</span> <select id="bW"><option value="0.125">1/8 W</option><option value="0.25" selected>1/4 W</option><option value="0.5">1/2 W</option></select></label>
+    </div>
+    <p id="bSpan"></p>
+    <div class="row">
+      <div class="panel"><svg id="bPlot" class="plot" viewBox="0 0 460 280" role="img" aria-label="Unknown resistance that balances the bridge against the potentiometer setting"></svg></div>
+      <div class="panel scroll"><table id="bPow"></table><p id="bPot"></p>
+        <p class="dim">Worst case over the potentiometer's travel and over the wanted range of R<sub>x</sub> (the reachable span when no range is entered). The meter and the source are ideal.</p></div>
+    </div>
+  </section>
+
+  <section class="check" id="check">
+    <h2><span class="kind">Self-check</span>4 · Background concepts</h2>
+    <p class="dim">Ungraded. Pick an answer to see whether it is right and why.</p>
+    <div id="quiz"></div>
+  </section>
+
+  <section class="read" id="report">
+    <h2><span class="kind">Report</span>5 · What the report needs</h2>
+    <p>An individual, typed report on your own circuit. The brief in the lab manual on Canvas has the requirements in full, including any page limit; the due date is on the <a href="../schedule/index.html">schedule</a>.</p>
+    <ul class="checklist">
+      <li><label><input type="checkbox"> <span><strong>Objective:</strong> what your circuit has to do, with the numbers it has to meet.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>Circuit design:</strong> the schematic with every value, how you got the values, and the power check for each resistor.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>Implementation:</strong> the values measured with the digital multimeter (DMM) and your data: for the bridge, the settings at balance and the resistances they give; for the divider, the output voltage at each load, with and without the buffer.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>Photographs:</strong> the circuit you built, its input and its output (meter or oscilloscope screen), readable and labeled.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>Explanation:</strong> why the circuit does its job, in your own words.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>LTspice simulation:</strong> of the circuit with your values, compared with what you measured.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>Summary:</strong> whether the requirement was met, by how much it missed, and what explains the difference.</span></label></li>
+      <li><label><input type="checkbox"> <span>Demonstration of the working circuit at the bench.</span></label></li>
+    </ul>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+
+<script type="module">
+import { $, formatEng, selfCheck, slider } from '../lib/ui.js';
+import { plot, sample } from '../lib/plot.js';
+import { schematic } from '../lib/schematic.js';
+import { readField, watchFields } from './common.js';
+
+/* ───────── figures ───────── */
+
+// Divider into a voltage follower with a load.
+function drawFollower() {
+  const s = schematic($('figFollow'));
+  s.vsource(50, 190, 50, 40, { label: 'Vs', side: -1 });
+  s.wire([[50, 40], [150, 40]]);
+  s.resistor(150, 40, 150, 110, { label: 'upper' });
+  s.resistor(150, 110, 150, 190, { label: 'lower' });
+  s.wire([[150, 110], [286, 110]]);
+  s.dot(150, 110);
+  s.opamp(350, 125, { minusTop: false });
+  s.wire([[286, 140], [268, 140], [268, 175], [378, 175], [378, 125]]);
+  s.wire([[350, 125], [440, 125]]);
+  s.dot(378, 125);
+  s.resistor(440, 125, 440, 190, { label: 'RL' });
+  s.wire([[50, 190], [440, 190]]);
+  s.ground(250, 190);
+  s.text(318, 84, 'op-amp (V+, V−)', 'middle');
+  s.text(410, 117, 'vo', 'middle');
+}
+
+// Wheatstone bridge with this page's part names.
+function drawBridge() {
+  const s = schematic($('figBridge'));
+  s.vsource(50, 190, 50, 30, { label: 'Vs', side: -1 });
+  s.wire([[50, 30], [330, 30]]);
+  s.wire([[50, 190], [330, 190]]);
+  s.resistor(160, 30, 160, 110, { label: 'Ra', side: -1 });
+  s.pot(160, 110, 160, 190, { label: 'Rv', side: -1 });
+  s.resistor(330, 30, 330, 110, { label: 'Rb' });
+  s.resistor(330, 110, 330, 190, { label: 'Rx' });
+  s.meter(160, 110, 330, 110, 'A');
+  s.dot(160, 110); s.dot(330, 110); s.dot(160, 30); s.dot(160, 190);
+  s.text(170, 103, 'A');
+  s.text(320, 103, 'B', 'end');
+  s.ground(245, 190);
+}
+
+/* ───────── divider with and without buffer ───────── */
+
+const divider = { wiper: 0.5, load: 10e3 };
+
+// Voltage at the tap, with `load` ohms from the tap to ground (Infinity when nothing is connected).
+function tapVoltage(v, load) {
+  const upper = v.Rt + (1 - divider.wiper) * v.Rp;
+  const lower = v.Rb + divider.wiper * v.Rp;
+  const low = lower === 0 ? 0 : 1 / (1 / lower + 1 / load);
+  return v.Vs * low / (upper + low);
+}
+
+// Follower output for an input voltage: the input itself, limited by the supplies.
+function followerOutput(v, vin) {
+  return Math.min(Math.max(vin, v.Vn + v.Hr), v.Vp - v.Hr);
+}
+
+// Read the fields; null when one is bad or the supplies leave no output range.
+function dividerValues() {
+  const v = {
+    Vs: readField('dVs'), Rt: readField('dRt', { zero: true }), Rp: readField('dRp'), Rb: readField('dRb', { zero: true }),
+    Vp: readField('dVp', { min: -1000 }), Vn: readField('dVn', { min: -1000 }), Hr: readField('dHr', { zero: true }),
+  };
+  if (Object.values(v).some(isNaN) || v.Vp - v.Hr <= v.Vn + v.Hr) return null;
+  return v;
+}
+
+// Recompute the readouts and the plot.
+function updateDivider() {
+  const v = dividerValues();
+  if (!v) {
+    $('dOut').innerHTML = '';
+    $('dNote').innerHTML = '<span class="no">Check the values: each must be a number, and V+ must be above V− by more than twice the last entry.</span>';
+    $('dPlot').textContent = '';
+    return;
+  }
+  const open = tapVoltage(v, Infinity);
+  const bare = tapVoltage(v, divider.load);
+  const buffered = followerOutput(v, open);
+  const fullWiper = divider.wiper;
+  divider.wiper = 0; const lowest = tapVoltage(v, Infinity);
+  divider.wiper = 1; const highest = tapVoltage(v, Infinity);
+  divider.wiper = fullWiper;
+  const droop = open > 0 ? (open - bare) / open * 100 : 0;
+  const row = (name, value) => `<dt>${name}</dt><dd>${value}</dd>`;
+  $('dOut').innerHTML =
+    row('Open-circuit range over the pot travel', `${formatEng(lowest, 'V')} to ${formatEng(highest, 'V')}`) +
+    row('Open-circuit voltage now', formatEng(open, 'V')) +
+    row('Load voltage, no buffer', formatEng(bare, 'V')) +
+    row('Droop, no buffer', droop.toFixed(1) + ' %') +
+    row('Load current, no buffer', formatEng(bare / divider.load, 'A')) +
+    row('Load voltage, with buffer', formatEng(buffered, 'V')) +
+    row('Load current, with buffer', formatEng(buffered / divider.load, 'A'));
+  const notes = [];
+  if (Math.abs(buffered - open) > 1e-9) notes.push(`<span class="no">Clipped:</span> the input asks for ${formatEng(open, 'V')}, but the output can only reach ${formatEng(v.Vn + v.Hr, 'V')} to ${formatEng(v.Vp - v.Hr, 'V')}.`);
+  if (Math.abs(buffered / divider.load) > 0.02) notes.push('<span class="no">Over 20 mA:</span> more than many op-amps can supply. Check the data sheet.');
+  $('dNote').innerHTML = notes.join('<br>') || '<span class="dim">The buffer is ideal inside its supply limits.</span>';
+
+  const values = [open, buffered, v.Vs];
+  const top = Math.max(...values) * 1.15, bottom = Math.min(0, ...values);
+  plot($('dPlot'), {
+    x: { min: 100, max: 1e6, log: true, label: 'load resistance RL (Ω)' },
+    y: { min: bottom, max: top, label: 'load voltage (V)' },
+    legend: 'br',
+    series: [
+      { points: sample((r) => tapVoltage(v, r), 100, 1e6, 200, true), color: '#b8521c', label: 'no buffer' },
+      { points: sample(() => buffered, 100, 1e6, 2, true), color: '#2a62a8', label: 'buffer' },
+    ],
+    marks: [{ x: divider.load, y: bare, color: '#b8521c' }, { x: divider.load, y: buffered, color: '#2a62a8' }],
+  });
+}
+
+/* ───────── power calculator ───────── */
+
+// Power in one resistor and the limits that follow from its rating.
+function updatePower() {
+  const R = readField('pR'), x = readField('pX', { zero: true }), rating = Number($('pW').value);
+  if (isNaN(R) || isNaN(x)) { $('pOut').innerHTML = '<dt>Enter a resistance and a value</dt><dd></dd>'; return; }
+  const P = $('pKind').value === 'V' ? x * x / R : x * x * R;
+  const row = (name, value) => `<dt>${name}</dt><dd>${value}</dd>`;
+  $('pOut').innerHTML =
+    row('Power', formatEng(P, 'W')) +
+    row('Share of the rating', (P / rating * 100).toFixed(0) + ' % ' + (P > rating ? '<span class="no">over the rating</span>' : '<span class="ok">within the rating</span>')) +
+    row('Largest voltage across this R', formatEng(Math.sqrt(rating * R), 'V')) +
+    row('Largest current through this R', formatEng(Math.sqrt(rating / R), 'A'));
+}
+
+/* ───────── bridge range explorer ───────── */
+
+// Read the fields; `lo` and `hi` are NaN unless a complete wanted range is entered.
+function bridgeValues() {
+  const v = {
+    Vs: readField('bVs'), Ra: readField('bRa'), Rb: readField('bRb'),
+    min: readField('bMin', { zero: true }), max: readField('bMax'),
+  };
+  if (Object.values(v).some(isNaN) || v.max <= v.min) return null;
+  v.lo = readField('bLo', { zero: true });
+  v.hi = readField('bHi');
+  if (!(v.hi >= v.lo)) v.lo = v.hi = NaN;
+  v.x = readField('bX', { zero: true });
+  v.rating = Number($('bW').value);
+  return v;
+}
+
+// Power in a resistor r that is in series with `other` across the source.
+function branchPower(Vs, r, other) {
+  if (r + other === 0) return 0;
+  const i = Vs / (r + other);
+  return i * i * r;
+}
+
+// Keep a value inside [low, high].
+function clamp(value, low, high) {
+  return Math.min(Math.max(value, low), high);
+}
+
+// Recompute the span, the plot and the worst-case power table.
+function updateBridge() {
+  const v = bridgeValues();
+  if (!v) {
+    $('bSpan').innerHTML = '<span class="no">Check the values: the largest pot setting must exceed the smallest, and the arms must be above zero.</span>';
+    $('bPow').innerHTML = ''; $('bPot').innerHTML = ''; $('bPlot').textContent = '';
+    return;
+  }
+  const ratio = v.Rb / v.Ra;
+  const low = v.min * ratio, high = v.max * ratio;
+  const wanted = !isNaN(v.lo);
+  let text = `Unknowns that can be nulled: <strong>${formatEng(low, 'Ω')} to ${formatEng(high, 'Ω')}</strong>.`;
+  if (wanted) {
+    const covered = low <= v.lo * (1 + 1e-9) && high >= v.hi * (1 - 1e-9);
+    text += covered ? ' <span class="ok">The wanted range is covered.</span>' : ' <span class="no">The wanted range is not fully covered.</span>';
+  }
+  if (!isNaN(v.x)) {
+    const setting = v.x / ratio;
+    text += setting >= v.min && setting <= v.max
+      ? `<br>R<sub>x</sub> = ${formatEng(v.x, 'Ω')} balances with the pot at ${formatEng(setting, 'Ω')}.`
+      : `<br>R<sub>x</sub> = ${formatEng(v.x, 'Ω')} cannot be nulled: it would need ${formatEng(setting, 'Ω')} from the pot.`;
+  }
+  $('bSpan').innerHTML = text;
+
+  const xLow = wanted ? v.lo : low, xHigh = wanted ? v.hi : high;
+  const parts = [
+    ['R<sub>a</sub>', branchPower(v.Vs, v.Ra, v.min)],
+    ['Potentiometer', branchPower(v.Vs, clamp(v.Ra, v.min, v.max), v.Ra)],
+    ['R<sub>b</sub>', branchPower(v.Vs, v.Rb, xLow)],
+    ['R<sub>x</sub>', branchPower(v.Vs, clamp(v.Rb, xLow, xHigh), v.Rb)],
+  ];
+  $('bPow').innerHTML = '<tr><th>Part</th><th>Worst power</th><th>Rating</th></tr>' + parts.map(([name, P]) =>
+    `<tr><td>${name}</td><td class="num">${formatEng(P, 'W')}</td><td>${P > v.rating ? '<span class="no">over</span>' : '<span class="ok">within</span>'}</td></tr>`).join('');
+  const current = v.Vs / (v.Ra + v.min);
+  const allowed = Math.sqrt(v.rating / v.max);
+  $('bPot').innerHTML = `Largest current in the pot track: ${formatEng(current, 'A')}; its rating allows ${formatEng(allowed, 'A')}. ` +
+    (current > allowed ? '<span class="no">Over.</span>' : '<span class="ok">Within.</span>');
+
+  const lines = wanted ? [{ y: v.lo, label: 'wanted from' }, { y: v.hi, label: 'wanted to' }] : [];
+  plot($('bPlot'), {
+    x: { min: 0, max: v.max, label: 'potentiometer setting (Ω)', eng: true },
+    y: { min: 0, max: Math.max(high, wanted ? v.hi : 0) * 1.12, label: 'Rx at balance (Ω)', eng: true },
+    series: [{ points: [[v.min, low], [v.max, high]] }],
+    hlines: lines,
+  });
+}
+
+/* ───────── start ───────── */
+
+drawFollower();
+drawBridge();
+slider($('dSliders'), { label: 'Wiper position', min: 0, max: 1, value: 0.5, step: 0.005, format: (a) => (a * 100).toFixed(1) + ' %' },
+  (a) => { divider.wiper = a; updateDivider(); });
+slider($('dSliders'), { label: 'Load R<sub>L</sub>', min: 100, max: 1e6, value: 10e3, log: true, format: (r) => formatEng(r, 'Ω') },
+  (r) => { divider.load = r; updateDivider(); });
+watchFields(['dVs', 'dRt', 'dRp', 'dRb', 'dVp', 'dVn', 'dHr'], updateDivider);
+watchFields(['pR', 'pKind', 'pX', 'pW'], updatePower);
+watchFields(['bVs', 'bRa', 'bRb', 'bMin', 'bMax', 'bLo', 'bHi', 'bX', 'bW'], updateBridge);
+
+selfCheck($('quiz'), [
+  { q: 'A load is connected to the output of an unbuffered voltage divider. The output voltage',
+    opts: ['rises', 'falls', 'stays the same'], a: 1,
+    why: 'The load is in parallel with the lower resistor, which lowers that side of the divider.' },
+  { q: 'An ideal op-amp follower draws how much current from the divider that feeds it?',
+    opts: ['The load current', 'Half the load current', 'None'], a: 2,
+    why: 'The ideal inputs draw no current. The load current comes from the supply pins through the output.' },
+  { q: 'A follower runs from supplies of 5 V and 0 V. Its input is 7 V. The output is',
+    opts: ['7 V', 'at most 5 V', '0 V'], a: 1,
+    why: 'The output cannot leave the range of the supplies. A real part usually stops somewhat short of 5 V.' },
+  { q: 'A 100 Ω, 1/4 W resistor has 10 V across it. What happens?',
+    opts: ['It dissipates 0.1 W, which is fine', 'It dissipates 1 W, four times its rating', 'It dissipates 10 W'], a: 1,
+    why: 'P = V²/R = 100/100 = 1 W.' },
+  { q: 'In a balanced bridge the source voltage is doubled. The bridge',
+    opts: ['stays balanced', 'becomes unbalanced', 'balances only after readjusting the potentiometer'], a: 0,
+    why: 'Balance depends on resistance ratios only. The power in every resistor becomes four times larger.' },
+]);
+</script>
+</body>
+</html>

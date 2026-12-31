@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equipment Exercise I: Resistors, Breadboards, Supplies and Multimeters · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lib/lab.css">
+<style>
+  .res{cursor:default}
+  .band{cursor:pointer}
+  .swatches{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
+  .swatches button{width:26px;height:22px;padding:0;border-radius:5px}
+  .swatches button.sel{outline:3px solid var(--sky-d);outline-offset:1px}
+  .bandrow{display:grid;grid-template-columns:6.2em 1fr;align-items:center;gap:4px 8px;font-size:14px}
+  .hole{fill:#3b3a44;cursor:pointer}
+  .hole.net{fill:#e0483c;stroke:#7a1a12;stroke-width:1}
+  .hole.pick{fill:#ffd23c;stroke:#7a5600;stroke-width:1.5}
+  .bb text{font:10px ui-monospace,Menlo,monospace;fill:#6a6975}
+  .bench td input{width:7em}
+  .meter{font:600 17px ui-monospace,Menlo,monospace;background:#1d2b23;color:#9ff0b8;border-radius:6px;padding:2px 9px;display:inline-block;min-width:6.5em;text-align:right}
+  .sch text{font:13px "Source Sans 3",sans-serif;fill:#26252e}
+  .sch .w{stroke:#26252e;stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="../../index.html">← course hub</a></div>
+  <h1>Equipment Exercise I</h1>
+  <div class="sub">Resistors, breadboards, power supplies and multimeters · Week 1 · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>In the first meeting you pick two resistors by their color bands, build them into a series circuit and a parallel circuit on a breadboard, and confirm Ohm's law, Kirchhoff's voltage law (KVL) and Kirchhoff's current law (KCL) with a multimeter. The procedure and the data sheet are in the lab manual on Canvas (Lab Learning Exercise I, with Appendices A and B). This page covers the same ground with tools you can try before you reach the bench.</p>
+    <ul class="toc">
+      <li><a href="#code">1 · Color code</a></li>
+      <li><a href="#board">2 · Breadboard</a></li>
+      <li><a href="#meter">3 · Multimeter</a></li>
+      <li><a href="#bench">4 · Practice bench</a></li>
+      <li><a href="#check">5 · Self-check</a></li>
+    </ul>
+  </section>
+
+  <section class="read" id="code">
+    <h2><span class="kind">Tutorial</span>1 · Reading a resistor</h2>
+    <p>The resistors in the lab kit have a tolerance of 1% and carry <strong>five bands</strong>: three digits, a multiplier, and a tolerance band that sits a little apart from the others. Read from the end where the bands are closest together.</p>
+    <div class="def"><span class="tag">Rule</span>
+      value = (digit 1, digit 2, digit 3) × 10<sup>multiplier</sup> ohms (Ω).
+      A brown fifth band is 1%: the real resistance lies between 0.99 and 1.01 times the marked value.</div>
+    <p>The marked value is the <strong>nominal</strong> value. Manufacturers make 1% resistors only at the 96 values per decade of the <strong>E96 series</strong> (1.00, 1.02, 1.05, … 9.53, 9.76), spaced about 2.4% apart so that the tolerance ranges of neighbors meet. A design that calls for 5.00 kΩ uses the nearest one, 4.99 kΩ.</p>
+  </section>
+
+  <section class="tool">
+    <h2><span class="kind">Tool</span>Color-code reader</h2>
+    <div class="row">
+      <div class="panel">
+        <svg id="resSvg" viewBox="0 0 420 120" role="img" aria-label="Resistor with five color bands"></svg>
+        <p><label>Value <input type="text" id="resIn" value="3.01k" aria-describedby="resHelp"></label>
+          <span id="resHelp" class="dim">for example 3.01k, 6.04k, 49.9, 10M</span></p>
+        <p id="resOut"></p>
+      </div>
+      <div class="panel">
+        <p class="dim" style="margin-top:0">Or set each band. Click a band on the resistor to select it.</p>
+        <div class="bandrow" id="bandRows"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="read" id="board">
+    <h2><span class="kind">Tutorial</span>2 · How a breadboard is wired</h2>
+    <p>Under the plastic, metal clips join groups of holes. Two leads pushed into the same group are connected, with no solder and no wire.</p>
+    <ul>
+      <li><strong>Terminal strips</strong> (the middle): each column of five holes, a to e, is one clip. The column f to j below the center trench is a separate clip.</li>
+      <li><strong>Power rails</strong> (top and bottom): each long row is one clip running the length of the board. On some boards a rail is split at the middle and needs a short jumper to join its two halves.</li>
+      <li><strong>The trench</strong> separates the upper and lower strips. Chips straddle it so that each pin gets its own column.</li>
+    </ul>
+    <p>A component must have its two leads in <em>different</em> groups. With both leads in one column, the clip shorts it out and no current flows through it.</p>
+  </section>
+
+  <section class="tool">
+    <h2><span class="kind">Tool</span>Breadboard explorer</h2>
+    <p>Click a hole. The holes connected to it turn red.
+      <label style="margin-left:12px"><input type="checkbox" id="split"> rails split at the middle</label></p>
+    <div class="panel"><svg id="bb" class="bb" viewBox="0 0 660 272" role="img" aria-label="Breadboard with 30 columns, two power rails above and two below"></svg></div>
+    <p id="bbOut" class="dim">No hole selected.</p>
+  </section>
+
+  <section class="read" id="meter">
+    <h2><span class="kind">Tutorial</span>3 · Three meters in one instrument</h2>
+    <p>A digital multimeter (DMM) is a voltmeter, an ammeter and an ohmmeter. Each one connects differently.</p>
+    <table>
+      <tr><th>Meter</th><th>Measures</th><th>Connect it</th><th>Circuit power</th></tr>
+      <tr><td>Voltmeter (V)</td><td>the voltage between two points</td><td><strong>across</strong> the component, in parallel, without changing the circuit</td><td>on</td></tr>
+      <tr><td>Ammeter (A)</td><td>the current through the meter itself</td><td><strong>in series</strong>: break the circuit and put the meter in the gap</td><td>off while you rewire, then on</td></tr>
+      <tr><td>Ohmmeter (Ω)</td><td>the resistance between its two leads</td><td>across the component, with the component <strong>out of the circuit</strong></td><td>off</td></tr>
+    </table>
+    <div class="warn"><span class="tag">Caution</span>An ammeter has almost no resistance. Connected across a supply or across a component like a voltmeter, it is a short circuit: the current is limited only by the supply, and the meter's fuse blows. Before you switch the supply on, trace the path and confirm the ammeter is in series with a resistor.</div>
+    <p>The ohmmeter shows <span class="num">O.L.</span> (overload) when the resistance is beyond its range, which is what an open circuit looks like. A reading near 0 Ω means the two points are connected. That makes it the tool for checking which breadboard holes are joined.</p>
+    <p>Record bench readings to <strong>four significant digits</strong>, and readings from the handheld meter in your kit to three.</p>
+  </section>
+
+  <section class="tool" id="bench">
+    <h2><span class="kind">Tool</span>4 · Practice bench</h2>
+    <p>A simulated kit: two 1% resistors and a 9 V supply, each a little off its nominal value, as real parts are. Predict each reading from the measured values, then check it against the meter. The meters here are ideal.</p>
+    <p><button id="mSeries" class="on">Series circuit</button> <button id="mParallel">Parallel circuit</button> <button id="newKit" style="margin-left:14px">New kit</button></p>
+    <div class="row">
+      <div class="panel"><svg id="sch" class="sch" viewBox="0 0 360 230" role="img" aria-label="Circuit schematic"></svg></div>
+      <div class="panel">
+        <p style="margin-top:0"><strong>Measured first</strong> (ohmmeter, then voltmeter on the supply rail)</p>
+        <table id="given"></table>
+        <p><strong>Your predictions</strong></p>
+        <table class="bench" id="pred"></table>
+        <p><button id="checkBtn">Check against the meters</button></p>
+        <p id="law" class="dim"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="check" id="check">
+    <h2><span class="kind">Self-check</span>5 · Before the lab</h2>
+    <p class="dim">Ungraded. Pick an answer to see whether it is right and why.</p>
+    <div id="quiz"></div>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+
+<script type="module">
+import { COLORS, colorByName, parseOhms, formatOhms, nearestE96, bandsFor, valueOf } from '../../lib/eseries.js';
+
+const $ = (id) => document.getElementById(id);
+const SVG = 'http://www.w3.org/2000/svg';
+function el(name, attrs, parent, text) {
+  const node = document.createElementNS(SVG, name);
+  for (const key in attrs) node.setAttribute(key, attrs[key]);
+  if (text !== undefined) node.textContent = text;
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+/* ───────── 1 · colour-code reader ───────── */
+
+const BAND_NAMES = ['Digit 1', 'Digit 2', 'Digit 3', 'Multiplier', 'Tolerance'];
+const BAND_X = [112, 148, 184, 220, 286];
+let bands = bandsFor(3010);
+let picked = 0;
+
+function allowed(i) {
+  if (i < 3) return COLORS.filter((c) => c.digit !== undefined);
+  if (i === 3) return COLORS.filter((c) => c.mult !== undefined);
+  return COLORS.filter((c) => c.tol !== undefined);
+}
+
+function drawResistor() {
+  const svg = $('resSvg');
+  svg.textContent = '';
+  el('line', { x1: 10, y1: 60, x2: 410, y2: 60, stroke: '#9a9aa5', 'stroke-width': 5, 'stroke-linecap': 'round' }, svg);
+  el('rect', { x: 80, y: 28, width: 260, height: 64, rx: 26, fill: '#7fb6d8', stroke: '#4f86a8', 'stroke-width': 2 }, svg);
+  bands.forEach((name, i) => {
+    const band = el('rect', { x: BAND_X[i], y: 29, width: 20, height: 62, fill: colorByName(name).hex,
+      stroke: i === picked ? '#26252e' : '#0003', 'stroke-width': i === picked ? 3 : 1, class: 'band' }, svg);
+    band.addEventListener('click', () => { picked = i; render(); });
+    el('title', {}, band, BAND_NAMES[i] + ': ' + name);
+  });
+}
+
+function drawBandRows() {
+  const box = $('bandRows');
+  box.textContent = '';
+  bands.forEach((name, i) => {
+    const label = document.createElement('div');
+    label.textContent = BAND_NAMES[i];
+    label.style.fontWeight = i === picked ? '700' : '400';
+    const sw = document.createElement('div');
+    sw.className = 'swatches';
+    for (const c of allowed(i)) {
+      const b = document.createElement('button');
+      b.style.background = c.hex;
+      b.title = c.name;
+      b.setAttribute('aria-label', BAND_NAMES[i] + ' ' + c.name);
+      if (c.name === name) b.className = 'sel';
+      b.addEventListener('click', () => { bands[i] = c.name; picked = i; $('resIn').value = ''; render(); });
+      sw.appendChild(b);
+    }
+    box.append(label, sw);
+  });
+}
+
+function describe() {
+  const v = valueOf(bands);
+  const lo = v.ohms * (1 - v.tol / 100), hi = v.ohms * (1 + v.tol / 100);
+  const near = nearestE96(v.ohms);
+  const inSeries = Math.abs(near - v.ohms) < 1e-9 * v.ohms;
+  $('resOut').innerHTML =
+    `<strong>${formatOhms(v.ohms)} ± ${v.tol}%</strong><br>` +
+    `<span class="num">${bands.join(' · ')}</span><br>` +
+    `Acceptable range: ${formatOhms(lo, 4, true)} to ${formatOhms(hi, 4, true)}<br>` +
+    (inSeries ? 'This is an E96 value.' : `Not an E96 value. Nearest: <strong>${formatOhms(near)}</strong>.`);
+}
+
+function render() { drawResistor(); drawBandRows(); describe(); }
+
+$('resIn').addEventListener('input', () => {
+  const ohms = parseOhms($('resIn').value);
+  if (!(ohms > 0)) return;
+  const next = bandsFor(ohms);
+  if (next) { bands = next; render(); }
+});
+render();
+
+/* ───────── 2 · breadboard explorer ───────── */
+
+const COLS = 30, X0 = 40, DX = 20;
+const RAIL_Y = [22, 40, 234, 252], ROWS = 'abcdefghij';
+const rowY = (r) => (r < 5 ? 72 + r * 14 : 156 + (r - 5) * 14);
+const holes = [];
+
+function netOf(h) {
+  if (h.rail !== undefined) return 'rail' + h.rail + ($('split').checked ? (h.col < COLS / 2 ? 'L' : 'R') : '');
+  return 'col' + h.col + (h.row < 5 ? 'top' : 'bot');
+}
+
+function drawBoard() {
+  const svg = $('bb');
+  el('rect', { x: 8, y: 6, width: 644, height: 260, rx: 10, fill: '#f4efe4', stroke: '#d6cfbf' }, svg);
+  el('rect', { x: 20, y: 137, width: 620, height: 10, rx: 3, fill: '#ddd5c2' }, svg);
+  RAIL_Y.forEach((y, k) => {
+    el('line', { x1: 30, y1: y - 9, x2: 630, y2: y - 9, stroke: k % 2 ? '#2a62c8' : '#d0302c', 'stroke-width': 1.5 }, svg);
+    el('text', { x: 16, y: y + 4 }, svg, k % 2 ? '−' : '+');
+    for (let c = 0; c < COLS; c++) holes.push({ rail: k, col: c, x: X0 + c * DX, y });
+  });
+  for (let r = 0; r < 10; r++) {
+    el('text', { x: 16, y: rowY(r) + 4 }, svg, ROWS[r]);
+    for (let c = 0; c < COLS; c++) holes.push({ row: r, col: c, x: X0 + c * DX, y: rowY(r) });
+  }
+  for (let c = 4; c < COLS; c += 5) el('text', { x: X0 + c * DX, y: 60, 'text-anchor': 'middle' }, svg, c + 1);
+  for (const h of holes) {
+    h.node = el('rect', { x: h.x - 4.5, y: h.y - 4.5, width: 9, height: 9, rx: 2, class: 'hole' }, svg);
+    h.node.addEventListener('click', () => pick(h));
+  }
+}
+
+let chosen = null;
+function pick(h) {
+  chosen = h;
+  const net = netOf(h);
+  let n = 0;
+  for (const g of holes) {
+    const same = netOf(g) === net;
+    g.node.setAttribute('class', 'hole' + (g === h ? ' pick' : same ? ' net' : ''));
+    if (same) n++;
+  }
+  const where = h.rail !== undefined
+    ? `the ${h.rail % 2 ? 'negative' : 'positive'} power rail at the ${h.rail < 2 ? 'top' : 'bottom'}` +
+      ($('split').checked ? `, ${h.col < COLS / 2 ? 'left' : 'right'} half` : '')
+    : `column ${h.col + 1}, rows ${h.row < 5 ? 'a to e' : 'f to j'}`;
+  $('bbOut').textContent = `This hole is in ${where}: ${n} holes on one clip.`;
+}
+$('split').addEventListener('change', () => chosen && pick(chosen));
+drawBoard();
+
+/* ───────── 4 · practice bench ───────── */
+
+const NOMINAL = { R1: 3010, R2: 6040, V: 9.0 };
+let kit = null, mode = 'series';
+
+function newKit() {
+  const off = (pct) => 1 + (Math.random() * 2 - 1) * pct / 100;
+  kit = { R1: NOMINAL.R1 * off(0.9), R2: NOMINAL.R2 * off(0.9), V: NOMINAL.V * off(0.2) };
+}
+
+// The quantities a student predicts in each circuit, with the true value in volts or amperes.
+function targets() {
+  const { R1, R2, V } = kit;
+  if (mode === 'series') {
+    const I = V / (R1 + R2);
+    return [
+      { key: 'VR2', label: 'V<sub>R2</sub>', unit: 'V', value: I * R2 },
+      { key: 'VR1', label: 'V<sub>R1</sub>', unit: 'V', value: I * R1 },
+      { key: 'I', label: 'I', unit: 'mA', value: I * 1000 },
+    ];
+  }
+  return [
+    { key: 'IR1', label: 'I<sub>R1</sub>', unit: 'mA', value: V / R1 * 1000 },
+    { key: 'IR2', label: 'I<sub>R2</sub>', unit: 'mA', value: V / R2 * 1000 },
+    { key: 'IT', label: 'I<sub>total</sub>', unit: 'mA', value: (V / R1 + V / R2) * 1000 },
+  ];
+}
+
+function zigzag(x, y, vertical) {
+  // a resistor symbol 60 long, starting at (x, y)
+  const pts = [[0, 0], [8, 0], [12, -7], [20, 7], [28, -7], [36, 7], [44, -7], [48, 0], [60, 0]];
+  return 'M' + pts.map(([a, b]) => (vertical ? [x + b, y + a] : [x + a, y + b]).join(',')).join(' L');
+}
+
+function drawSchematic() {
+  const svg = $('sch');
+  svg.textContent = '';
+  const w = (d) => el('path', { d, class: 'w' }, svg);
+  // supply on the left: long plate positive at the top
+  w('M60,40 L60,100'); w('M60,130 L60,190');
+  el('line', { x1: 42, y1: 100, x2: 78, y2: 100, stroke: '#26252e', 'stroke-width': 2 }, svg);
+  el('line', { x1: 50, y1: 110, x2: 70, y2: 110, stroke: '#26252e', 'stroke-width': 4 }, svg);
+  el('line', { x1: 42, y1: 120, x2: 78, y2: 120, stroke: '#26252e', 'stroke-width': 2 }, svg);
+  el('line', { x1: 50, y1: 130, x2: 70, y2: 130, stroke: '#26252e', 'stroke-width': 4 }, svg);
+  el('text', { x: 8, y: 96 }, svg, '+');
+  el('text', { x: 4, y: 150 }, svg, '9 V');
+  if (mode === 'series') {
+    w('M60,40 L220,40 L220,50'); w(zigzag(220, 50, true)); w('M220,110 L220,120'); w(zigzag(220, 120, true));
+    w('M220,180 L220,190 L60,190');
+    el('text', { x: 238, y: 84 }, svg, 'R1  3.01 kΩ');
+    el('text', { x: 238, y: 154 }, svg, 'R2  6.04 kΩ');
+    el('text', { x: 120, y: 32 }, svg, 'I →');
+  } else {
+    w('M60,40 L280,40'); w('M60,190 L280,190');
+    w('M180,40 L180,85'); w(zigzag(180, 85, true)); w('M180,145 L180,190');
+    w('M280,40 L280,85'); w(zigzag(280, 85, true)); w('M280,145 L280,190');
+    el('text', { x: 128, y: 118 }, svg, 'R1');
+    el('text', { x: 296, y: 118 }, svg, 'R2');
+    el('text', { x: 96, y: 32 }, svg, 'I total →');
+    el('text', { x: 188, y: 70 }, svg, '↓ I R1');
+    el('text', { x: 288, y: 70 }, svg, '↓ I R2');
+  }
+}
+
+function drawBench() {
+  drawSchematic();
+  $('mSeries').className = mode === 'series' ? 'on' : '';
+  $('mParallel').className = mode === 'parallel' ? 'on' : '';
+  $('given').innerHTML =
+    `<tr><td>R<sub>1</sub> (nominal 3.01 kΩ)</td><td><span class="meter">${formatOhms(kit.R1, 4, true)}</span></td></tr>` +
+    `<tr><td>R<sub>2</sub> (nominal 6.04 kΩ)</td><td><span class="meter">${formatOhms(kit.R2, 4, true)}</span></td></tr>` +
+    `<tr><td>V<sub>DC</sub> (set to 9.0 V)</td><td><span class="meter">${kit.V.toPrecision(4)} V</span></td></tr>`;
+  $('pred').innerHTML = '<tr><th>Quantity</th><th>Predicted</th><th>Meter</th><th></th></tr>' + targets().map((t) =>
+    `<tr><td>${t.label}</td><td><input type="number" step="any" id="p_${t.key}" aria-label="predicted ${t.key} in ${t.unit}"> ${t.unit}</td>` +
+    `<td id="m_${t.key}"><span class="meter">· · ·</span></td><td id="r_${t.key}"></td></tr>`).join('');
+  $('law').textContent = '';
+}
+
+$('checkBtn').addEventListener('click', () => {
+  for (const t of targets()) {
+    const guess = parseFloat($('p_' + t.key).value);
+    $('m_' + t.key).innerHTML = `<span class="meter">${t.value.toPrecision(4)} ${t.unit}</span>`;
+    if (isNaN(guess)) { $('r_' + t.key).innerHTML = '<span class="dim">no prediction</span>'; continue; }
+    const err = (guess - t.value) / t.value * 100;
+    $('r_' + t.key).innerHTML = Math.abs(err) <= 0.5
+      ? `<span class="ok">✓ ${err.toFixed(2)}%</span>` : `<span class="no">✗ ${err.toFixed(1)}%</span>`;
+  }
+  $('law').innerHTML = mode === 'series'
+    ? 'KVL: V<sub>R1</sub> + V<sub>R2</sub> equals V<sub>DC</sub>. One current flows through both resistors, I = V<sub>DC</sub> / (R<sub>1</sub> + R<sub>2</sub>).'
+    : 'Both resistors see V<sub>DC</sub>. KCL: I<sub>total</sub> = I<sub>R1</sub> + I<sub>R2</sub>, with I<sub>R</sub> = V<sub>DC</sub> / R.';
+});
+$('mSeries').addEventListener('click', () => { mode = 'series'; drawBench(); });
+$('mParallel').addEventListener('click', () => { mode = 'parallel'; drawBench(); });
+$('newKit').addEventListener('click', () => { newKit(); drawBench(); });
+newKit();
+drawBench();
+
+/* ───────── 5 · self-check ───────── */
+
+const QUESTIONS = [
+  { q: 'A five-band resistor reads orange, black, brown, brown, brown. What is it?',
+    opts: ['301 Ω, 1%', '3.01 kΩ, 1%', '30.1 kΩ, 1%', '3.01 kΩ, 5%'], a: 1,
+    why: 'Digits 3, 0, 1; multiplier brown is ×10; tolerance brown is 1%. 301 × 10 = 3010 Ω.' },
+  { q: 'A 6.04 kΩ, 1% resistor measures 6.093 kΩ on the ohmmeter. Is it within tolerance?',
+    opts: ['Yes', 'No, it is too high', 'It cannot be told from one reading'], a: 0,
+    why: 'The range is 6.04 kΩ × 0.99 to 6.04 kΩ × 1.01, that is 5.980 kΩ to 6.100 kΩ.' },
+  { q: 'Both leads of a resistor are pushed into column 12, rows a and c. What happens when the supply is switched on?',
+    opts: ['The resistor works normally', 'No current flows through the resistor: its leads are joined by the clip', 'The resistor overheats'], a: 1,
+    why: 'Rows a to e of one column are a single clip, so both leads sit at the same voltage. The breadboard explorer shows the group.' },
+  { q: 'To measure the current through R1 in a series circuit, the ammeter goes',
+    opts: ['across R1, with the supply on', 'across the supply terminals', 'into a break in the loop, wired with the supply off'], a: 2,
+    why: 'An ammeter measures the current through itself, so it must be part of the loop. Across a component or the supply it is a short circuit.' },
+  { q: 'The ohmmeter reads O.L. between the left end and the right end of the same power rail. What does that mean?',
+    opts: ['The meter is broken', 'The rail is split at the middle: join the halves with a jumper', 'The rail is shorted to the other rail'], a: 1,
+    why: 'O.L. is an open circuit. Some breadboards break each rail at the center.' },
+];
+
+QUESTIONS.forEach((item, n) => {
+  const box = document.createElement('div');
+  box.className = 'q';
+  box.innerHTML = `<div><strong>${n + 1}.</strong> ${item.q}</div><div class="opts">` +
+    item.opts.map((o, i) => `<label><input type="radio" name="q${n}" value="${i}"> ${o}</label>`).join('') +
+    `</div><div class="why"></div>`;
+  box.addEventListener('change', (ev) => {
+    const right = +ev.target.value === item.a;
+    box.classList.add('done');
+    box.querySelector('.why').innerHTML = (right ? '<span class="ok">Correct.</span> ' : '<span class="no">Not quite.</span> ') + item.why;
+  });
+  $('quiz').appendChild(box);
+});
+</script>
+</body>
+</html>

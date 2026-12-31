@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Project III: integrator or differentiator · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="../index.html">← course hub</a> · <a href="index.html">design projects</a></div>
+  <h1>Design Project III</h1>
+  <div class="sub">Op-amp lossy integrator or differentiator · transient · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>You build and demonstrate either a lossy integrator or a lossy differentiator around an operational amplifier (op-amp), and explain what its output shows. The brief is in the lab manual on Canvas. The explorer here computes the response for values that you enter.</p>
+    <ul class="toc">
+      <li><a href="#ideal">1 · Ideal circuits</a></li>
+      <li><a href="#lossy">2 · Why lossy</a></li>
+      <li><a href="#wave">3 · Waveform explorer</a></li>
+      <li><a href="#bench">4 · At the bench</a></li>
+      <li><a href="#check">5 · Self-check</a></li>
+      <li><a href="#report">6 · Report</a></li>
+    </ul>
+  </section>
+
+  <section class="read" id="ideal">
+    <h2><span class="kind">Tutorial</span>1 · The ideal integrator and differentiator</h2>
+    <p>Start from the inverting amplifier: the inverting input is held at 0 V and draws no current, so the input current continues into the feedback path. A capacitor obeys i = C dv/dt. Put it in the feedback path and the circuit integrates; put it in the input path and it differentiates.</p>
+    <div class="def"><span class="tag">Ideal circuits</span>
+      Integrator (R in, C feedback): v<sub>o</sub>(t) = v<sub>o</sub>(0) − (1/RC) ∫<sub>0</sub><sup>t</sup> v<sub>i</sub> dt<br>
+      Differentiator (C in, R feedback): v<sub>o</sub>(t) = −RC dv<sub>i</sub>/dt</div>
+    <p>Read them as rules for sketching. For the integrator, the <em>slope</em> of the output at each instant is proportional to minus the <em>value</em> of the input. For the differentiator, the <em>value</em> of the output is proportional to minus the <em>slope</em> of the input. A square wave is a value that stays constant, then jumps; a triangle wave is a slope that stays constant, then changes sign. Apply the rule segment by segment to sketch each case before you try it.</p>
+  </section>
+
+  <section class="read" id="lossy">
+    <h2><span class="kind">Tutorial</span>2 · Why the practical circuits are lossy</h2>
+    <p><strong>Integrator.</strong> At direct current (DC) the feedback capacitor is an open circuit, so the gain has no limit. A tiny offset voltage at the input is integrated until the output sticks at a supply limit. A resistor R<sub>f</sub> across the capacitor gives the charge a path to leak away and limits the DC gain to R<sub>f</sub>/R<sub>i</sub>.</p>
+    <p><strong>Differentiator.</strong> The gain of the ideal circuit grows with frequency, so high-frequency noise and sharp edges are amplified without limit and the circuit can oscillate. A resistor R<sub>1</sub> in series with the capacitor limits the high-frequency gain to R<sub>f</sub>/R<sub>1</sub>.</p>
+    <div class="row">
+      <div><svg id="figInt" class="sch" viewBox="0 0 440 180" role="img" aria-label="Lossy integrator: input resistor, feedback capacitor in parallel with a resistor"></svg><p class="dim">Lossy integrator</p></div>
+      <div><svg id="figDif" class="sch" viewBox="0 0 440 180" role="img" aria-label="Lossy differentiator: series resistor and capacitor at the input, feedback resistor"></svg><p class="dim">Lossy differentiator</p></div>
+    </div>
+    <div class="def"><span class="tag">Corner frequency and where the circuit does its job</span>The corner f<sub>c</sub> is where the capacitor's impedance magnitude equals the resistance that limits the gain (R<sub>f</sub> for the integrator, R<sub>1</sub> for the differentiator). The integrator integrates signals well <strong>above</strong> its corner; the differentiator differentiates signals well <strong>below</strong> its corner. A time constant &tau; (tau) = RC goes with each: f<sub>c</sub> = 1/(2&pi;&tau;), with &pi; (pi).</div>
+    <p>A square or triangle wave contains its fundamental frequency and odd harmonics. Each one is scaled and shifted by the circuit according to where it falls relative to f<sub>c</sub>, so the shape of the output changes with frequency.</p>
+  </section>
+
+  <section class="tool" id="wave">
+    <h2><span class="kind">Tool</span>3 · Waveform explorer</h2>
+    <p>Choose the circuit and input, then enter your own values (prefixes allowed: 4.7k, 10n). The source resistance is in series with the input. For the differentiator it adds to R<sub>1</sub>.</p>
+    <div class="fields">
+      <label><span>Circuit</span> <select id="wType"><option value="int">lossy integrator</option><option value="dif">lossy differentiator</option></select></label>
+      <label><span>Input</span> <select id="wShape"><option value="sine">sine</option><option value="square">square</option><option value="triangle">triangle</option></select></label>
+      <label><span>Frequency f (Hz)</span> <input type="text" id="wF" value="1k"></label>
+      <label><span>Amplitude (V, peak)</span> <input type="text" id="wA" value="1"></label>
+      <label><span id="wR1name">R<sub>i</sub> (Ω)</span> <input type="text" id="wR1" value="10k"></label>
+      <label><span>Feedback resistor R<sub>f</sub> (Ω)</span> <input type="text" id="wRf" value="100k"></label>
+      <label><span>Capacitor C (F)</span> <input type="text" id="wC" value="10n"></label>
+      <label><span>Source resistance (Ω)</span> <input type="text" id="wRs" value="50"></label>
+    </div>
+    <p id="wErr"></p>
+    <div class="row">
+      <div><svg id="wScope" class="plot" viewBox="0 0 520 390" role="img" aria-label="Oscilloscope screen with input on channel 1 and output on channel 2"></svg></div>
+      <div class="panel"><dl class="readout" id="wRead"></dl><p id="wWarn"></p></div>
+    </div>
+    <h3>Gain against frequency</h3>
+    <div class="panel"><svg id="wBode" class="plot" style="max-width:640px;margin:auto" viewBox="0 0 460 270" role="img" aria-label="Magnitude response of the lossy and ideal circuits"></svg></div>
+    <p class="dim">The traces are the periodic steady state of the circuit's first-order differential equation with an ideal op-amp (no supply limits, offsets or bandwidth limit).</p>
+  </section>
+
+  <section class="read" id="bench">
+    <h2><span class="kind">Tutorial</span>4 · At the bench</h2>
+    <ul>
+      <li>Power the op-amp before applying the signal, and keep the input small enough that the output stays well inside the supplies.</li>
+      <li>Put the input on channel 1 (CH1) and the output on channel 2 (CH2), with both grounds on the circuit ground. Both circuits invert.</li>
+      <li>Use DC coupling. Alternating current (AC) coupling puts a high-pass filter in front of the screen and distorts slow square waves.</li>
+      <li>Read the frequency, both peak-to-peak voltages and the shape. Change the frequency by a factor of ten each way and watch what happens to the shape.</li>
+      <li>In LTspice, use a transient analysis with a <span class="num">PULSE</span> source for a square or triangle wave, include the source resistance, and plot after the first few periods.</li>
+    </ul>
+  </section>
+
+  <section class="check" id="check">
+    <h2><span class="kind">Self-check</span>5 · Background concepts</h2>
+    <p class="dim">Ungraded. Pick an answer to see whether it is right and why.</p>
+    <div id="quiz"></div>
+  </section>
+
+  <section class="read" id="report">
+    <h2><span class="kind">Report</span>6 · What the report needs</h2>
+    <p>An individual, typed report on your own circuit. The brief in the lab manual on Canvas has the requirements in full, including any page limit; the due date is on the <a href="../schedule/index.html">schedule</a>.</p>
+    <ul class="checklist">
+      <li><label><input type="checkbox"> <span><strong>Objective:</strong> what your circuit has to do, with the numbers it has to meet.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>Circuit design:</strong> which circuit you chose, the schematic with every value including the source resistance, and the corner frequency you calculated.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>Implementation:</strong> measured component values, the input frequency and amplitude you used, and the reason for that choice relative to the corner frequency.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>Photographs:</strong> the circuit you built, its input and its output (meter or oscilloscope screen), readable and labeled.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>Explanation:</strong> how the circuit works, what the output shows for your input, and what you would expect if you switched between a square and a triangle input.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>LTspice simulation:</strong> of the circuit with your values, compared with what you measured.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>Summary:</strong> whether the requirement was met, by how much it missed, and what explains the difference.</span></label></li>
+      <li><label><input type="checkbox"> <span>Demonstration of the working circuit at the bench.</span></label></li>
+    </ul>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+
+<script type="module">
+import { $, formatEng, selfCheck } from '../lib/ui.js';
+import { plot, sample } from '../lib/plot.js';
+import { drawScope, steps125 } from '../lib/scope.js';
+import { schematic } from '../lib/schematic.js';
+import { readField, watchFields, plain } from './common.js';
+
+/* ───────── figures ───────── */
+
+// Op-amp with grounded non-inverting input and the output wire, shared by both figures.
+function drawAmp(s) {
+  s.opamp(330, 115);
+  s.wire([[266, 130], [250, 130], [250, 150]]);
+  s.ground(250, 150);
+  s.wire([[330, 115], [401, 115]]);
+  s.terminal(405, 115);
+  s.text(405, 103, 'vo', 'middle');
+  s.terminal(20, 100);
+  s.text(20, 88, 'vi', 'middle');
+  s.dot(365, 115);
+  s.dot(230, 100);
+}
+
+// Lossy integrator.
+function drawIntegrator() {
+  const s = schematic($('figInt'));
+  drawAmp(s);
+  s.resistor(24, 100, 230, 100, { label: 'Ri' });
+  s.wire([[230, 100], [266, 100]]);
+  s.wire([[230, 100], [230, 30]]);
+  s.wire([[365, 115], [365, 30]]);
+  s.resistor(230, 30, 365, 30, { label: 'Rf' });
+  s.capacitor(230, 70, 365, 70, { label: 'C' });
+  s.dot(230, 70); s.dot(365, 70);
+}
+
+// Lossy differentiator.
+function drawDifferentiator() {
+  const s = schematic($('figDif'));
+  drawAmp(s);
+  s.resistor(24, 100, 120, 100, { label: 'R1' });
+  s.capacitor(120, 100, 230, 100, { label: 'C' });
+  s.wire([[230, 100], [266, 100]]);
+  s.wire([[230, 100], [230, 45], [240, 45]]);
+  s.resistor(240, 45, 355, 45, { label: 'Rf' });
+  s.wire([[355, 45], [365, 45], [365, 115]]);
+}
+
+/* ───────── circuit model ───────── */
+
+const N = 4000;   // samples per period; a multiple of 4, so the corners of the waves fall on samples
+
+// Input voltage at phase p (0 to 1) of the period. Square and triangle start their rise at p = 0.
+function inputAt(shape, A, p) {
+  const q = p - Math.floor(p);
+  if (shape === 'sine') return A * Math.sin(2 * Math.PI * q);
+  if (shape === 'square') return q < 0.5 ? A : -A;
+  if (q < 0.25) return 4 * A * q;
+  if (q < 0.75) return A * (2 - 4 * q);
+  return A * (4 * q - 4);
+}
+
+// One period of the state x of  tau dx/dt = u - x, starting from x0. u is linear over each step
+// (constant for a square wave), and each step is solved exactly.
+function solvePeriod(u, tau, h, x0, held) {
+  const r = h / tau;
+  const a = -Math.expm1(-r);                                   // 1 - e^(-h/tau)
+  const b = r < 1e-4 ? r / 2 - r * r / 6 : 1 - a / r;          // weight of the input's change over the step
+  const x = new Float64Array(N + 1);
+  x[0] = x0;
+  for (let i = 0; i < N; i++) {
+    const u0 = u(held ? (i + 0.5) / N : i / N);
+    const u1 = u(held ? (i + 0.5) / N : (i + 1) / N);
+    x[i + 1] = x[i] + a * (u0 - x[i]) + b * (u1 - u0);
+  }
+  return x;
+}
+
+// Steady-state output over one period. The end state is linear in the start state,
+// end = start * e^(-T/tau) + (end from zero), so the periodic start state follows directly.
+function outputPeriod(v) {
+  const T = 1 / v.f, h = T / N;
+  const vi = (p) => inputAt(v.shape, v.A, p);
+  const u = v.type === 'int' ? (p) => -(v.Rf / v.R1) * vi(p) : vi;
+  const tau = v.type === 'int' ? v.Rf * v.C : v.R1 * v.C;
+  const held = v.shape === 'square';
+  const fromZero = solvePeriod(u, tau, h, 0, held)[N];
+  const x = solvePeriod(u, tau, h, fromZero / -Math.expm1(-T / tau), held);
+  if (v.type === 'int') return x;
+  return x.map((vc, i) => -(v.Rf / v.R1) * (vi(i / N) - vc));
+}
+
+// Magnitude of the gain of the lossy circuit and of its ideal version at frequency f.
+function gains(v, f) {
+  const w = 2 * Math.PI * f;
+  if (v.type === 'int') {
+    return { lossy: (v.Rf / v.R1) / Math.hypot(1, w * v.Rf * v.C), ideal: 1 / (w * v.R1 * v.C) };
+  }
+  return { lossy: w * v.Rf * v.C / Math.hypot(1, w * v.R1 * v.C), ideal: w * v.Rf * v.C };
+}
+
+/* ───────── explorer ───────── */
+
+// Read the fields; R1 includes the source resistance. null when one is bad.
+function waveValues() {
+  const v = {
+    f: readField('wF'), A: readField('wA'), R: readField('wR1'), Rf: readField('wRf'), C: readField('wC'),
+    Rs: readField('wRs', { zero: true }),
+  };
+  if (Object.values(v).some(isNaN)) return null;
+  v.type = $('wType').value;
+  v.shape = $('wShape').value;
+  v.R1 = v.R + v.Rs;
+  return v;
+}
+
+// Smallest 1-2-5 setting that is at least `value`.
+function setting(value) {
+  return steps125(value / 1.0001, value * 10)[0];
+}
+
+// Draw both channels, two or more periods across the screen.
+function drawTraces(v, out) {
+  const T = 1 / v.f;
+  const tdiv = setting(2 * T / 10);
+  const dt = 10 * tdiv / 800;               // spacing of the screen's samples
+  const eps = T * 1e-9;
+  const outMax = Math.max(...out.map(Math.abs), 1e-9);
+  function input(t) { return inputAt(v.shape, v.A, (t + eps) / T); }
+  function output(t) {
+    let phase = (t + eps) / T;
+    phase -= Math.floor(phase);
+    // show the full height of a jump even when the decay after it is shorter than one screen sample
+    if (v.shape === 'square' && (phase % 0.5) < dt / T) phase = phase < 0.5 ? 0 : 0.5;
+    const i = phase * N, k = Math.floor(i);
+    if (v.shape === 'square' && phase % 0.5 === 0) return out[k];
+    return out[k] + (out[k + 1] - out[k]) * (i - k);
+  }
+  drawScope($('wScope'), {
+    tdiv, t0: -T / 4,
+    channels: [
+      { fn: input, vdiv: setting(v.A / 1.8), pos: 2, label: 'CH1 in' },
+      { fn: output, vdiv: setting(outMax / 1.8), pos: -2, label: 'CH2 out' },
+    ],
+  });
+}
+
+// Magnitude response with the input frequency and the corner marked.
+function drawResponse(v, fc) {
+  const fMin = Math.min(fc, v.f) / 100, fMax = Math.max(fc, v.f) * 100;
+  const dB = (g) => 20 * Math.log10(g);
+  const flat = dB(v.Rf / v.R1);
+  plot($('wBode'), {
+    x: { min: fMin, max: fMax, log: true, label: 'frequency (Hz)' },
+    y: { min: Math.floor((flat - 50) / 10) * 10, max: Math.ceil((flat + 30) / 10) * 10, label: 'gain (dB, decibels)' },
+    legend: v.type === 'int' ? 'bl' : 'br',
+    series: [
+      { points: sample((f) => dB(gains(v, f).lossy), fMin, fMax, 300, true), label: 'lossy' },
+      { points: sample((f) => dB(gains(v, f).ideal), fMin, fMax, 300, true), label: 'ideal', dash: '6 4', color: '#6a6975' },
+    ],
+    vlines: [{ x: fc, label: 'fc' }],
+    marks: [{ x: v.f, y: dB(gains(v, v.f).lossy), label: 'f' }],
+  });
+}
+
+// Which region the input frequency is in, judged by a factor of ten either side of the corner.
+function region(v, fc) {
+  const ratio = v.f / fc;
+  if (v.type === 'int') {
+    if (ratio >= 10) return 'integrating (f is at least 10 f<sub>c</sub>)';
+    if (ratio <= 0.1) return 'not integrating: close to a plain inverting amplifier (f is at most f<sub>c</sub>/10)';
+    return 'transition: neither a clean integrator nor a plain amplifier';
+  }
+  if (ratio <= 0.1) return 'differentiating (f is at most f<sub>c</sub>/10)';
+  if (ratio >= 10) return 'not differentiating: close to a plain inverting amplifier (f is at least 10 f<sub>c</sub>)';
+  return 'transition: neither a clean differentiator nor a plain amplifier';
+}
+
+// Recompute the traces, readouts, warnings and response plot.
+function updateWave() {
+  $('wR1name').innerHTML = $('wType').value === 'int' ? 'Input resistor R<sub>i</sub> (Ω)' : 'Series resistor R<sub>1</sub> (Ω)';
+  const v = waveValues();
+  if (!v) {
+    $('wErr').innerHTML = '<span class="no">Check the values: each must be a number, and only the source resistance may be zero.</span>';
+    $('wRead').innerHTML = ''; $('wWarn').innerHTML = ''; $('wScope').textContent = ''; $('wBode').textContent = '';
+    return;
+  }
+  $('wErr').innerHTML = '';
+  const out = outputPeriod(v);
+  const high = out.reduce((a, b) => Math.max(a, b)), low = out.reduce((a, b) => Math.min(a, b));
+  const fc = 1 / (2 * Math.PI * (v.type === 'int' ? v.Rf : v.R1) * v.C);
+  const row = (name, value) => `<dt>${name}</dt><dd>${value}</dd>`;
+  $('wRead').innerHTML =
+    row('Input, peak-to-peak', formatEng(2 * v.A, 'V')) +
+    row('Output, peak-to-peak', formatEng(high - low, 'V')) +
+    row('Corner frequency f<sub>c</sub>', formatEng(fc, 'Hz', 4)) +
+    row('f / f<sub>c</sub>', plain(v.f / fc)) +
+    row('Region', region(v, fc));
+  const peak = Math.max(high, -low);
+  const notes = [];
+  if (peak > 10) notes.push(`<span class="no">Supply check:</span> the output reaches ${formatEng(peak, 'V')}. A real op-amp would flatten it near its supply voltage.`);
+  if (peak / v.Rf > 0.02) notes.push(`<span class="no">Drive check:</span> the feedback resistor alone takes ${formatEng(peak / v.Rf, 'A')}, more than many op-amps supply. Reduce the amplitude or check the data sheet.`);
+  $('wWarn').innerHTML = notes.join('<br>');
+  drawTraces(v, out);
+  drawResponse(v, fc);
+}
+
+/* ───────── start ───────── */
+
+// Load starting values suited to each circuit when the circuit is changed.
+function changeCircuit() {
+  const integrator = $('wType').value === 'int';
+  $('wR1').value = integrator ? '10k' : '1k';
+  $('wRf').value = integrator ? '100k' : '10k';
+  updateWave();
+}
+
+drawIntegrator();
+drawDifferentiator();
+$('wType').addEventListener('change', changeCircuit);
+watchFields(['wShape', 'wF', 'wA', 'wR1', 'wRf', 'wC', 'wRs'], updateWave);
+
+selfCheck($('quiz'), [
+  { q: 'In an ideal integrator, the input is held at a constant positive voltage. The output',
+    opts: ['is a constant negative voltage', 'falls at a constant rate', 'rises at a constant rate'], a: 1,
+    why: 'The output slope is −v_i/(RC), constant and negative, until the op-amp reaches its supply limit.' },
+  { q: 'An ideal differentiator has a constant voltage at its input. The output is',
+    opts: ['zero', 'a ramp', 'equal to minus the input'], a: 0, why: 'A constant has zero slope.' },
+  { q: 'What does the resistor across the integrator\'s capacitor do?',
+    opts: ['Limits the gain at DC', 'Limits the gain at high frequency', 'Raises the input resistance'], a: 0,
+    why: 'At DC the capacitor is open, so the resistor alone sets the gain.' },
+  { q: 'A lossy differentiator differentiates well when the input frequency is',
+    opts: ['far above the corner', 'at the corner', 'far below the corner'], a: 2,
+    why: 'Below the corner the capacitor\'s impedance dominates the series resistor, as in the ideal circuit.' },
+  { q: 'The frequency of the input to an ideal integrator is doubled, at the same amplitude. The output amplitude',
+    opts: ['doubles', 'halves', 'stays the same'], a: 1, why: 'Each half period is half as long, so the integral reaches half as far.' },
+]);
+</script>
+</body>
+</html>

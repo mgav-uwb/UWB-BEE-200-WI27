@@ -1,0 +1,13 @@
+/* B EE 200 design project pages: additions to lib/lab.css. */
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 16px;margin:8px 0}
+.fields label{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fields input[type=text]{width:8em;flex:none}
+.fields select{width:11.5em;flex:none}
+input.bad{border-color:var(--rose-d);background:#fdf0f4}
+.sch text{font:13px "Source Sans 3",sans-serif;fill:#26252e}
+.fig{max-width:560px;margin:10px auto}
+.plot{width:100%}
+.scroll{overflow-x:auto}
+.checklist{list-style:none;padding-left:0}
+.checklist li label{display:flex;gap:8px;align-items:flex-start;font-size:16px}
+.checklist input{margin-top:5px}

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 4: Impedance and AC Circuits · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lib/lab.css">
+<style>
+  .fig{max-width:520px;margin:6px auto}
+  .fig.small{max-width:300px}
+  .wide{overflow-x:auto}
+  .scr{width:100%}
+  .bench td input{width:7em}
+  .bench td{padding:5px 4px}
+  .cur .slider{grid-template-columns:6.5em 1fr 6em}
+  input.bad{border-color:var(--rose-d)}
+  #zReveal:not(:empty){margin-top:10px}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="../../index.html">← course hub</a></div>
+  <h1>Lab 4: Impedance and AC Circuits</h1>
+  <div class="sub">Phasors, impedance and two ways to measure it with an oscilloscope · Week 6 · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>At the bench you drive a resistor in series with a capacitor, then with an inductor, from a sinusoidal source, and you find each part's impedance from what the oscilloscope shows. The procedure and the data tables are in Lab 4 of the lab manual on Canvas, with instrument notes in Appendix C. This page explains the ideas behind the measurement and lets you practice it on a simulated bench.</p>
+    <ul class="toc">
+      <li><a href="#phasor">1 · Phasors</a></li>
+      <li><a href="#impedance">2 · Impedance</a></li>
+      <li><a href="#measure">3 · Measuring Z</a></li>
+      <li><a href="#ground">4 · Ground and math</a></li>
+      <li><a href="#real">5 · Real parts</a></li>
+      <li><a href="#check">6 · Self-check</a></li>
+    </ul>
+  </section>
+
+  <section class="read" id="phasor">
+    <h2><span class="kind">Tutorial</span>1 · A sinusoid as a rotating vector</h2>
+    <p>In alternating current (AC) analysis the source is a sinusoid,</p>
+    <p class="eq">v(t) = V<sub>m</sub> cos(ωt + φ),</p>
+    <p>with amplitude (peak value) V<sub>m</sub>, angular frequency ω (omega) = 2πf in rad/s, where π (pi) ≈ 3.1416 and f is the frequency in hertz, and phase angle φ (phi). Picture an arrow of length V<sub>m</sub> turning counterclockwise at ω radians per second. Its shadow on the horizontal axis is v(t).</p>
+    <p>A linear circuit driven by one sinusoid settles into a <strong>steady state</strong> in which every voltage and current is a sinusoid of that same frequency. The arrows all turn together, so only their lengths and the angles between them matter. The frozen arrow is the <strong>phasor</strong>, a complex number:</p>
+    <div class="def"><span class="tag">Definition</span>
+      <p class="eq"><strong>V</strong> = V<sub>m</sub> ∠φ = V<sub>m</sub>(cos φ + j sin φ)</p>
+      Here j is the square root of −1. Differentiating v(t) multiplies its phasor by jω, and integrating divides by jω.</div>
+    <p>That rule is why steady-state AC analysis is algebra: the differential equations of capacitors and inductors become multiplications by complex numbers, and Kirchhoff's voltage law (KVL), Kirchhoff's current law (KCL), series and parallel combinations and the voltage divider all hold for phasors. Add phasors as vectors, not as lengths: two 1 V sinusoids 90° apart sum to 1.41 V, not 2 V.</p>
+    <p>Phase compares two sinusoids of one frequency. If one reaches its peak a time Δt (delta t) before the other, it <strong>leads</strong> by 360° × Δt / T, where T = 1/f is the period. The other one <strong>lags</strong>.</p>
+  </section>
+
+  <section class="tool" id="viewer">
+    <h2><span class="kind">Tool</span>Phasor and waveform viewer</h2>
+    <p>An ideal element with a 1 V amplitude sinusoidal voltage across it. Choose the element, change the frequency, then turn the phasors with the angle slider or the play button.</p>
+    <div class="controls">
+      <button data-el="R">Resistor</button> <button data-el="L">Inductor</button> <button data-el="C" class="on">Capacitor</button>
+      <label><span id="valName">C</span> <input type="text" id="valIn" value="2.2u"> <span id="valUnit">F</span></label>
+    </div>
+    <div id="vSliders"></div>
+    <div class="row">
+      <div class="panel">
+        <svg id="phasorSvg" class="fig small" viewBox="0 0 300 300" role="img" aria-label="Phasor diagram of the voltage and current of the chosen element"></svg>
+        <p class="controls"><button id="playBtn">Play</button> <span class="dim">one period takes 6 s on screen</span></p>
+      </div>
+      <div class="panel">
+        <svg id="vWave" class="scr" viewBox="0 0 480 170" role="img" aria-label="Voltage against time"></svg>
+        <svg id="iWave" class="scr" viewBox="0 0 480 170" role="img" aria-label="Current against time"></svg>
+      </div>
+    </div>
+    <dl class="readout" id="vOut"></dl>
+  </section>
+
+  <section class="read" id="impedance">
+    <h2><span class="kind">Tutorial</span>2 · Impedance and reactance</h2>
+    <p><strong>Impedance</strong> is the ratio of the voltage phasor to the current phasor of an element or a network. Its unit is the ohm, Ω (capital omega).</p>
+    <div class="def"><span class="tag">Definition</span>
+      <p class="eq">Z = <strong>V</strong> / <strong>I</strong> = R + jX = |Z| ∠θ</p>
+      R is the <strong>resistance</strong>, X the <strong>reactance</strong>. |Z| is the ratio of the amplitudes, and θ (theta) is the angle by which the voltage leads the current.</div>
+    <div class="wide">
+    <table>
+      <tr><th>Element</th><th>Impedance</th><th>Reactance X</th><th>Current compared with voltage</th></tr>
+      <tr><td>Resistor</td><td>R</td><td>0</td><td>in phase</td></tr>
+      <tr><td>Inductor</td><td>jωL</td><td>ωL</td><td>lags by 90°</td></tr>
+      <tr><td>Capacitor</td><td>1/(jωC) = −j/(ωC)</td><td>−1/(ωC)</td><td>leads by 90°</td></tr>
+    </table>
+    </div>
+    <p>An inductor's reactance grows in proportion to frequency: at direct current (DC) it is a short circuit, and at high frequency it approaches an open circuit. A capacitor does the opposite. An element with R = 0 is <strong>purely reactive</strong>: it stores energy and returns it, and dissipates none.</p>
+  </section>
+
+  <section class="tool" id="reactance">
+    <h2><span class="kind">Tool</span>Reactance against frequency</h2>
+    <p>The magnitudes |X| on logarithmic axes, where a quantity proportional to f or to 1/f is a straight line. Edit L (in henries) and C (in farads); prefixes such as m, u and n are accepted.</p>
+    <div class="controls">
+      <label>L <input type="text" id="lIn" value="10m"></label>
+      <label>C <input type="text" id="cIn" value="2.2u"></label>
+      <span class="no" id="xErr" role="alert"></span>
+    </div>
+    <div id="xSliders"></div>
+    <p><span style="color:#2a62a8">&#9644; inductor</span> &nbsp; <span style="color:#b33366">&#9644; capacitor</span></p>
+    <div class="panel"><svg id="xPlot" class="scr" viewBox="0 0 640 320" role="img" aria-label="Log-log plot of inductive and capacitive reactance against frequency"></svg></div>
+    <dl class="readout" id="xOut"></dl>
+  </section>
+
+  <section class="read" id="measure">
+    <h2><span class="kind">Tutorial</span>3 · Measuring an impedance with a divider</h2>
+    <p>An oscilloscope measures voltage against time, not current and not impedance. Put a known resistor R<sub>ref</sub> in series with the unknown Z, drive the pair with a sinusoid, and look at both nodes: channel 1 (CH1) at the input of the divider, channel 2 (CH2) across the unknown.</p>
+    <svg id="divFig" class="fig sch" viewBox="0 0 420 210" role="img" aria-label="Function generator with 50 ohm output resistance driving a reference resistor in series with an unknown impedance, with CH1 at the input and CH2 across the unknown"></svg>
+    <p>Three readings carry all the information:</p>
+    <ul>
+      <li>the peak-to-peak voltage on CH1, |<strong>V</strong><sub>in</sub>|;</li>
+      <li>the peak-to-peak voltage on CH2, |<strong>V</strong><sub>out</sub>|;</li>
+      <li>the time shift Δt between the two, taken between matching points: both rising zero crossings, or both peaks. Convert it with Δφ = 360° × Δt / T and give it a sign: Δφ = θ<sub>out</sub> − θ<sub>in</sub> is positive when CH2 leads, that is, when it reaches its peak first.</li>
+    </ul>
+    <p>Take CH1 as the reference, so <strong>V</strong><sub>in</sub> = |<strong>V</strong><sub>in</sub>| ∠0° and <strong>V</strong><sub>out</sub> = |<strong>V</strong><sub>out</sub>| ∠Δφ. From there the unknown follows from the circuit laws you already know. Both amplitudes may be peak-to-peak, because only their ratio matters.</p>
+    <p>A resistor in series with the unknown that is used to find the current is a <strong>sense resistor</strong>. A value near |Z| is a good choice: both traces then differ by enough to read.</p>
+  </section>
+
+  <section class="tool" id="bench">
+    <h2><span class="kind">Tool</span>Impedance bench</h2>
+    <p>A function generator set to 1 V peak-to-peak (load setting High Z) at 1 kHz, a sense resistor of nominal 100 Ω, and a part of nominal value with its own tolerance. Modelled: the generator's 50 Ω output resistance, the resistor's tolerance, the part's tolerance and its losses. The scope probes are ideal. Read V<sub>in</sub> from CH1, not from the generator setting.</p>
+    <div class="controls">
+      <button data-part="C" class="on">Capacitor, 2.2 µF</button> <button data-part="L">Inductor, 10 mH</button>
+      <button id="newPart">New part</button>
+      <span>R<sub>ref</sub> on the ohmmeter: <span class="meter" id="rrefOut"></span></span>
+    </div>
+    <div class="row">
+      <div class="panel">
+        <svg id="benchScope" class="scr" viewBox="0 0 500 380" role="img" aria-label="Oscilloscope screen with CH1 and CH2"></svg>
+        <div class="controls">
+          <label>CH1 <select id="v1div"></select></label>
+          <label>CH2 <select id="v2div"></select></label>
+          <label>Time <select id="tdiv"></select></label>
+        </div>
+        <div class="cur" id="curSliders"></div>
+        <p class="controls"><label>Voltage cursors on <select id="curCh"><option value="0">CH1</option><option value="1">CH2</option></select></label></p>
+        <dl class="readout" id="curOut"></dl>
+      </div>
+      <div class="panel">
+        <p style="margin-top:0"><strong>Work in this order</strong></p>
+        <ol class="steps">
+          <li>Read both peak-to-peak voltages and the time shift with the cursors.</li>
+          <li>Convert Δt to Δφ, with its sign, and write <strong>V</strong><sub>in</sub> and <strong>V</strong><sub>out</sub> as phasors.</li>
+          <li>On paper: which voltage is across R<sub>ref</sub>? Write it with your two phasors. What current phasor does that give, and where else does that current flow?</li>
+          <li>Apply the definition of impedance to the unknown part, using only quantities you know. Evaluate |Z| and θ.</li>
+        </ol>
+        <table class="bench">
+          <tr><th>Quantity</th><th>Yours</th><th></th></tr>
+          <tr><td>|V<sub>in</sub>| (V peak-to-peak)</td><td><input type="number" step="any" id="a_v1" aria-label="V in peak to peak in volts"></td><td id="r_v1"></td></tr>
+          <tr><td>|V<sub>out</sub>| (V peak-to-peak)</td><td><input type="number" step="any" id="a_v2" aria-label="V out peak to peak in volts"></td><td id="r_v2"></td></tr>
+          <tr><td>|Δt| (µs, microseconds)</td><td><input type="number" step="any" id="a_dt" aria-label="size of the time shift in microseconds"></td><td id="r_dt"></td></tr>
+          <tr><td>Δφ (degrees, signed)</td><td><input type="number" step="any" id="a_phi" aria-label="phase of CH2 minus phase of CH1 in degrees"></td><td id="r_phi"></td></tr>
+          <tr><td>|Z| (Ω)</td><td><input type="number" step="any" id="a_z" aria-label="magnitude of the impedance in ohms"></td><td id="r_z"></td></tr>
+          <tr><td>θ (degrees, signed)</td><td><input type="number" step="any" id="a_th" aria-label="angle of the impedance in degrees"></td><td id="r_th"></td></tr>
+        </table>
+        <p><button id="zCheck">Check</button> <span class="dim" id="zMsg" role="status"></span></p>
+        <div id="zReveal"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="read" id="ground">
+    <h2><span class="kind">Tutorial</span>4 · Why the ground clip cannot go anywhere</h2>
+    <p>A DMM (digital multimeter) in your hand floats: it measures between any two points. A bench oscilloscope does not. The ground clips of all its probes are joined to each other, to the chassis and, through the power cord, to <strong>earth ground</strong>. The function generator's output shell is normally earthed the same way.</p>
+    <div class="warn"><span class="tag">Caution</span>Wherever you attach a ground clip, you connect that node to earth. Clipped to a node that is not the circuit's ground, it adds a wire from that node to ground: whatever lies between them is shorted out, and the circuit you measure is no longer the circuit you built.</div>
+    <p>To measure across a component with neither end at ground (a <strong>floating</strong> component), keep both ground clips on circuit ground, put one probe tip on each end of the component, and let the oscilloscope's math function subtract:</p>
+    <p class="eq">v<sub>MATH</sub>(t) = v<sub>CH1</sub>(t) − v<sub>CH2</sub>(t)</p>
+    <p>This is a <strong>differential measurement</strong>. Across a sense resistor, the math trace divided by R<sub>ref</sub> is the current waveform, in phase with it, so the screen shows the current of the series path and the voltage of the part together. Set CH1 and CH2 to the same probe attenuation and vertical scale before you subtract.</p>
+  </section>
+
+  <section class="tool" id="diff">
+    <h2><span class="kind">Tool</span>Ground clip and math trace</h2>
+    <p>The goal is the voltage across the floating resistor. This circuit uses a 1 µF capacitor at 1 kHz, with the generator set as on the impedance bench. Try each connection.</p>
+    <div class="controls"><button id="gWrong" class="on">CH2 across the resistor</button> <button id="gRight">Two probes and MATH</button></div>
+    <div class="row">
+      <div class="panel">
+        <svg id="gSch" class="scr sch" viewBox="0 0 420 250" role="img" aria-label="Series circuit showing where the probe tips and ground clips are attached"></svg>
+        <p id="gText"></p>
+        <table id="gTable"></table>
+      </div>
+      <div class="panel"><svg id="gScope" class="scr" viewBox="0 0 500 380" role="img" aria-label="Oscilloscope screen for the chosen probe connection"></svg></div>
+    </div>
+  </section>
+
+  <section class="read" id="real">
+    <h2><span class="kind">Tutorial</span>5 · Real inductors and capacitors</h2>
+    <p>An ideal inductor or capacitor has θ = +90° or −90°. A real part also has resistance, which dissipates energy and pulls the angle away from 90°.</p>
+    <svg id="realFig" class="fig sch" viewBox="0 0 440 180" role="img" aria-label="Circuit models: an inductor as inductance in series with winding resistance, and a capacitor as capacitance with a small series resistance and a large parallel leakage resistance"></svg>
+    <ul>
+      <li><strong>Inductor.</strong> The coil is a long, thin wire, and the whole current flows through its resistance R<sub>L</sub>, in series with L. A DMM on its ohms range reads this resistance, since at DC the inductance drops no voltage. A magnetic core adds further loss that grows with frequency.</li>
+      <li><strong>Capacitor.</strong> The plates are separated by an insulator. Current leaking through it is a very large resistance in parallel; the leads, plates and dielectric losses add a small <strong>equivalent series resistance (ESR)</strong>. How much each matters depends on the construction of the capacitor and on the frequency.</li>
+    </ul>
+    <p>For a series model Z = R + jX, the angle is θ = arctan(X / R). What matters is R compared with |X| at the frequency of the test, not R alone:</p>
+    <div class="cards">
+      <div class="panel"><strong>R = 0.01 |X|</strong><br>|θ| = 89.4°, not distinguishable from 90° on the scope</div>
+      <div class="panel"><strong>R = 0.1 |X|</strong><br>|θ| = 84.3°, a shift of 16 µs at 1 kHz</div>
+      <div class="panel"><strong>R = 0.5 |X|</strong><br>|θ| = 63.4°, plain to see</div>
+    </div>
+    <p>Two other things separate your result from the value printed on the part: its <strong>tolerance</strong> (often 5% to 20% for capacitors and inductors, far wider than for 1% resistors), and your reading error. A few degrees of error in Δφ moves R a lot when θ is near 90°, because R = |Z| cos θ.</p>
+  </section>
+
+  <section class="check" id="check">
+    <h2><span class="kind">Self-check</span>6 · Before the lab</h2>
+    <p class="dim">Ungraded. Pick an answer to see whether it is right and why.</p>
+    <div id="quiz"></div>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="demo.js"></script>
+</body>
+</html>

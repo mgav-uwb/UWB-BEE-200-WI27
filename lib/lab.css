@@ -1,0 +1,75 @@
+/* B EE 200: one stylesheet for the lab companion pages and the tools.
+   Colours and type match the generated hub, syllabus and schedule pages. */
+:root{ --paper:#fbf7ee; --ink:#26252e; --dim:#6a6975; --line:#e3ded4; --card:#ffffff;
+  --lemon:#fbe9a6; --lemon-d:#7a5600; --mint:#cbebd9; --mint-d:#217a4e; --peach:#fbd9c4; --peach-d:#b8521c;
+  --sky:#cfe2f8; --sky-d:#2a62a8; --lilac:#e2d7fb; --lilac-d:#6446b9; --rose:#f9d3e2; --rose-d:#b33366;
+  --aqua:#cbeeea; --aqua-d:#1e7d76; --accent:#b7791f; --accent2:#2a62a8; }
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:16px/1.55 "Source Sans 3","Segoe UI",sans-serif;padding:28px clamp(14px,4vw,56px) 64px;
+  background:radial-gradient(900px 520px at 8% -6%, #f9d3e2 0%, transparent 60%),
+             radial-gradient(760px 480px at 96% 4%, #cfe2f8 0%, transparent 62%),
+             radial-gradient(900px 700px at 50% 108%, #cbebd9 0%, transparent 60%), var(--paper);background-attachment:fixed}
+.page{max-width:1040px;margin:0 auto}
+.crumb{font-size:14px;margin-bottom:8px} .crumb a{color:var(--accent2);text-decoration:none} .crumb a:hover{text-decoration:underline}
+h1{font:700 clamp(28px,4.2vw,40px)/1.12 "Outfit",sans-serif;margin:0;background:linear-gradient(95deg,var(--accent),var(--lilac-d) 55%,var(--accent2));
+  -webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+.sub{color:var(--dim);font-size:15px;margin:6px 0 18px}
+.draft{display:inline-block;font:600 12px "Outfit",sans-serif;border-radius:8px;padding:1px 9px;margin-left:6px;background:var(--lemon);color:var(--lemon-d);border:1px solid #e6d8a8}
+section{background:#ffffffe6;border:1px solid var(--line);border-left:6px solid var(--sec,var(--sky-d));border-radius:12px;padding:14px 20px;margin:14px 0;
+  box-shadow:0 1px 3px rgba(38,37,46,.06)}
+section.read{--sec:#6f9fd8} section.tool{--sec:#62b58a} section.check{--sec:#e0b94a} section.lead{--sec:var(--accent2)}
+h2{font:600 20px "Outfit",sans-serif;margin:2px 0 8px}
+h3{font:600 16px "Outfit",sans-serif;margin:14px 0 4px}
+p{margin:8px 0} ul,ol{margin:6px 0;padding-left:22px} li{margin:4px 0}
+a{color:var(--sky-d);text-decoration-thickness:1.5px;text-underline-offset:2px}
+code,.num{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:14px}
+.kind{display:inline-block;font:600 11.5px "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.8px;border-radius:7px;padding:1px 8px;margin-right:8px;vertical-align:2px}
+.read .kind{background:var(--sky);color:var(--sky-d)} .tool .kind{background:var(--mint);color:var(--mint-d)} .check .kind{background:var(--lemon);color:var(--lemon-d)}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.toc a{display:block;padding:4px 11px;border-radius:9px;background:#fff;border:1px solid var(--line);text-decoration:none;font:600 13.5px "Outfit",sans-serif;color:var(--ink)}
+.toc a:hover{border-color:var(--accent2)}
+.def{border:1px solid #bfe3cf;background:#f0faf4;border-radius:10px;padding:8px 14px;margin:10px 0}
+.def .tag{font:600 12px "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.8px;color:var(--mint-d);display:block}
+.warn{border:1px solid #f0cfa6;background:#fff6ea;border-radius:10px;padding:8px 14px;margin:10px 0}
+.warn .tag{font:600 12px "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.8px;color:var(--peach-d);display:block}
+.row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.row > *{flex:1 1 300px;min-width:0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+label{font-size:14.5px}
+input[type=text],input[type=number],select{font:inherit;padding:4px 8px;border:1px solid #cfc9bc;border-radius:7px;background:#fff;width:9.5em}
+button{font:600 14px "Outfit",sans-serif;padding:5px 12px;border-radius:8px;border:1px solid #cfc9bc;background:#fff;cursor:pointer}
+button:hover{border-color:var(--accent2)} button.on{background:var(--sky);border-color:var(--sky-d)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+th{font:600 13.5px "Outfit",sans-serif;letter-spacing:.3px;color:#4f4e63;background:#faf6ee}
+.ok{color:var(--mint-d);font-weight:600} .no{color:var(--rose-d);font-weight:600} .dim{color:var(--dim)}
+.q{border-top:1px solid var(--line);padding:10px 0} .q:first-of-type{border-top:0}
+.q .opts label{display:block;padding:3px 0;cursor:pointer}
+.q .why{display:none;margin-top:6px;padding:6px 12px;border-radius:8px;background:#f6f2ea}
+.q.done .why{display:block}
+svg{max-width:100%;height:auto;display:block}
+footer{margin-top:28px;color:var(--dim);font-size:13px}
+@media (max-width:700px){ body{padding:20px 16px 48px} section{padding:12px 14px} }
+@media print{ h1{background:none;color:var(--ink)} body{background:#fff} }
+/* sliders, plots, scope panels, schematics */
+.slider{display:grid;grid-template-columns:9em 1fr 6.5em;align-items:center;gap:8px;margin:5px 0;font-size:14.5px}
+.slider input[type=range]{width:100%}
+.slider .sval{text-align:right}
+.controls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0}
+.readout{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14.5px;margin:8px 0}
+.readout dt{color:var(--dim)} .readout dd{margin:0;font-family:ui-monospace,Menlo,monospace}
+.meter{font:600 16px ui-monospace,Menlo,monospace;background:#1d2b23;color:#9ff0b8;border-radius:6px;padding:2px 9px;display:inline-block;min-width:6.5em;text-align:right}
+.sch text{font:13px "Source Sans 3",sans-serif}
+.eq{font-family:"STIX Two Text","Cambria Math",Georgia,serif;font-size:17px;text-align:center;margin:8px 0}
+.steps li{margin:6px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:10px 0}
+.cards a{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink)}
+.cards a:hover{border-color:var(--accent2)}
+.cards b{display:block;font:600 16px "Outfit",sans-serif} .cards span{color:var(--dim);font-size:14px}
+/* narrow screens: sliders stack, wide tables and code scroll inside their own box */
+.tw{overflow-x:auto} pre{overflow-x:auto;background:#f6f2ea;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13.5px}
+@media (max-width:560px){
+  .slider{grid-template-columns:1fr auto;grid-template-areas:"name val" "range range"}
+  .slider .sname{grid-area:name} .slider .sval{grid-area:val} .slider input[type=range]{grid-area:range}
+  .panel{overflow-x:auto}
+}

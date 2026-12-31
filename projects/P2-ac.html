@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Project II: notch filter or active filter · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="../index.html">← course hub</a> · <a href="index.html">design projects</a></div>
+  <h1>Design Project II</h1>
+  <div class="sub">Passive LC notch filter or active filter · alternating current (AC) · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>You design, build and demonstrate one of two circuits: a passive inductor-capacitor (LC) notch filter, band-pass or band-stop, or an active low-pass or high-pass filter around an operational amplifier (op-amp). The brief is in the lab manual on Canvas. The tools here evaluate values that you choose.</p>
+    <ul class="toc">
+      <li><a href="#res">1 · LC resonance</a></li>
+      <li><a href="#active">2 · Active filters</a></li>
+      <li><a href="#measure">3 · Measuring a response</a></li>
+      <li><a href="#check">4 · Self-check</a></li>
+      <li><a href="#report">5 · Report</a></li>
+    </ul>
+  </section>
+
+  <section class="read" id="res">
+    <h2><span class="kind">Tutorial</span>1 · Resonance in an LC circuit</h2>
+    <p>The impedance of an inductor, j&omega;L, grows with the angular frequency &omega; (omega) = 2&pi;f (&pi; is pi, f the frequency in hertz). The impedance of a capacitor, 1/(j&omega;C), shrinks. At one frequency the two have the same magnitude and opposite sign: <strong>resonance</strong>.</p>
+    <div class="def"><span class="tag">Resonant frequency</span>&omega;<sub>0</sub> = 1/√(LC), &nbsp; f<sub>0</sub> = 1/(2&pi;√(LC))</div>
+    <p>In <strong>series</strong>, the two voltages cancel and the pair looks like a short circuit (only resistance is left). In <strong>parallel</strong>, the two currents cancel and the pair looks like an open circuit. Put either pair in series with a resistor and the pair and the resistor form a voltage divider whose ratio changes sharply near f<sub>0</sub>.</p>
+    <div class="fig"><svg id="figLC" class="sch" viewBox="0 0 540 180" role="img" aria-label="Series LC and parallel LC, each followed by a resistor to ground"></svg></div>
+    <div class="def"><span class="tag">Bandwidth and quality factor</span>The bandwidth &beta; (beta) is the distance between the two half-power frequencies, where the gain has changed by a factor of √2 (3 dB, decibels) from its peak or from its passband level. Quality factor Q = f<sub>0</sub>/&beta;: a high Q is a narrow, sharp feature. For a series loop with total resistance R: Q = (1/R)√(L/C) and &beta; = R/(2&pi;L) in hertz.</div>
+    <div class="warn"><span class="tag">Real parts</span>An inductor is a long wire, so it has a winding resistance R<sub>w</sub>. Measure it with the ohmmeter. It adds loss, lowers Q and keeps the gain from reaching 0 or 1. The function generator has its own output resistance, 50 &Omega; (ohms, capital omega).</div>
+  </section>
+
+  <section class="tool">
+    <h2><span class="kind">Tool</span>LC response explorer</h2>
+    <p>Enter your parts. Units may carry a prefix: 1m, 0.1u, 470.</p>
+    <div class="fields">
+      <label><span>Pair</span> <select id="lPair"><option value="series">series LC</option><option value="parallel">parallel LC</option></select></label>
+      <label><span>Output across</span> <select id="lOut"><option value="R">the resistor</option><option value="LC">the LC pair</option></select></label>
+      <label><span>Inductance L (H)</span> <input type="text" id="lL" value="1m"></label>
+      <label><span>Capacitance C (F)</span> <input type="text" id="lC" value="0.1u"></label>
+      <label><span>Series resistor R (Ω)</span> <input type="text" id="lR" value="470"></label>
+      <label><span>Winding resistance R<sub>w</sub> (Ω)</span> <input type="text" id="lRw" value="5"></label>
+      <label><span>Source resistance (Ω)</span> <input type="text" id="lRs" value="50"></label>
+      <label><span>Gain is relative to</span> <select id="lRef"><option value="in">circuit input</option><option value="src">source setting</option></select></label>
+    </div>
+    <p class="dim">"Circuit input" is what channel 1 of the oscilloscope sees at the input node. "Source setting" is the generator voltage before its own resistance.</p>
+    <dl class="readout" id="lRead"></dl>
+    <div class="row">
+      <div class="panel"><svg id="lMag" class="plot" viewBox="0 0 460 270" role="img" aria-label="Magnitude Bode plot"></svg></div>
+      <div class="panel"><svg id="lPha" class="plot" viewBox="0 0 460 270" role="img" aria-label="Phase Bode plot"></svg></div>
+    </div>
+  </section>
+
+  <section class="read" id="active">
+    <h2><span class="kind">Tutorial</span>2 · The inverting op-amp with impedances</h2>
+    <p>With negative feedback, an ideal op-amp holds its inverting input at the voltage of the non-inverting input (here ground), and no current enters it. The current through the input impedance Z<sub>i</sub> therefore continues through the feedback impedance Z<sub>f</sub>.</p>
+    <div class="fig"><svg id="figInv" class="sch" viewBox="0 0 460 190" role="img" aria-label="Inverting op-amp with input impedance Zi and feedback impedance Zf"></svg></div>
+    <div class="def"><span class="tag">Gain with phasors</span>H(j&omega;) = V<sub>o</sub>/V<sub>i</sub> = −Z<sub>f</sub>/Z<sub>i</sub></div>
+    <p>A resistor's impedance does not depend on frequency; a capacitor's does. So a capacitor in Z<sub>f</sub> or in Z<sub>i</sub> makes the gain depend on frequency. Ask what the capacitor looks like at very low frequency (open circuit) and at very high frequency (short circuit), and you know which end of the spectrum passes.</p>
+    <p>To find the <strong>cutoff frequency</strong>, write H(j&omega;) in the standard first-order form, a constant times 1/(1 + j&omega;/&omega;<sub>c</sub>) or times (j&omega;/&omega;<sub>c</sub>)/(1 + j&omega;/&omega;<sub>c</sub>). The constant is the passband gain, and at &omega;<sub>c</sub> the magnitude is 1/√2 of it. A resistance in series with the source, such as the generator's 50 &Omega;, is part of Z<sub>i</sub>.</p>
+  </section>
+
+  <section class="tool">
+    <h2><span class="kind">Tool</span>Active filter explorer</h2>
+    <p>Work out the passband gain and cutoff by hand first, then enter them and check.</p>
+    <div class="fields">
+      <label><span>Input resistor R<sub>i</sub> (Ω)</span> <input type="text" id="aRi" value="4.7k"></label>
+      <label><span>Feedback resistor R<sub>f</sub> (Ω)</span> <input type="text" id="aRf" value="10k"></label>
+      <label><span>Capacitor C (F)</span> <input type="text" id="aC" value="10n"></label>
+      <label><span>Capacitor position</span> <select id="aPos"><option value="fb">across R<sub>f</sub></option><option value="in">in series with R<sub>i</sub></option></select></label>
+      <label><span>Source resistance (Ω)</span> <input type="text" id="aRs" value="50"></label>
+      <label><span>Input amplitude (V, peak)</span> <input type="text" id="aV" value="1"></label>
+    </div>
+    <div class="fields">
+      <label><span>Your passband gain magnitude</span> <input type="text" id="aGg" value="" placeholder="predict"></label>
+      <label><span>Your cutoff frequency (Hz)</span> <input type="text" id="aFg" value="" placeholder="predict"></label>
+    </div>
+    <p><button id="aCheck">Check</button> <span id="aResult" aria-live="polite"></span></p>
+    <p id="aWarn"></p>
+    <div class="row">
+      <div class="panel"><svg id="aMag" class="plot" viewBox="0 0 460 270" role="img" aria-label="Magnitude Bode plot of the active filter"></svg></div>
+      <div class="panel"><svg id="aPha" class="plot" viewBox="0 0 460 270" role="img" aria-label="Phase Bode plot of the active filter"></svg></div>
+    </div>
+    <p class="dim">Ideal op-amp. A real one loses gain at high frequency and cannot exceed its supply voltages or output current.</p>
+  </section>
+
+  <section class="read" id="measure">
+    <h2><span class="kind">Tutorial</span>3 · Measuring a frequency response on the bench</h2>
+    <p>Put the input on channel 1 (CH1) and the output on channel 2 (CH2), set one frequency at a time, and read both amplitudes and the time shift &Delta;t (delta t) between matching zero crossings. Read the input again at every frequency: a circuit that draws more current pulls the generator's voltage down.</p>
+    <div class="def"><span class="tag">From two traces</span>gain = V<sub>o</sub>/V<sub>i</sub>, &nbsp; gain in dB = 20 log<sub>10</sub>(V<sub>o</sub>/V<sub>i</sub>), &nbsp; phase &phi; (phi) = −360° × f × &Delta;t, with &Delta;t positive when the output lags.</div>
+    <p>A Bode plot shows these two quantities against frequency on a logarithmic axis. An LTspice alternating current (AC) analysis draws the same plot, so simulated and measured points can go on one graph.</p>
+  </section>
+
+  <section class="tool">
+    <h2><span class="kind">Tool</span>Scope readings to gain and phase</h2>
+    <div class="fields">
+      <label><span>Frequency f (Hz)</span> <input type="text" id="mF" value="2k"></label>
+      <label><span>Input, peak-to-peak (V)</span> <input type="text" id="mVi" value="2"></label>
+      <label><span>Output, peak-to-peak (V)</span> <input type="text" id="mVo" value="1"></label>
+      <label><span>Time shift Δt (s), + if output lags</span> <input type="text" id="mDt" value="20u"></label>
+    </div>
+    <dl class="readout" id="mOut"></dl>
+  </section>
+
+  <section class="check" id="check">
+    <h2><span class="kind">Self-check</span>4 · Background concepts</h2>
+    <p class="dim">Ungraded. Pick an answer to see whether it is right and why.</p>
+    <div id="quiz"></div>
+  </section>
+
+  <section class="read" id="report">
+    <h2><span class="kind">Report</span>5 · What the report needs</h2>
+    <p>An individual, typed report on your own circuit. The brief in the lab manual on Canvas has the requirements in full, including any page limit; the due date is on the <a href="../schedule/index.html">schedule</a>.</p>
+    <ul class="checklist">
+      <li><label><input type="checkbox"> <span><strong>Objective:</strong> what your circuit has to do, with the numbers it has to meet.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>Circuit design:</strong> the schematic with every value and the calculation of the resonant or cutoff frequency, including the source resistance and, for an LC circuit, the winding resistance.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>Implementation:</strong> measured component values and a table of input amplitude, output amplitude and time shift at the design frequency, below it and above it, at the frequencies the brief lists.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>Photographs:</strong> the circuit you built, its input and its output (meter or oscilloscope screen), readable and labeled.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>Frequency response:</strong> magnitude and phase Bode plots from LTspice over the range the brief gives, with your measured points.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>Explanation:</strong> how the circuit works, what the Bode plot says about it, and the answers to the questions in the brief.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>LTspice simulation:</strong> of the circuit with your values, compared with what you measured.</span></label></li>
+      <li><label><input type="checkbox"> <span><strong>Summary:</strong> whether the requirement was met, by how much it missed, and what explains the difference.</span></label></li>
+      <li><label><input type="checkbox"> <span>Demonstration of the working circuit at the bench.</span></label></li>
+    </ul>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+
+<script type="module">
+import { $, formatEng, selfCheck, markPrediction } from '../lib/ui.js';
+import { plot, sample } from '../lib/plot.js';
+import { schematic } from '../lib/schematic.js';
+import { cx, add, mul, div, abs, angle, inv, parallel, zR, zC, zL } from '../lib/complex.js';
+import { readField, watchFields, zBox, plain } from './common.js';
+
+/* ───────── figures ───────── */
+
+// Series pair and parallel pair, each with a resistor to ground.
+function drawLC() {
+  const s = schematic($('figLC'));
+  s.terminal(20, 60);
+  s.inductor(24, 60, 100, 60, { label: 'L' });
+  s.capacitor(100, 60, 170, 60, { label: 'C' });
+  s.wire([[170, 60], [226, 60]]);
+  s.terminal(230, 60);
+  s.resistor(196, 60, 196, 140, { label: 'R' });
+  s.dot(196, 60);
+  s.wire([[20, 140], [230, 140]]);
+  s.ground(110, 140);
+  s.text(120, 176, 'series LC', 'middle');
+
+  s.terminal(300, 60);
+  s.wire([[304, 60], [325, 60]]);
+  s.wire([[325, 35], [325, 85]]);
+  s.inductor(325, 35, 425, 35, { label: 'L' });
+  s.capacitor(325, 85, 425, 85, { label: 'C', side: -1 });
+  s.wire([[425, 35], [425, 85]]);
+  s.wire([[425, 60], [516, 60]]);
+  s.terminal(520, 60);
+  s.resistor(470, 60, 470, 140, { label: 'R' });
+  s.dot(470, 60); s.dot(325, 60); s.dot(425, 60);
+  s.wire([[300, 140], [520, 140]]);
+  s.ground(390, 140);
+  s.text(400, 176, 'parallel LC', 'middle');
+}
+
+// Inverting amplifier with general impedances.
+function drawInverting() {
+  const s = schematic($('figInv'));
+  s.terminal(30, 100);
+  s.text(30, 88, 'vi', 'middle');
+  s.wire([[34, 100], [266, 100]]);
+  s.opamp(330, 115);
+  s.wire([[230, 100], [230, 40], [370, 40], [370, 115]]);
+  s.wire([[330, 115], [416, 115]]);
+  s.terminal(420, 115);
+  s.text(420, 103, 'vo', 'middle');
+  s.dot(230, 100); s.dot(370, 115);
+  s.wire([[266, 130], [246, 130], [246, 150]]);
+  s.ground(246, 150);
+  zBox($('figInv'), 130, 100, 'Zi');
+  zBox($('figInv'), 300, 40, 'Zf');
+}
+
+/* ───────── shared response analysis ───────── */
+
+// Frequency in [a, b] at which fn is largest (sign 1) or smallest (sign -1), by golden-section search on log f.
+function extremum(fn, a, b, sign) {
+  let low = Math.log(a), high = Math.log(b);
+  const g = (Math.sqrt(5) - 1) / 2;
+  for (let i = 0; i < 80; i++) {
+    const p = high - g * (high - low), q = low + g * (high - low);
+    if (sign * fn(Math.exp(p)) > sign * fn(Math.exp(q))) high = q; else low = p;
+  }
+  return Math.exp((low + high) / 2);
+}
+
+// First frequency, walking from `start` in the direction `dir`, at which fn crosses `level`. NaN if none.
+function crossing(fn, start, level, dir) {
+  const above = fn(start) > level;
+  let prev = start;
+  for (let i = 0; i < 20000; i++) {
+    const next = prev * Math.pow(1.001, dir);
+    if ((fn(next) > level) !== above) {
+      let a = prev, b = next;
+      for (let k = 0; k < 50; k++) {
+        const mid = Math.sqrt(a * b);
+        if ((fn(mid) > level) === above) a = mid; else b = mid;
+      }
+      return Math.sqrt(a * b);
+    }
+    prev = next;
+  }
+  return NaN;
+}
+
+// Draw magnitude (dB) and phase of H(f) between fMin and fMax.
+function bode(magId, phaId, H, fMin, fMax, lines) {
+  const dB = (f) => Math.max(20 * Math.log10(abs(H(f))), -100);
+  const mags = sample(dB, fMin, fMax, 600, true);
+  const values = mags.map((p) => p[1]);
+  const top = Math.ceil((Math.max(...values) + 3) / 10) * 10;
+  const bottom = Math.max(-80, Math.min(top - 20, Math.floor(Math.min(...values) / 10) * 10));
+  plot($(magId), {
+    x: { min: fMin, max: fMax, log: true, label: 'frequency (Hz)' },
+    y: { min: bottom, max: top, label: 'magnitude (dB)' },
+    series: [{ points: mags }], vlines: lines,
+  });
+  plot($(phaId), {
+    x: { min: fMin, max: fMax, log: true, label: 'frequency (Hz)' },
+    y: { min: -200, max: 200, label: 'phase (degrees)' },
+    series: [{ points: sample((f) => angle(H(f)), fMin, fMax, 600, true), color: '#6446b9' }],
+    hlines: [{ y: 0, color: '#cfc9bc' }],
+  });
+}
+
+/* ───────── LC explorer ───────── */
+
+// Read the fields; null when one is bad.
+function lcValues() {
+  const v = {
+    L: readField('lL'), C: readField('lC'), R: readField('lR'),
+    Rw: readField('lRw', { zero: true }), Rs: readField('lRs', { zero: true }),
+  };
+  return Object.values(v).some(isNaN) ? null : v;
+}
+
+// Transfer function of the chosen arrangement at frequency f. The pair is handled as an admittance Y,
+// so that an ideal parallel pair at resonance (Y = 0) causes no division by zero.
+function lcGain(v, f) {
+  const inductor = add(zR(v.Rw), zL(v.L, f));
+  const Y = $('lPair').value === 'series'
+    ? inv(add(inductor, zC(v.C, f)))
+    : add(inv(inductor), inv(zC(v.C, f)));
+  const before = $('lRef').value === 'src' ? v.Rs : 0;     // resistance ahead of the reference point
+  const loop = add(cx(1), mul(cx(before + v.R), Y));       // 1 + (Rs + R) Y
+  return $('lOut').value === 'R' ? div(mul(cx(v.R), Y), loop) : div(cx(1), loop);
+}
+
+// Resonance, half-power frequencies and Q, read from the computed curve.
+function updateLC() {
+  const v = lcValues();
+  if (!v) {
+    $('lRead').innerHTML = '<dt class="no">Check the values</dt><dd></dd>';
+    $('lMag').textContent = ''; $('lPha').textContent = '';
+    return;
+  }
+  const f0 = 1 / (2 * Math.PI * Math.sqrt(v.L * v.C));
+  const mag = (f) => abs(lcGain(v, f));
+  const ends = Math.max(mag(f0 * 1e-5), mag(f0 * 1e5));
+  // coarse scan for the largest and smallest gain, then refine the more prominent one
+  const scan = sample(mag, f0 / 100, f0 * 100, 4000, true);
+  const highest = scan.reduce((a, b) => (b[1] > a[1] ? b : a));
+  const lowest = scan.reduce((a, b) => (b[1] < a[1] ? b : a));
+  const peak = highest[1] > ends * 1.001;
+  const coarse = peak ? highest[0] : lowest[0];
+  const fx = extremum(mag, coarse / 1.01, coarse * 1.01, peak ? 1 : -1);
+  const level = (peak ? mag(fx) : ends) / Math.SQRT2;
+  const clear = peak ? mag(f0 * 1e-5) < level && mag(f0 * 1e5) < level : mag(fx) < level;
+  const f1 = clear ? crossing(mag, fx, level, -1) : NaN;
+  const f2 = clear ? crossing(mag, fx, level, 1) : NaN;
+  const row = (name, value) => `<dt>${name}</dt><dd>${value}</dd>`;
+  const db = (g) => (20 * Math.log10(g)).toFixed(1) + ' dB';
+  let text = row('1/(2π√(LC))', formatEng(f0, 'Hz', 4)) +
+    row(peak ? 'Peak of the curve' : 'Bottom of the notch', `${formatEng(fx, 'Hz', 4)}, gain ${plain(mag(fx))} (${db(mag(fx))})`);
+  if (isFinite(f1) && isFinite(f2)) {
+    text += row('Half-power frequencies', `${formatEng(f1, 'Hz', 4)} and ${formatEng(f2, 'Hz', 4)}`) +
+      row('Bandwidth β', formatEng(f2 - f1, 'Hz')) + row('Q = f / β', plain(fx / (f2 - f1)));
+  } else {
+    text += row('Bandwidth β', 'not defined: the feature is less than 3 dB deep or high');
+  }
+  $('lRead').innerHTML = text;
+  bode('lMag', 'lPha', (f) => lcGain(v, f), Math.min(10, f0 / 100), Math.max(1e5, f0 * 100),
+    [{ x: f0, label: 'f0' }]);
+}
+
+/* ───────── active filter explorer ───────── */
+
+// Read the fields; null when one is bad.
+function filterValues() {
+  const v = {
+    Ri: readField('aRi'), Rf: readField('aRf'), C: readField('aC'),
+    Rs: readField('aRs', { zero: true }), V: readField('aV'),
+  };
+  return Object.values(v).some(isNaN) ? null : v;
+}
+
+// H(f) = -Zf / Zi, with the source resistance inside Zi.
+function filterGain(v, f) {
+  const inFeedback = $('aPos').value === 'fb';
+  const Zf = inFeedback ? parallel(zR(v.Rf), zC(v.C, f)) : zR(v.Rf);
+  const Zi = inFeedback ? zR(v.Ri + v.Rs) : add(zR(v.Ri + v.Rs), zC(v.C, f));
+  return mul(cx(-1), div(Zf, Zi));
+}
+
+// Passband gain and cutoff, found on the curve itself.
+function filterFeatures(v) {
+  const mag = (f) => abs(filterGain(v, f));
+  const lowPass = mag(1e-6) > mag(1e12);
+  const pass = lowPass ? mag(1e-6) : mag(1e12);
+  let a = 1e-6, b = 1e12;
+  for (let i = 0; i < 100; i++) {
+    const mid = Math.sqrt(a * b);
+    if ((mag(mid) > pass / Math.SQRT2) === lowPass) a = mid; else b = mid;
+  }
+  return { pass, cutoff: Math.sqrt(a * b), lowPass };
+}
+
+let filterNow = null;
+
+// Redraw the plots and the drive warning; any earlier check result is cleared.
+function updateFilter() {
+  const v = filterValues();
+  $('aResult').innerHTML = '';
+  if (!v) {
+    filterNow = null;
+    $('aWarn').innerHTML = '<span class="no">Check the values.</span>';
+    $('aMag').textContent = ''; $('aPha').textContent = '';
+    return;
+  }
+  filterNow = filterFeatures(v);
+  const fc = filterNow.cutoff;
+  bode('aMag', 'aPha', (f) => filterGain(v, f), Math.min(10, fc / 100), Math.max(1e5, fc * 100), []);
+  const volts = v.V * filterNow.pass;
+  const amps = volts / v.Rf;
+  const notes = [];
+  if (amps > 0.02) notes.push(`<span class="no">Drive check:</span> in the passband the output is ${formatEng(volts, 'V')} peak and the feedback resistor alone draws ${formatEng(amps, 'A')}. Many op-amps cannot supply that; use a smaller input amplitude or check the data sheet.`);
+  if (volts > 10) notes.push(`<span class="no">Supply check:</span> ${formatEng(volts, 'V')} peak is close to or beyond a typical op-amp supply.`);
+  $('aWarn').innerHTML = notes.join('<br>');
+}
+
+// Compare the student's two hand results with the values read from the curve.
+function checkFilter() {
+  if (!filterNow) return;
+  const box = $('aResult');
+  box.innerHTML = '<span></span><br><span></span>';
+  const spans = box.querySelectorAll('span');
+  const gain = readField('aGg', { zero: true }), cutoff = readField('aFg');
+  markPrediction(spans[0], gain, filterNow.pass, 2);
+  markPrediction(spans[1], cutoff, filterNow.cutoff, 2);
+  spans[0].insertAdjacentHTML('beforebegin', `Gain ${plain(filterNow.pass)} (${filterNow.lowPass ? 'at low' : 'at high'} frequency): `);
+  spans[1].insertAdjacentHTML('beforebegin', `Cutoff ${formatEng(filterNow.cutoff, 'Hz', 4)}: `);
+}
+
+/* ───────── scope readings ───────── */
+
+// Gain, decibels and phase from two amplitudes and a time shift.
+function updateReadings() {
+  const f = readField('mF'), Vi = readField('mVi'), Vo = readField('mVo'), dt = readField('mDt', { min: -1e9 });
+  if ([f, Vi, Vo, dt].some(isNaN)) { $('mOut').innerHTML = '<dt>Enter four readings</dt><dd></dd>'; return; }
+  const gain = Vo / Vi;
+  let phase = (-360 * f * dt) % 360;
+  if (phase > 180) phase -= 360;
+  if (phase <= -180) phase += 360;
+  const row = (name, value) => `<dt>${name}</dt><dd>${value}</dd>`;
+  $('mOut').innerHTML = row('Gain', plain(gain)) + row('Gain in dB', (20 * Math.log10(gain)).toFixed(2) + ' dB') +
+    row('Phase φ', phase.toFixed(1) + '°') + row('Period', formatEng(1 / f, 's'));
+}
+
+/* ───────── start ───────── */
+
+drawLC();
+drawInverting();
+watchFields(['lPair', 'lOut', 'lL', 'lC', 'lR', 'lRw', 'lRs', 'lRef'], updateLC);
+watchFields(['aRi', 'aRf', 'aC', 'aPos', 'aRs', 'aV'], updateFilter);
+watchFields(['mF', 'mVi', 'mVo', 'mDt'], updateReadings);
+$('aCheck').addEventListener('click', checkFilter);
+
+selfCheck($('quiz'), [
+  { q: 'L is made four times larger and C is unchanged. The resonant frequency',
+    opts: ['halves', 'quarters', 'doubles'], a: 0, why: 'f0 is proportional to 1/√(LC), and √4 = 2.' },
+  { q: 'At resonance, an ideal series LC pair behaves as',
+    opts: ['an open circuit', 'a short circuit', 'a resistor of value √(L/C)'], a: 1,
+    why: 'The voltages across L and C are equal and opposite, so their sum is zero.' },
+  { q: 'In a series loop, adding resistance makes the bandwidth',
+    opts: ['narrower', 'wider', 'unchanged'], a: 1, why: 'β = R/(2πL) in hertz. More loss gives a lower Q and a wider, flatter feature.' },
+  { q: 'At the cutoff frequency of a first-order filter the gain magnitude is, relative to the passband,',
+    opts: ['one half', '1/√2, or −3 dB', 'one tenth'], a: 1, why: 'This is the half-power point: the power is half, the voltage 1/√2.' },
+  { q: 'For an inverting op-amp stage, the feedback impedance becomes very small at high frequency while the input impedance stays fixed. At high frequency the gain magnitude is',
+    opts: ['very large', 'one', 'very small'], a: 2, why: 'The magnitude of the gain is |Zf| / |Zi|.' },
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LTspice quick start · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/lab.css">
+<style>
+  pre{background:#1d2b23;color:#d8f5e4;border-radius:10px;padding:10px 14px;overflow-x:auto;font:14px/1.5 ui-monospace,"SF Mono",Menlo,monospace}
+  pre code{font-size:14px}
+  .scroll{overflow-x:auto}
+  figure{margin:10px 0;text-align:center}
+  figure svg{margin:0 auto}
+  figcaption{font-size:14px;margin-top:4px}
+  #valOut{min-height:3em}
+  #valOut ul{margin:4px 0}
+  @media (max-width:600px){ pre{white-space:pre-wrap} pre code{font-size:13px} }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="../index.html">← course hub</a></div>
+  <h1>LTspice quick start</h1>
+  <div class="sub">Simulating the lab circuits · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>LTspice is a free circuit simulator from Analog Devices, built on SPICE (Simulation Program with Integrated Circuit Emphasis). You use it in the pre-lab to predict what the bench will show. This guide covers drawing a circuit, the four analyses used in this course, reading the results and putting them in a report.</p>
+    <ul class="toc">
+      <li><a href="#draw">1 · Drawing</a></li>
+      <li><a href="#suffix">2 · Values</a></li>
+      <li><a href="#op">3 · Operating point</a></li>
+      <li><a href="#tran">4 · Transient</a></li>
+      <li><a href="#ac">5 · Frequency response</a></li>
+      <li><a href="#step">6 · Sweeping a value</a></li>
+      <li><a href="#read">7 · Reading results</a></li>
+      <li><a href="#report">8 · Into a report</a></li>
+      <li><a href="#check">9 · Self-check</a></li>
+    </ul>
+  </section>
+
+  <section class="read" id="draw">
+    <h2><span class="kind">Tutorial</span>1 · Install and draw</h2>
+    <p>Download the installer for Windows or macOS from the <a href="https://www.analog.com/en/resources/design-tools-and-calculators/ltspice-simulator.html">LTspice page at Analog Devices</a>. Menu names, buttons and shortcut keys differ between the Windows and Mac versions, and between releases. If a menu below is not where stated, look in the right-click menu of the schematic.</p>
+    <ol class="steps">
+      <li>Start a new schematic from the <strong>File</strong> menu and save it in a folder of its own for the lab.</li>
+      <li>Place parts from the toolbar or the <strong>Edit</strong> menu: resistor, capacitor, inductor. Sources and op-amps are in the <strong>Component</strong> list (a direct current (DC) or signal source is called <code>voltage</code>). Rotate or mirror a part while you are holding it.</li>
+      <li>Join terminals with the <strong>Wire</strong> tool. A wire ends on a terminal or on another wire; a small square on a terminal means nothing is connected there.</li>
+      <li><strong>Place a ground.</strong> Every circuit needs one: it is node 0, the reference for all voltages. Without it the simulation stops with an error or gives meaningless voltages.</li>
+      <li>Right-click a part to enter its value. For a source, the <strong>Advanced</strong> button opens the waveform settings.</li>
+      <li>Name the nodes you care about with <strong>Label Net</strong> (for example <code>in</code> and <code>out</code>). The plots then read <code>V(out)</code> instead of an automatic name such as <code>V(n002)</code>. Two labels with the same name are connected.</li>
+      <li>Add an analysis command with <strong>SPICE directive</strong> or the <strong>simulation command</strong> editor, then choose <strong>Run</strong>.</li>
+    </ol>
+    <p>The code blocks below are netlists: one part per line, with its name, the nodes it connects and its value, followed by the directive (the line that starts with a dot). LTspice builds such a list from your schematic. You draw the parts and type only the directive on the schematic.</p>
+  </section>
+
+  <section class="read" id="suffix">
+    <h2><span class="kind">Tutorial</span>2 · Value suffixes</h2>
+    <div class="scroll"><table>
+      <tr><th>Suffix</th><th>Factor</th><th>Suffix</th><th>Factor</th></tr>
+      <tr><td><code>T</code></td><td>10<sup>12</sup></td><td><code>m</code> or <code>M</code></td><td>10<sup>−3</sup> (milli)</td></tr>
+      <tr><td><code>G</code></td><td>10<sup>9</sup></td><td><code>u</code> or <code>µ</code></td><td>10<sup>−6</sup> (micro)</td></tr>
+      <tr><td><code>MEG</code></td><td>10<sup>6</sup> (mega)</td><td><code>n</code></td><td>10<sup>−9</sup></td></tr>
+      <tr><td><code>k</code></td><td>10<sup>3</sup></td><td><code>p</code></td><td>10<sup>−12</sup></td></tr>
+      <tr><td></td><td></td><td><code>f</code></td><td>10<sup>−15</sup> (femto)</td></tr>
+    </table></div>
+    <div class="warn"><span class="tag">Caution</span>Suffixes ignore capital letters. <code>1M</code> is one <em>milli</em>ohm, not one megohm: write <code>1MEG</code>. <code>1F</code> is one femtofarad, not one farad: write <code>1</code>.</div>
+    <p>Do not leave a space between the number and the suffix. Letters after the suffix are ignored, so <code>10uF</code> and <code>10u</code> are the same. With the default settings, digits after a suffix act as decimals: <code>4k7</code> is 4.7k.</p>
+  </section>
+
+  <section class="tool">
+    <h2><span class="kind">Tool</span>LTspice value checker</h2>
+    <p>Type a value as you would in a value box. The checker applies the rules above; it does not run LTspice.</p>
+    <p><label>Value <input type="text" id="valIn" value="1M" autocapitalize="off" autocomplete="off" spellcheck="false"></label></p>
+    <div class="panel" id="valOut" aria-live="polite"></div>
+  </section>
+
+  <section class="read" id="op">
+    <h2><span class="kind">Tutorial</span>3 · DC operating point: <code>.op</code></h2>
+    <p>The DC operating point gives every node voltage and part current with the sources constant, capacitors open and inductors shorted. Example: a voltage divider.</p>
+    <figure>
+      <svg id="opSch" class="sch" width="300" viewBox="0 0 300 180" role="img" aria-label="Divider: 5 volt source, 2 kilohm resistor from node in to node out, 3 kilohm resistor from out to ground"></svg>
+      <figcaption>Divider with nodes <code>in</code> and <code>out</code></figcaption>
+    </figure>
+<pre><code>* voltage divider
+V1 in 0 5
+R1 in out 2k
+R2 out 0 3k
+.op
+.end</code></pre>
+    <p>Run it and a text window lists <code>V(in)</code>, <code>V(out)</code> and the currents. Here <code>V(out)</code> is 3 V and <code>I(R1)</code> has a magnitude of 1 mA.</p>
+    <div class="warn"><span class="tag">Sign of a current</span>A part's current is positive when it flows into the part's first terminal and out of its second. If <code>I(R1)</code> is negative where you expect positive, the resistor is drawn the other way round: rotate it twice. A source that delivers power shows a negative current.</div>
+  </section>
+
+  <section class="read" id="tran">
+    <h2><span class="kind">Tutorial</span>4 · Transient analysis: <code>.tran</code></h2>
+    <p>A transient analysis computes voltages and currents as functions of time, like an oscilloscope. The command <code>.tran 0 5m 0 1u</code> means: simulate to 5 ms, record from time 0, and take time steps Δt (delta t) no larger than 1 µs. A small maximum step gives smooth curves. The examples use a resistor-capacitor (RC) circuit with τ (tau) = RC = 100 µs.</p>
+    <h3>Sine source</h3>
+<pre><code>* RC circuit driven by a 1 kHz sine, 2 V amplitude, 0 V offset
+V1 in 0 SINE(0 2 1k)
+R1 in out 1k
+C1 out 0 100n
+.tran 0 5m 0 1u
+.end</code></pre>
+    <p><code>SINE(offset amplitude frequency)</code>. The amplitude is the peak value, so this source swings from −2 V to +2 V (4 V peak-to-peak). Plot <code>V(in)</code> and <code>V(out)</code>: after the first few hundred microseconds the output is a smaller sine that lags the input.</p>
+    <h3>Pulse source (square wave)</h3>
+<pre><code>* the same circuit driven by a 0 to 5 V, 1 kHz square wave
+V1 in 0 PULSE(0 5 0 1n 1n 0.5m 1m)
+R1 in out 1k
+C1 out 0 100n
+.tran 0 3m 0 1u
+.end</code></pre>
+    <p><code>PULSE(V1 V2 Tdelay Trise Tfall Ton Tperiod)</code>, with an optional number of cycles at the end:</p>
+    <div class="scroll"><table>
+      <tr><th>Parameter</th><th>Meaning</th><th>Here</th></tr>
+      <tr><td><code>V1</code></td><td>starting (low) level</td><td>0 V</td></tr>
+      <tr><td><code>V2</code></td><td>pulsed (high) level</td><td>5 V</td></tr>
+      <tr><td><code>Tdelay</code></td><td>time before the first rising edge</td><td>0</td></tr>
+      <tr><td><code>Trise</code></td><td>time to go from V1 to V2</td><td>1 ns</td></tr>
+      <tr><td><code>Tfall</code></td><td>time to go from V2 back to V1</td><td>1 ns</td></tr>
+      <tr><td><code>Ton</code></td><td>time spent at V2</td><td>0.5 ms</td></tr>
+      <tr><td><code>Tperiod</code></td><td>time from one rising edge to the next</td><td>1 ms</td></tr>
+      <tr><td><code>Ncycles</code></td><td>number of pulses; left out, they repeat to the end</td><td>left out</td></tr>
+    </table></div>
+    <p>Give the rise and fall times a small value such as <code>1n</code>: entering 0 does not give a zero-length edge, LTspice substitutes its own, much slower one. The output rises to about 63.2% of 5 V (3.16 V) one τ after the edge and has nearly reached 5 V by the time the input falls, five τ later.</p>
+  </section>
+
+  <section class="read" id="ac">
+    <h2><span class="kind">Tutorial</span>5 · Frequency response: <code>.ac dec</code></h2>
+    <p>An alternating current (AC) analysis applies a sine of every frequency in a range and reports each voltage's amplitude and phase relative to the source. The plot of gain and phase against frequency is a Bode plot. <code>.ac dec 20 10 1MEG</code> means: 20 points per decade from 10 Hz to 1 MHz.</p>
+<pre><code>* Bode plot of the RC low-pass filter
+V1 in 0 AC 1
+R1 in out 1k
+C1 out 0 100n
+.ac dec 20 10 1MEG
+.end</code></pre>
+    <ul>
+      <li>In the source's Advanced settings, set the <strong>AC amplitude</strong> to 1 (in the small-signal AC part of the dialog). Then <code>V(out)</code> is the gain V<sub>out</sub>/V<sub>in</sub> itself.</li>
+      <li>Plot <code>V(out)</code>. The solid line is the magnitude in decibels (dB), read on the left axis. The dashed line is the phase in degrees, read on the right axis.</li>
+      <li>Click the trace name <code>V(out)</code> at the top of the plot (or right-click it and attach a cursor). A small window shows frequency, magnitude and phase where the cursor is. Drag the cursor along the curve.</li>
+    </ul>
+    <p>For this filter the cutoff frequency is 1/(2πRC) = 1.59 kHz, where π is pi. Move the cursor there: the magnitude is −3.01 dB and the phase −45°. At ten times that frequency the magnitude is about −20 dB.</p>
+  </section>
+
+  <section class="read" id="step">
+    <h2><span class="kind">Tutorial</span>6 · Sweeping a value: <code>.step param</code></h2>
+    <p>To repeat an analysis for several part values, replace the value by a name in braces and list the values in a <code>.step</code> directive. Here a load resistor is added to the divider of section 3.</p>
+<pre><code>* divider with a swept load resistor
+V1 in 0 5
+R1 in out 2k
+R2 out 0 3k
+RL out 0 {Rload}
+.step param Rload list 1k 3k 10k
+.op
+.end</code></pre>
+    <p>The plot of <code>V(out)</code> now has <code>Rload</code> on the horizontal axis, with 1.36 V, 2.14 V and 2.68 V at the three values. For an even sweep write <code>.step param Rload 1k 10k 500</code> (start, stop, increment). With <code>.tran</code> or <code>.ac</code>, each value gives one curve on the same plot.</p>
+  </section>
+
+  <section class="read" id="read">
+    <h2><span class="kind">Tutorial</span>7 · Reading results</h2>
+    <p>After a run, move the mouse over the schematic; the pointer changes to show what a click will plot.</p>
+    <div class="scroll"><table>
+      <tr><th>To plot</th><th>Do this</th><th>Trace name</th></tr>
+      <tr><td>Voltage of a node (to ground)</td><td>click the wire: red probe</td><td><code>V(out)</code></td></tr>
+      <tr><td>Current through a part</td><td>click the body of the part: current probe</td><td><code>I(R1)</code></td></tr>
+      <tr><td>Voltage between two nodes</td><td>press on the first node, drag to the second, release</td><td><code>V(in,out)</code></td></tr>
+      <tr><td>Anything computed</td><td>add a trace (right-click the plot) and type an expression</td><td><code>V(in)-V(out)</code></td></tr>
+    </table></div>
+    <p>Attach <strong>two cursors</strong> to measure a difference: the cursor window lists both points and their horizontal and vertical separation, which gives a period, a time shift or a rise time. Drag a box on the plot to zoom in, and use zoom to fit to return.</p>
+  </section>
+
+  <section class="read" id="report">
+    <h2><span class="kind">Tutorial</span>8 · Putting a schematic and a plot in a report</h2>
+    <ul>
+      <li>Use a <strong>white background</strong>. Change it in the color settings (<strong>Color Preferences</strong> on Windows, or the application settings on the Mac) for both the schematic and the plot, and pick dark trace colors.</li>
+      <li>Before copying, zoom to fit and enlarge the window so that part values, node names, the directive and the axis labels can be read at the size they will have on the page.</li>
+      <li>The Windows version can copy the active window as a bitmap from the <strong>Tools</strong> menu. On either system a screenshot of the window also works. A photograph of the screen does not.</li>
+      <li>Show the schematic and its result together: for <code>.op</code> include the list of values, for <code>.tran</code> and <code>.ac</code> the plot with cursor readings if you quote them.</li>
+      <li>Number and caption each image, and refer to it in the text. See <a href="../reports/index.html#tables">tables and figures</a>.</li>
+    </ul>
+  </section>
+
+  <section class="check" id="check">
+    <h2><span class="kind">Self-check</span>9 · Self-check</h2>
+    <p class="dim">Ungraded. Pick an answer to see whether it is right and why.</p>
+    <div id="quiz"></div>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+
+<script type="module">
+import { $, formatEng, selfCheck } from '../lib/ui.js';
+import { schematic } from '../lib/schematic.js';
+
+/* ───────── divider schematic ───────── */
+
+const s = schematic($('opSch'));
+s.vsource(70, 150, 70, 30, { label: 'V1', value: '5 V', side: -1 });
+s.wire([[70, 30], [200, 30]]);
+s.resistor(200, 30, 200, 90, { label: 'R1', value: '2 kΩ' });
+s.resistor(200, 90, 200, 150, { label: 'R2', value: '3 kΩ' });
+s.wire([[200, 150], [70, 150]]);
+s.dot(200, 90);
+s.dot(135, 150);
+s.ground(135, 150);
+s.text(135, 22, 'in', 'middle');
+s.text(188, 94, 'out', 'end');
+
+/* ───────── value checker ───────── */
+
+// LTspice suffixes, longest first so that MEG and MIL are tried before M.
+const SUFFIXES = [
+  { key: 'meg', scale: 1e6, name: 'mega, 10<sup>6</sup>' },
+  { key: 'mil', scale: 25.4e-6, name: 'mil, 25.4 × 10<sup>-6</sup> (a thousandth of an inch)' },
+  { key: 't', scale: 1e12, name: 'tera, 10<sup>12</sup>' },
+  { key: 'g', scale: 1e9, name: 'giga, 10<sup>9</sup>' },
+  { key: 'k', scale: 1e3, name: 'kilo, 10<sup>3</sup>' },
+  { key: 'm', scale: 1e-3, name: 'milli, 10<sup>-3</sup>' },
+  { key: 'u', scale: 1e-6, name: 'micro, 10<sup>-6</sup>' },
+  { key: 'µ', scale: 1e-6, name: 'micro, 10<sup>-6</sup>' },
+  { key: 'μ', scale: 1e-6, name: 'micro, 10<sup>-6</sup>' },
+  { key: 'n', scale: 1e-9, name: 'nano, 10<sup>-9</sup>' },
+  { key: 'p', scale: 1e-12, name: 'pico, 10<sup>-12</sup>' },
+  { key: 'f', scale: 1e-15, name: 'femto, 10<sup>-15</sup>' },
+];
+
+// How LTspice reads a value: { value, suffix, notes }, or { error } when it is not a number.
+function readValue(text) {
+  const m = text.trim().match(/^([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)(.*)$/);
+  if (!m) return { error: 'This does not start with a number.' };
+  let value = parseFloat(m[1]);
+  let rest = m[2];
+  const notes = [];
+  if (/^\s+\S/.test(rest)) return { error: 'Remove the space: the suffix must follow the number directly.' };
+  if (rest.startsWith(',')) return { error: 'Use a decimal point, not a comma.' };
+  const lower = rest.toLowerCase();
+  const suffix = SUFFIXES.find((x) => lower.startsWith(x.key));
+  if (suffix) {
+    rest = rest.slice(suffix.key.length);
+    const decimals = rest.match(/^\d+/);
+    if (decimals) {
+      // the form 4k7: digits after the suffix continue the number
+      if (/[.eE]/.test(m[1]) || suffix.key.length > 1) return { error: 'Write the decimals before the suffix, for example 4.7k or 2.2MEG.' };
+      value = parseFloat(m[1] + '.' + decimals[0]);
+      rest = rest.slice(decimals[0].length);
+      notes.push('Digits after the suffix are read as decimals.');
+    }
+    value *= suffix.scale;
+  }
+  if (/\d/.test(rest)) return { error: 'There are digits after letters that LTspice does not read as a suffix. Rewrite it, for example 4.7 or 4.7k.' };
+  if (rest) notes.push(`The letters "${rest.replace(/[<>&"]/g, '')}" are ignored.`);
+  if (suffix && suffix.key === 'm' && m[2][0] === 'M') notes.push('Capital M is milli here. For mega write MEG.');
+  if (suffix && suffix.key === 'f') notes.push('f is femto. For a value in farads leave the F off.');
+  if (suffix && suffix.key === 'mil') notes.push('For milli write m alone, without "il" after it.');
+  return { value, suffix, notes };
+}
+
+// A number in plain units, followed by its power of ten with an exponent that is a multiple of 3.
+function describeValue(v) {
+  const plain = Number(v.toPrecision(6));
+  if (plain === 0) return '0';
+  const exponent = 3 * Math.floor(Number(plain.toExponential().split('e')[1]) / 3);
+  const mantissa = Number((plain / Math.pow(10, exponent)).toPrecision(6));
+  return exponent === 0 ? String(plain) : `${mantissa} × 10<sup>${exponent}</sup> = ${plain}`;
+}
+
+function updateChecker() {
+  const result = readValue($('valIn').value);
+  if (result.error) {
+    $('valOut').innerHTML = `<span class="no">${result.error}</span>`;
+    return;
+  }
+  const { value, suffix, notes } = result;
+  $('valOut').innerHTML =
+    `LTspice takes this as <strong class="num">${describeValue(value)}</strong><br>` +
+    `<span class="dim">Suffix: ${suffix ? suffix.name : 'none'}. A unit is implied by the part: ` +
+    `on a resistor this is ${formatEng(value, 'Ω', 4)}, on a capacitor ${formatEng(value, 'F', 4)}.</span>` +
+    (notes.length ? '<ul>' + notes.map((n) => `<li>${n}</li>`).join('') + '</ul>' : '');
+}
+
+$('valIn').addEventListener('input', updateChecker);
+updateChecker();
+
+/* ───────── self-check ───────── */
+
+selfCheck($('quiz'), [
+  { q: 'A resistor value is entered as 2.2M. What does LTspice simulate?',
+    opts: ['2.2 MΩ', '2.2 mΩ', 'It reports an error'], a: 1,
+    why: 'Suffixes ignore capitals, so M is milli. Mega is written MEG.' },
+  { q: 'The simulation will not run properly and the schematic has a source, two resistors and wires only. What is missing?',
+    opts: ['A ground', 'A label on every node', 'A capacitor'], a: 0,
+    why: 'Ground is node 0, the reference for every node voltage. Labels are optional.' },
+  { q: 'In PULSE(0 3 0 1n 1n 2m 5m), how long does the source stay at 3 V in each period?',
+    opts: ['5 ms', '1 ns', '2 ms'], a: 2,
+    why: 'The order is V1, V2, delay, rise, fall, on time, period. The on time is 2 ms of a 5 ms period.' },
+  { q: 'Which directive produces a Bode plot from 100 Hz to 100 kHz?',
+    opts: ['.tran 0 100k', '.ac dec 20 100 100k', '.step param f 100 100k 100'], a: 1,
+    why: '.ac dec sweeps the frequency with a set number of points per decade. The source also needs an AC amplitude.' },
+  { q: 'You want the voltage across a resistor that connects node a to node b, neither of them ground. What do you do?',
+    opts: ['Click node a', 'Press on node a, drag to node b and release', 'Click the body of the resistor'], a: 1,
+    why: 'Dragging between two nodes plots V(a,b). Clicking node a gives its voltage to ground; clicking the body gives the current.' },
+]);
+</script>
+</body>
+</html>

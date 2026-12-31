@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 5: Reactance and Power in AC Circuits · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lib/lab.css">
+<style>
+  .plotbox{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;margin:8px 0}
+  .plotbox svg{width:100%}
+  .fig{max-width:460px;margin:8px auto}
+  .parts{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}
+  .parts input{width:6.5em}
+  .key{font-weight:700}
+  .answers label{display:inline-block;margin:0 14px 6px 0}
+  .answers input{width:7em}
+  .tablewrap{overflow-x:auto}
+  .tablewrap th{text-transform:none;letter-spacing:0}
+  @media (max-width:500px){ .slider{grid-template-columns:6.2em 1fr 5.6em} .tablewrap table{font-size:13px} .tablewrap th,.tablewrap td{padding:5px 4px} }
+  .msg{color:var(--rose-d);font-size:14px;min-height:1.2em;margin:2px 0}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="../../index.html">← course hub</a></div>
+  <h1>Lab 5: Reactance and Power in AC Circuits</h1>
+  <div class="sub">Impedance, sinusoidal steady-state power and power-factor correction · Week 7 · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>In this alternating-current (AC) lab you measure the impedance of a parallel resistor, inductor and capacitor (RLC) circuit at two frequencies, then measure the power delivered to an inductive load before and after adding a capacitor. The procedure and the data sheets are in the lab manual on Canvas (Lab 5.1 and Lab 5.2). The reading is chapters 9 and 10 of Nilsson and Riedel.</p>
+    <ul class="toc">
+      <li><a href="#rlc">1 · Parallel RLC</a></li>
+      <li><a href="#explore">2 · RLC explorer</a></li>
+      <li><a href="#zmeas">3 · Measuring impedance</a></li>
+      <li><a href="#zbench">4 · Impedance bench</a></li>
+      <li><a href="#power">5 · AC power</a></li>
+      <li><a href="#ptool">6 · Power explorer</a></li>
+      <li><a href="#pfc">7 · Power-factor correction</a></li>
+      <li><a href="#pfctool">8 · Correction tool</a></li>
+      <li><a href="#scope">9 · Power from a scope</a></li>
+      <li><a href="#check">10 · Self-check</a></li>
+    </ul>
+  </section>
+
+  <section class="read" id="rlc">
+    <h2><span class="kind">Tutorial</span>1 · The parallel RLC circuit</h2>
+    <p>In the sinusoidal steady state every voltage and current is a phasor, and each element has an impedance Z = V / I. With ω (omega) = 2πf, a resistor has Z = R, an inductor Z = jωL and a capacitor Z = 1/(jωC) = −j/(ωC). Elements in parallel share one voltage and their currents add, so it is easiest to add <strong>admittances</strong> Y = 1/Z.</p>
+    <svg id="figRlc" class="fig" viewBox="0 0 420 190" role="img" aria-label="Sinusoidal source driving a resistor, an inductor and a capacitor in parallel"></svg>
+    <div class="def"><span class="tag">Parallel RLC</span>
+      Y = G + jB = 1/R + j(ωC − 1/(ωL)), and Z = 1/Y.<br>
+      G = 1/R is the conductance. B is the susceptance: B<sub>C</sub> = ωC is positive, B<sub>L</sub> = −1/(ωL) is negative.</div>
+    <p>The angle of Z, θ (theta), is the angle by which the voltage across the circuit leads the current into it. It is the negative of the angle of Y.</p>
+    <div class="tablewrap">
+    <table>
+      <tr><th>Frequency</th><th>Susceptance B</th><th>θ</th><th>The circuit is</th></tr>
+      <tr><td>below resonance</td><td>negative: the inductor branch carries the larger current</td><td>positive</td><td><strong>inductive</strong></td></tr>
+      <tr><td>at the resonant frequency f<sub>r</sub></td><td>zero: |B<sub>C</sub>| = |B<sub>L</sub>|</td><td>zero</td><td><strong>purely resistive</strong>, |Z| = R, its largest value</td></tr>
+      <tr><td>above resonance</td><td>positive: the capacitor branch carries the larger current</td><td>negative</td><td><strong>capacitive</strong></td></tr>
+    </table>
+    </div>
+    <p>At resonance the inductor and capacitor currents are not zero. They are equal and opposite, circulating between the two parts, and the source supplies only the resistor current. Setting |B<sub>C</sub>| = |B<sub>L</sub>| and solving for f gives f<sub>r</sub>; do that step in your pre-lab.</p>
+  </section>
+
+  <section class="tool" id="explore">
+    <h2><span class="kind">Tool</span>2 · Parallel RLC explorer</h2>
+    <p>Ideal parts, driven by 1 V (amplitude) at phase 0°. Edit the parts (suffixes such as k, m, u and n are accepted) and move the frequency marker.</p>
+    <div class="parts">
+      <label>R <input type="text" id="exR" value="220"> Ω</label>
+      <label>L <input type="text" id="exL" value="4.7m"> H</label>
+      <label>C <input type="text" id="exC" value="1u"> F</label>
+    </div>
+    <p class="msg" id="exMsg" aria-live="polite"></p>
+    <div id="exSlider"></div>
+    <div class="row">
+      <div>
+        <div class="plotbox"><svg id="exMag" viewBox="0 0 560 240" role="img" aria-label="Impedance magnitude against frequency"></svg></div>
+        <div class="plotbox"><svg id="exPh" viewBox="0 0 560 220" role="img" aria-label="Impedance angle against frequency"></svg></div>
+      </div>
+      <div class="panel">
+        <p style="margin-top:0"><strong>Branch current phasors at the marker</strong></p>
+        <svg id="exPhasor" viewBox="0 0 320 300" role="img" aria-label="Phasor diagram of the resistor, inductor and capacitor currents and their sum"></svg>
+        <dl class="readout" id="exOut"></dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="read" id="zmeas">
+    <h2><span class="kind">Tutorial</span>3 · Measuring an impedance with a scope</h2>
+    <p>A scope measures voltage, not current. Put a known resistor R<sub>ref</sub> in series with the unknown impedance: the same current flows through both, and it is in phase with the voltage across R<sub>ref</sub>. Channel 1 (CH1) goes to the node ahead of R<sub>ref</sub> (V<sub>1</sub>), channel 2 (CH2) to the node after it (V<sub>2</sub>), and both ground clips to circuit ground. The math trace V<sub>1</sub> − V<sub>2</sub> is the voltage across R<sub>ref</sub>.</p>
+    <div class="def"><span class="tag">Method</span>
+      I = (V<sub>1</sub> − V<sub>2</sub>) / R<sub>ref</sub>, and Z = V<sub>2</sub> / I.<br>
+      |Z| = R<sub>ref</sub> × (amplitude of V<sub>2</sub>) / (amplitude of V<sub>1</sub> − V<sub>2</sub>).<br>
+      θ = 360° × f × Δt (delta t), where Δt is the time from a rising zero crossing of V<sub>2</sub> to the nearest rising zero crossing of V<sub>1</sub> − V<sub>2</sub>. It is positive when V<sub>2</sub> crosses first (voltage leads, inductive) and negative when V<sub>2</sub> crosses second (capacitive).</div>
+    <div class="warn"><span class="tag">Caution</span>V<sub>1</sub> − V<sub>2</sub> is a difference of waveforms (of phasors). The amplitude of the difference is, in general, not the difference of the two amplitudes, because the two signals are out of phase.</div>
+  </section>
+
+  <section class="tool" id="zbench">
+    <h2><span class="kind">Tool</span>4 · Simulated impedance bench</h2>
+    <p>The circuit of Lab 5.1 with parts that are each a little off their nominal values. Choose a frequency, read the two amplitudes and the time shift from the screen, compute |Z| and θ, and check. Modelled: a 50 Ω function generator set to 1 V peak-to-peak (High Z), 1% resistors, a 10% capacitor and inductor, and the winding resistance of the inductor. Scope loading and noise are not modelled.</p>
+    <svg id="figBench" class="fig" viewBox="0 0 460 210" role="img" aria-label="Function generator, 100 ohm reference resistor, then a parallel 50 ohm resistor, 10 millihenry inductor and 2.2 microfarad capacitor to ground. CH1 is ahead of the reference resistor and CH2 after it."></svg>
+    <p><label>Frequency f <input type="number" id="bF" value="800" min="100" max="10000" step="10"> Hz</label>
+      <button id="bAuto">Autoset</button> <button id="bNew">New parts</button></p>
+    <p class="msg" id="bMsg" aria-live="polite"></p>
+    <div class="row">
+      <div>
+        <svg id="bScope" viewBox="0 0 520 390" role="img" aria-label="Oscilloscope screen with CH1, CH2 and the math trace CH1 minus CH2"></svg>
+        <p class="dim">Yellow: CH1 = V<sub>1</sub>. Blue: CH2 = V<sub>2</sub>. Pink: MATH = V<sub>1</sub> − V<sub>2</sub>.</p>
+      </div>
+      <div class="panel">
+        <div class="controls">
+          <label>Time/div <select id="bT"></select></label>
+          <label>CH1 <select id="bV0"></select></label>
+          <label>CH2 <select id="bV1"></select></label>
+          <label>MATH <select id="bV2"></select></label>
+        </div>
+        <p style="margin-bottom:0"><strong>Time cursors</strong> (dashed vertical)</p>
+        <div id="bCurT"></div>
+        <p style="margin-bottom:0"><strong>Voltage cursor</strong> (dashed horizontal)
+          <label>on <select id="bCurCh"><option value="1">CH2</option><option value="2">MATH</option><option value="0">CH1</option></select></label></p>
+        <div id="bCurV"></div>
+        <dl class="readout" id="bCur"></dl>
+      </div>
+    </div>
+    <p class="answers"><label>|Z| <input type="number" step="any" id="bZ"> Ω</label>
+      <label>θ <input type="number" step="any" id="bTh"> degrees</label>
+      <button id="bCheck">Check</button></p>
+    <div id="bResult" aria-live="polite"></div>
+  </section>
+
+  <section class="read" id="power">
+    <h2><span class="kind">Tutorial</span>5 · Power in the sinusoidal steady state</h2>
+    <p>Let v(t) = V<sub>m</sub> cos ωt across a load and i(t) = I<sub>m</sub> cos(ωt − θ) into it. The root-mean-square (RMS) value of a sinusoid is its amplitude divided by √2: V<sub>rms</sub> = V<sub>m</sub>/√2. It is the direct-current (DC) value that would heat a resistor at the same average rate.</p>
+    <p>The <strong>instantaneous power</strong> p(t) = v(t) i(t) oscillates at twice the source frequency:</p>
+    <p class="eq">p(t) = P (1 + cos 2ωt) + Q sin 2ωt</p>
+    <div class="def"><span class="tag">Definitions</span>
+      Average (real) power P = V<sub>rms</sub> I<sub>rms</sub> cos θ, in watts (W).<br>
+      Reactive power Q = V<sub>rms</sub> I<sub>rms</sub> sin θ, in volt-amperes reactive (VAR).<br>
+      Complex power S = <b>V</b><sub>rms</sub> <b>I</b><sub>rms</sub>* = P + jQ, where * is the complex conjugate.<br>
+      Apparent power |S| = V<sub>rms</sub> I<sub>rms</sub>, in volt-amperes (VA).<br>
+      Power factor (pf) = P / |S| = cos θ.</div>
+    <p>P is the energy per second that leaves the source for good. Q measures energy that the inductor or capacitor stores and returns every half cycle: it averages to zero but still requires current. An inductive load has θ &gt; 0 and Q &gt; 0, and its power factor is called <strong>lagging</strong> (current lags voltage). A capacitive load has Q &lt; 0 and a <strong>leading</strong> power factor. The three quantities form the <strong>power triangle</strong>, with |S|<sup>2</sup> = P<sup>2</sup> + Q<sup>2</sup>.</p>
+  </section>
+
+  <section class="tool" id="ptool">
+    <h2><span class="kind">Tool</span>6 · Power explorer</h2>
+    <p><button id="pSer" class="on">R in series with L</button> <button id="pPar">R in parallel with L</button></p>
+    <div id="pSliders"></div>
+    <div class="row">
+      <div>
+        <div class="plotbox"><svg id="pPlot" viewBox="0 0 560 300" role="img" aria-label="Voltage, current and instantaneous power over two periods"></svg></div>
+        <p class="dim" id="pScale"></p>
+      </div>
+      <div class="panel">
+        <p style="margin-top:0"><strong>Power triangle</strong></p>
+        <svg id="pTri" viewBox="0 0 320 240" role="img" aria-label="Power triangle"></svg>
+        <dl class="readout" id="pOut"></dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="read" id="pfc">
+    <h2><span class="kind">Tutorial</span>7 · Power-factor correction</h2>
+    <p>A motor, a transformer or a fluorescent ballast is an inductive load. It needs its P, and it also draws current for its Q. The wires and the source carry all of that current, and the wire loss I<sup>2</sup>R<sub>wire</sub> grows with its square. Utilities therefore charge large customers for a low power factor.</p>
+    <p>A capacitor in <strong>parallel</strong> with the load leaves the load voltage, and so the load current, P and Q of the load, unchanged. The capacitor draws a current that leads the voltage by 90°, opposite to the reactive part of the load current. The two exchange energy with each other, and the source no longer has to carry it.</p>
+    <svg id="figPfc" class="fig" viewBox="0 0 420 190" role="img" aria-label="Source with a correction capacitor in parallel with a series resistor and inductor load"></svg>
+    <div class="def"><span class="tag">Condition</span>
+      The capacitor supplies reactive power Q<sub>C</sub> = −ωC V<sub>rms</sub><sup>2</sup>, so the source sees Q = Q<sub>load</sub> + Q<sub>C</sub>.<br>
+      The power factor is 1 when the susceptance of the capacitor cancels the susceptance of the load.</div>
+    <p>Adding more capacitance beyond that point makes the combination capacitive, and the source current rises again.</p>
+  </section>
+
+  <section class="tool" id="pfctool">
+    <h2><span class="kind">Tool</span>8 · Correction tool</h2>
+    <p>A small motor, modelled as R in series with L, on a 120 V (RMS), 60 Hz line. The source and wires are ideal. Raise the capacitance and watch the source current.</p>
+    <div id="cSliders"></div>
+    <div class="row">
+      <div class="plotbox"><svg id="cPlot" viewBox="0 0 560 280" role="img" aria-label="Source current magnitude against correction capacitance"></svg></div>
+      <div class="panel">
+        <p style="margin-top:0"><strong>Power triangle</strong> (dashed: without the capacitor)</p>
+        <svg id="cTri" viewBox="0 0 320 260" role="img" aria-label="Power triangles with and without the correction capacitor"></svg>
+      </div>
+    </div>
+    <div class="tablewrap"><table id="cTable"></table></div>
+  </section>
+
+  <section class="read" id="scope">
+    <h2><span class="kind">Tutorial</span>9 · Measuring power with a scope</h2>
+    <p>Three readings give every power quantity: the amplitude of the voltage across the load, the amplitude of the current (from the voltage across a small sense resistor in series, I = V<sub>sense</sub>/R<sub>sense</sub>), and the phase between them, φ (phi) = 360° × f × Δt. Convert both amplitudes to RMS, then P = V<sub>rms</sub> I<sub>rms</sub> cos φ and Q = V<sub>rms</sub> I<sub>rms</sub> sin φ.</p>
+    <div class="def"><span class="tag">Example</span>
+      At f = 2 kHz: load voltage amplitude 4.00 V, 0.240 V amplitude across a 20 Ω sense resistor, and the voltage crosses zero 50 µs before the current.<br>
+      I<sub>m</sub> = 12.0 mA, φ = 360° × 2000 × 0.000050 = +36.0°, |S| = V<sub>m</sub> I<sub>m</sub> / 2 = 24.0 mVA, P = 19.4 mW, Q = 14.1 mVAR, pf = 0.809 lagging.</div>
+    <div class="warn"><span class="tag">Common mistakes</span>
+      <ul>
+        <li><strong>Peak taken as RMS.</strong> Using amplitudes in V<sub>rms</sub> I<sub>rms</sub> doubles the power. Using peak-to-peak readings multiplies it by 8. Check which one the scope measurement reports.</li>
+        <li><strong>Sign of the phase.</strong> cos φ hides it, sin φ does not. Decide from the screen which trace crosses zero first: voltage first means lagging and Q &gt; 0.</li>
+        <li><strong>Sense voltage counted as load voltage.</strong> A probe at the top of a load that sits above the sense resistor reads the two in series.</li>
+        <li><strong>Small signals.</strong> The sense voltage is small: give it its own volts per division so the trace fills the screen, and average if it is noisy.</li>
+        <li><strong>Calculator in radians</strong> when φ is in degrees.</li>
+      </ul></div>
+  </section>
+
+  <section class="check" id="check">
+    <h2><span class="kind">Self-check</span>10 · Before the lab</h2>
+    <p class="dim">Ungraded. Pick an answer to see whether it is right and why.</p>
+    <div id="quiz"></div>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+
+<script type="module" src="demo.js"></script>
+</body>
+</html>

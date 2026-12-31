@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 7: Step Response of RC and RL Circuits · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lib/lab.css">
+<style>
+  .fig{max-width:720px;margin:10px auto}
+  .fig.small{max-width:380px}
+  .frac{display:inline-block;vertical-align:middle;text-align:center;margin:0 3px;font-size:.95em;line-height:1.3}
+  .frac > span{display:block;padding:0 5px}
+  .frac > span + span{border-top:1px solid var(--ink)}
+  .eq{overflow-x:auto}
+  .nowrap{white-space:nowrap}
+  .scroll{overflow-x:auto}
+  .sch{margin:0 auto;width:100%;max-width:520px}
+  .bench-entry input{width:7em}
+  pre{background:#f6f2ea;border-radius:8px;padding:8px 12px;white-space:pre-wrap;font-size:14px}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="../../index.html">← course hub</a></div>
+  <h1>Lab 7: Step Response of RC and RL Circuits</h1>
+  <div class="sub">First-order transients on the oscilloscope · Week 9 · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>At the bench you drive a resistor-capacitor (RC) circuit and then a resistor-inductor (RL) circuit with a square wave, record the transients on the oscilloscope, and compare them with calculation and simulation. The meeting opens with Equipment Exercise III, on making and capturing a step. The procedure and data sheets are in the lab manual on Canvas (Lab 7).</p>
+    <ul class="toc">
+      <li><a href="#step">1 · Steps and triggering</a></li>
+      <li><a href="#rc">2 · RC step response</a></li>
+      <li><a href="#measure">3 · Measure τ</a></li>
+      <li><a href="#rl">4 · RL step response</a></li>
+      <li><a href="#sdomain">5 · The s-domain view</a></li>
+      <li><a href="#spice">6 · LTspice</a></li>
+      <li><a href="#check">7 · Self-check</a></li>
+    </ul>
+  </section>
+
+  <section class="read" id="step">
+    <h2><span class="kind">Tutorial</span>1 · Making a step and catching it</h2>
+    <p>A <em>step</em> is a voltage that changes level at one instant and then stays. A single step happens once and is over in microseconds. A slow <em>square wave</em> from the function generator repeats it: every rising edge is a step up, every falling edge a step down, and the oscilloscope can redraw the same response thousands of times a second.</p>
+    <div class="fig"><svg id="figStep" role="img" aria-label="Square wave and the response of a circuit that settles within each half period, with the period and one half period marked"></svg></div>
+    <p>Each step must start from a settled circuit. The time a circuit takes to settle is set by its <em>time constant</em> τ (tau), so the period T of the square wave is chosen from τ.</p>
+    <div class="def"><span class="tag">Rule</span>
+      Make each half period at least five time constants: T/2 ≥ 5 τ, so the frequency f = 1/T is at most 1/(10 τ).
+      After five time constants the response is within 1% of its final value. Where the lab manual gives a period, use that one.</div>
+    <h3>Generator settings</h3>
+    <ul>
+      <li>Set the low level and the high level (or amplitude and offset) so that the wave goes from 0 V to the step height, not symmetrically about 0 V.</li>
+      <li>The generator output has a resistance of 50 Ω (ohms; Ω is omega) built in. Many generators ask what load is connected. With the "50 Ω load" setting and a circuit that draws little current, the real voltage is twice the displayed one. Choose "High Z" (high impedance), and confirm the levels on the oscilloscope.</li>
+    </ul>
+    <h3>Triggering</h3>
+    <ul>
+      <li><strong>Edge trigger:</strong> the sweep starts each time the chosen channel crosses the trigger level in the chosen direction. Trigger on the input square wave, rising edge, at a level halfway up. The picture then stands still, and time zero is the step. Choose the falling edge to look at the step down.</li>
+      <li><strong>Single-shot:</strong> for an event that happens once (a switch closed by hand, a supply turned on). Set the trigger level and edge first, press <em>Single</em>, then cause the event. The scope waits, records one sweep and stops.</li>
+      <li><strong>Horizontal position:</strong> move the trigger point near the left of the screen, and pick the time per division so that the transient fills most of the width.</li>
+    </ul>
+    <h3>Cursors for time</h3>
+    <p>Time cursors are two vertical lines that you move along the trace. The scope shows the time of each, their difference Δt (delta t), and usually the trace voltage where each line crosses it. Put one cursor at the start of the step and the other at the voltage you are after. A reading is only as fine as the screen: zoom in before placing the cursors.</p>
+  </section>
+
+  <section class="read" id="rc">
+    <h2><span class="kind">Tutorial</span>2 · RC step response</h2>
+    <p>A capacitor's current is i = C dv/dt, so its voltage cannot jump: that would take an infinite current. After a step, the capacitor voltage v<sub>C</sub> moves from its old value toward the new one along an exponential.</p>
+    <div class="fig"><svg id="rcSch" class="sch" viewBox="0 0 400 220" role="img" aria-label="Function generator with 50 ohm output resistance driving a resistor and a capacitor in series; channel 1 at the generator terminal, channel 2 across the capacitor"></svg></div>
+    <div class="def"><span class="tag">Step of height V<sub>0</sub>, starting from a settled circuit</span>
+      <div class="eq">charging: v<sub>C</sub>(t) = V<sub>0</sub> (1 − e<sup>−t/τ</sup>)<br>discharging: v<sub>C</sub>(t) = V<sub>0</sub> e<sup>−t/τ</sup></div>
+      τ = R C, where R is all the resistance in series with the capacitor: here the resistor plus the generator's 50 Ω. Ohms times farads gives seconds.</div>
+    <ul>
+      <li>After one τ the change is 63.2% complete (1 − e<sup>−1</sup>). Discharging, 36.8% of the starting voltage is left.</li>
+      <li>After about five τ the response is within 1% of its final value.</li>
+    </ul>
+    <div class="warn"><span class="tag">Caution</span>Channel 1, at the generator terminal, is downstream of the 50 Ω. While current flows, some voltage drops inside the generator, so the "square wave" on the screen has rounded corners. The effect is large when the resistor is not much larger than 50 Ω.</div>
+  </section>
+
+  <section class="tool" id="rcTool">
+    <h2><span class="kind">Tool</span>RC explorer</h2>
+    <p>Change R, C and the square-wave frequency. The generator steps between 0 V and 1 V through 50 Ω, and the screen shows the repeating response after it has run for a while. Ideal parts and probes. Before you press "T = τ", sketch what you expect the capacitor voltage to do.</p>
+    <div id="rcSliders"></div>
+    <p class="controls">
+      <button id="rcSlow">T/2 = 5 τ</button>
+      <button id="rcFast">T = τ (too fast)</button>
+      <span>Screen:</span>
+      <button id="rcTwo" class="on" aria-pressed="true">two periods</button>
+      <button id="rcEdge" aria-pressed="false">rising edge</button>
+    </p>
+    <svg id="rcScope" role="img" aria-label="Oscilloscope screen: generator terminal voltage and capacitor voltage"></svg>
+    <dl class="readout" id="rcOut"></dl>
+    <p id="rcNote" aria-live="polite"></p>
+  </section>
+
+  <section class="tool" id="measure">
+    <h2><span class="kind">Tool</span>3 · Measure τ from a trace</h2>
+    <p>There are two ways to get τ from a charging curve.</p>
+    <ul>
+      <li><strong>63.2% point:</strong> the time from the start of the step until v<sub>C</sub> reaches 0.632 of its final value is τ.</li>
+      <li><strong>Rise time:</strong> the time from 10% to 90% of the final value is a fixed multiple of τ, which the pre-lab has you derive. It does not depend on knowing exactly when the step began, and most scopes can measure it automatically.</li>
+    </ul>
+    <p>This bench holds a resistor marked 49.9 Ω (1%) and a capacitor marked 0.1 µF (5%). Their actual values are hidden. The generator is a 0 V to 1 V square wave with its 50 Ω output resistance modelled, triggered on the rising edge. Probe loading and noise are not modelled. Zoom in, place cursors A and B, and enter τ.</p>
+    <p class="controls">
+      <label>Time per division <select id="mTdiv"></select></label>
+      <button id="mNew">New parts</button>
+    </p>
+    <svg id="mScope" role="img" aria-label="Oscilloscope screen with two time cursors: generator terminal voltage and capacitor voltage"></svg>
+    <div id="mCursors"></div>
+    <table id="mReadout" aria-live="polite"></table>
+    <p class="controls bench-entry">
+      <label>Your τ <input type="number" step="any" min="0" id="mTau"> µs</label>
+      <button id="mCheck">Check</button>
+      <button id="mReveal">Show the parts</button>
+      <span id="mResult" aria-live="polite"></span>
+    </p>
+    <p id="mTruth" aria-live="polite"></p>
+  </section>
+
+  <section class="read" id="rl">
+    <h2><span class="kind">Tutorial</span>4 · RL step response</h2>
+    <p>An inductor's voltage is v = L di/dt, so its current cannot jump: that would take an infinite voltage. After a step the current i climbs (or falls) along an exponential with time constant τ = L / R, where R is all the resistance in the loop. Henries divided by ohms gives seconds.</p>
+    <div class="fig"><svg id="rlSch" class="sch" viewBox="0 0 400 230" role="img" aria-label="Function generator with 50 ohm output resistance driving a resistor and then a real inductor, drawn as an ideal inductance in series with its winding resistance"></svg></div>
+    <div class="def"><span class="tag">Step up from zero current</span>
+      <div class="eq">i(t) = (V<sub>0</sub> / R) (1 − e<sup>−t/τ</sup>), &nbsp; τ = L / R</div></div>
+    <p>At the instant of an edge the current is still what it was just before. The inductor takes whatever voltage is needed to keep it so, then that voltage decays as the current settles. The spike at each edge is called the <em>inductive kick</em>. The resistor voltage v<sub>R</sub> = i R has the shape of the current, so it is how the current is seen on a voltage instrument.</p>
+    <p>A real inductor is a coil of wire, and the wire has a direct current (DC) resistance R<sub>W</sub>. Model the part as an ideal inductance in series with R<sub>W</sub>. Once the current stops changing, the ideal inductance has no voltage across it, but R<sub>W</sub> still drops i R<sub>W</sub>: a small residual voltage remains across the part's terminals. R<sub>W</sub> also adds to the loop resistance in τ. Measure it with the ohmmeter before you build.</p>
+    <div class="warn"><span class="tag">Caution</span>The scope's ground clips are connected to each other and to the generator's ground. A probe measures from ground: clipping its ground lead to the node between R and L shorts out the part below it. Put the component you want to see at the bottom, next to ground, or subtract two channels with the scope's math function.</div>
+  </section>
+
+  <section class="tool" id="rlTool">
+    <h2><span class="kind">Tool</span>RL explorer</h2>
+    <p>The same generator (0 V to 1 V, 50 Ω) drives R and a real inductor. The screen shows the voltage across the inductor's terminals, v<sub>L</sub> (winding resistance included), and the voltage across the resistor, v<sub>R</sub>. Core losses and winding capacitance are not modelled. Predict what changes when R<sub>W</sub> goes to zero.</p>
+    <div id="rlSliders"></div>
+    <p class="controls">
+      <button id="rlSlow">T/2 = 5 τ</button>
+      <button id="rlFast">T = τ (too fast)</button>
+      <span>Screen:</span>
+      <button id="rlTwo" class="on" aria-pressed="true">two periods</button>
+      <button id="rlEdge" aria-pressed="false">rising edge</button>
+    </p>
+    <svg id="rlScope" role="img" aria-label="Oscilloscope screen: inductor terminal voltage above, resistor voltage below"></svg>
+    <dl class="readout" id="rlOut"></dl>
+    <p id="rlNote" aria-live="polite"></p>
+  </section>
+
+  <section class="read" id="sdomain">
+    <h2><span class="kind">Tutorial</span>5 · The s-domain view</h2>
+    <p>The Laplace transform turns a differential equation in time into algebra in the variable s. A capacitor becomes an impedance 1/(sC), and a step of height V<sub>0</sub> becomes V<sub>0</sub>/s. For an uncharged capacitor in series with R, the voltage divider rule gives</p>
+    <div class="eq">V<sub>C</sub>(s) = <span class="frac"><span>V<sub>0</sub></span><span>s</span></span> · <span class="frac"><span>1/(sC)</span><span>R + 1/(sC)</span></span> = <span class="frac"><span>V<sub>0</sub>/τ</span><span>s (s + 1/τ)</span></span>, &nbsp; <span class="nowrap">τ = RC</span></div>
+    <p>The circuit contributes one <em>pole</em>, a value of s where the denominator is zero, at s = −1/τ. The step contributes another at s = 0. <em>Partial fractions</em> split the result into one term per pole:</p>
+    <div class="eq">V<sub>C</sub>(s) = <span class="frac"><span>A</span><span>s</span></span> + <span class="frac"><span>B</span><span>s + 1/τ</span></span></div>
+    <p>To find A, multiply V<sub>C</sub>(s) by s and set s = 0: A = V<sub>0</sub>. To find B, multiply by (s + 1/τ) and set s = −1/τ: B = −V<sub>0</sub>. Each term has a known inverse transform, 1/s gives 1 and 1/(s + a) gives e<sup>−at</sup>, so for t ≥ 0</p>
+    <div class="eq">v<sub>C</sub>(t) = V<sub>0</sub> − V<sub>0</sub> e<sup>−t/τ</sup></div>
+    <div class="fig small"><svg id="figPole" viewBox="0 0 360 150" role="img" aria-label="The s plane with one pole at the origin from the step and one at minus one over tau from the circuit"></svg></div>
+    <p>The pole from the step gives the part that stays. The pole from the circuit gives the part that dies out, and the farther left it lies (the smaller τ), the faster it dies. For your pre-lab, apply the same steps to the circuits and starting conditions the manual gives.</p>
+  </section>
+
+  <section class="read" id="spice">
+    <h2><span class="kind">Tutorial</span>6 · Comparing with LTspice</h2>
+    <p>LTspice is a free version of SPICE (Simulation Program with Integrated Circuit Emphasis). A step response needs two things: a voltage source set to <span class="num">PULSE</span>, and a <span class="num">.tran</span> (transient) analysis. Set the source's series resistance to 50 Ω, or draw a 50 Ω resistor, so that the simulation matches the generator.</p>
+    <pre>PULSE(V1 V2 Tdelay Trise Tfall Ton Tperiod Ncycles)
+.tran 0 Tstop 0 Tmax</pre>
+    <div class="scroll"><table>
+      <tr><th>Parameter</th><th>Meaning</th></tr>
+      <tr><td class="num">V1, V2</td><td>the low (starting) level and the high level</td></tr>
+      <tr><td class="num">Tdelay</td><td>wait before the first rising edge</td></tr>
+      <tr><td class="num">Trise, Tfall</td><td>edge durations. Give a small value such as <span class="num">1n</span>, far shorter than τ. If they are zero, LTspice substitutes its own, much slower edges</td></tr>
+      <tr><td class="num">Ton</td><td>time spent at V2</td></tr>
+      <tr><td class="num">Tperiod</td><td>time from one rising edge to the next</td></tr>
+      <tr><td class="num">Ncycles</td><td>number of pulses; leave empty to repeat until the end</td></tr>
+      <tr><td class="num">Tstop</td><td>how long to simulate</td></tr>
+      <tr><td class="num">Tmax</td><td>largest time step Δt the solver may take; about τ/100 gives a smooth curve</td></tr>
+    </table></div>
+    <p>For example, with 2 kΩ and 10 nF (not the lab's values) τ, including the 50 Ω, is 20.5 µs, and a source <span class="num">PULSE(0 1 0 1n 1n 250u 500u)</span> with <span class="num">.tran 0 1m 0 0.2u</span> shows two full periods. Note that <span class="num">m</span> means milli and <span class="num">Meg</span> means mega, in either case of letter, and that <span class="num">u</span> stands for micro.</p>
+    <p>Click a trace's name to attach cursors, and read the same points you read on the oscilloscope. Where simulation and bench differ, compare the component values first: simulate with the values you measured, not the marked ones.</p>
+  </section>
+
+  <section class="check" id="check">
+    <h2><span class="kind">Self-check</span>7 · Before the lab</h2>
+    <p class="dim">Ungraded. Pick an answer to see whether it is right and why.</p>
+    <div id="quiz"></div>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+
+<script type="module" src="demo.js"></script>
+</body>
+</html>

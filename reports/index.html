@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Written work · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/lab.css">
+<style>
+  .scroll{overflow-x:auto}
+  .checklist fieldset{border:1px solid var(--line);border-radius:10px;padding:8px 14px 10px;margin:10px 0;background:#fff}
+  .checklist legend{font:600 15px "Outfit",sans-serif;padding:0 6px}
+  .checklist label{display:flex;gap:9px;align-items:flex-start;padding:3px 0;cursor:pointer}
+  .checklist input{margin-top:5px;flex:none}
+  .count{font-weight:600}
+  .count.all{color:var(--mint-d)}
+  figure{margin:10px 0;text-align:center}
+  figure svg{margin:0 auto}
+  figcaption{font-size:14px;margin-top:4px}
+  .example{border:1px dashed #cfc9bc;border-radius:10px;padding:10px 14px;background:#fff}
+  .example caption{font-size:14px;text-align:left;margin-bottom:4px}
+  /* on a narrow screen the wide tables become one block per row, each cell named by its column */
+  @media (max-width:600px){
+    table.stack tr{display:block;border-bottom:2px solid var(--line);padding:4px 0}
+    table.stack tr:first-child{display:none}
+    table.stack td{display:grid;grid-template-columns:8em 1fr;gap:8px;border:0;padding:2px 4px}
+    table.stack td::before{content:attr(data-label);color:var(--dim)}
+    table.stack caption{display:block}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="../index.html">← course hub</a></div>
+  <h1>Written work</h1>
+  <div class="sub">Notebook reports, lab reports and design project reports · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>The course has three kinds of written work. Each is submitted on Canvas as one Portable Document Format (PDF) file. The <a href="../syllabus/index.html">syllabus</a> has the course weights and the <a href="../schedule/index.html">schedule</a> the due dates.</p>
+    <ul class="toc">
+      <li><a href="#kinds">1 · The three kinds</a></li>
+      <li><a href="#notebook">2 · Lab notebook</a></li>
+      <li><a href="#tables">3 · Tables and figures</a></li>
+      <li><a href="#compare">4 · Comparing values</a></li>
+      <li><a href="#faults">5 · Common faults</a></li>
+      <li><a href="#check">6 · Checklists</a></li>
+    </ul>
+  </section>
+
+  <section class="read" id="kinds">
+    <h2><span class="kind">Tutorial</span>1 · The three kinds of written work</h2>
+    <div class="scroll"><table class="stack">
+      <tr><th>Work</th><th>How many</th><th>Form</th><th>Whose text</th><th>Course weight</th></tr>
+      <tr><td data-label="Work">Weekly notebook report</td><td data-label="How many">one per lab, due one week after the lab</td><td data-label="Form">scans of notebook pages</td><td data-label="Whose text">your own</td><td data-label="Course weight">part of the 25% weekly lab work</td></tr>
+      <tr><td data-label="Work">Unit lab report</td><td data-label="How many">three: direct current (DC), alternating current (AC), transient</td><td data-label="Form">typed, with handwritten appendix</td><td data-label="Whose text">your own</td><td data-label="Course weight">15%</td></tr>
+      <tr><td data-label="Work">Design project report</td><td data-label="How many">three, one per unit</td><td data-label="Form">typed, individual</td><td data-label="Whose text">your own</td><td data-label="Course weight">20%</td></tr>
+    </table></div>
+    <p>You share bench measurements with your partner. The calculations, simulations and report text are yours alone.</p>
+
+    <h3>Weekly lab notebook report</h3>
+    <p>It contains, in this order:</p>
+    <ul>
+      <li>the pre-lab work: circuit diagrams, derivations, calculations and LTspice simulations,</li>
+      <li>the data tables with the instructor's initials visible,</li>
+      <li>the post-lab calculations and your answer to every highlighted question in the lab manual,</li>
+      <li>a result summary that compares measured, calculated and simulated values.</li>
+    </ul>
+    <p>Each lab is worth 50 points. The notebook report carries 30 of them; the other 20 are earned at the start of the lab.</p>
+    <div class="scroll"><table>
+      <tr><th>Part of the lab grade</th><th>Points</th></tr>
+      <tr><td>Pre-lab work, checked at the start of the lab</td><td>10</td></tr>
+      <tr><td>Quiz</td><td>10</td></tr>
+      <tr><td>Notebook report: pre-lab work with circuit diagrams, derivations and LTspice simulations</td><td>8</td></tr>
+      <tr><td>Notebook report: data tables complete, with the instructor's initials visible</td><td>8</td></tr>
+      <tr><td>Notebook report: post-lab calculations shown and every highlighted question answered</td><td>10</td></tr>
+      <tr><td>Notebook report: result summary comparing measured, calculated and simulated values</td><td>4</td></tr>
+    </table></div>
+
+    <h3>Unit lab report</h3>
+    <p>One typed report each for DC (Labs 1 to 3), AC (Labs 4 to 6) and transient (Labs 7 and 8). Start with a title block (report title, course, your name and student number, lab partner, date). Then, for each lab or experiment:</p>
+    <ol>
+      <li><strong>Objective and procedure:</strong> what was to be found, the circuit (schematic with part values), the instruments, and what you did, in your own words and in the past tense.</li>
+      <li><strong>Discussion of measurements and results:</strong> the key equations, the LTspice simulations, the data tables, and what the numbers show.</li>
+      <li><strong>Conclusion:</strong> what you found, with numbers, and how well it agreed with theory.</li>
+    </ol>
+    <p>Put the handwritten calculations in an <strong>appendix</strong> at the end, scanned so that they can be read.</p>
+
+    <h3>Design project report</h3>
+    <p>You choose one of the offered designs, build it, demonstrate it and write an individual typed report with these sections:</p>
+    <ol>
+      <li><strong>Objective:</strong> what the circuit must do, with the specification in numbers.</li>
+      <li><strong>Circuit design:</strong> the schematic, the calculations that fix each part value, and the standard values you chose.</li>
+      <li><strong>Implementation:</strong> how it was built and tested, and anything you changed on the bench and why.</li>
+      <li><strong>Photographs:</strong> the circuit, and its input and output on the instruments.</li>
+      <li><strong>LTspice simulation:</strong> the schematic and the plots that match what you measured. See the <a href="../guides/ltspice.html">LTspice quick start</a>.</li>
+      <li><strong>Summary:</strong> measured performance against the specification.</li>
+    </ol>
+  </section>
+
+  <section class="read" id="notebook">
+    <h2><span class="kind">Tutorial</span>2 · Keeping a lab notebook</h2>
+    <p>The notebook is bound and is used for every lab. It records what you did, when, and what you read from the instruments.</p>
+    <ul>
+      <li><strong>Date every entry</strong> and head it with the lab number. Write your partner's name next to shared measurements.</li>
+      <li><strong>Pre-lab goes in before the lab</strong>, not at the bench and not afterward.</li>
+      <li><strong>Rule your data tables before you measure</strong>, with a column for each quantity, its unit in the heading, and columns for the predicted value and the percent error.</li>
+      <li><strong>Every number has a unit</strong> and a sensible number of significant digits: four from the bench instruments, three from the handheld digital multimeter (DMM).</li>
+      <li><strong>Get the instructor's initials</strong> on each data table before you take the circuit apart.</li>
+      <li><strong>Never erase</strong> and do not use correction fluid. Draw one line through a wrong entry so that it stays readable, write the new one beside it, and note the reason.</li>
+      <li>Write down what was odd as it happens: a blown fuse, a swapped resistor, a reading that drifted.</li>
+    </ul>
+    <div class="warn"><span class="tag">Caution</span>Do not copy readings from loose paper into the notebook later, and do not change a measured value to match the calculation. A reading that disagrees with theory is a result.</div>
+  </section>
+
+  <section class="read" id="tables">
+    <h2><span class="kind">Tutorial</span>3 · Tables and figures in a typed report</h2>
+    <ul>
+      <li>Give every table and figure a <strong>number and a caption</strong> (Table 1, Figure 1, in order of appearance). A common convention puts the caption above a table and below a figure.</li>
+      <li><strong>Refer to each one in the text</strong> ("Table 1 lists …"). If no sentence mentions it, it does not belong.</li>
+      <li><strong>Place it where it is discussed</strong>, on the same page or the next, not in a pile at the end.</li>
+      <li>Put units in the column headings and axis labels. Label what each trace or symbol is.</li>
+      <li>Type equations with an equation editor, and use a white background for schematics and plots.</li>
+    </ul>
+    <p>An example with made-up values for a voltage divider:</p>
+    <div class="example">
+      <p>The measured output of the divider is compared with the divider rule and the simulation in Table 1. The circuit is shown in Figure 1.</p>
+      <div class="scroll"><table id="exTable" class="stack">
+        <caption><strong>Table 1.</strong> Output of a divider with V<sub>in</sub> = 5 V, R<sub>1</sub> = 2.00 kΩ, R<sub>2</sub> = 3.01 kΩ</caption>
+        <tr><th>Quantity</th><th>Calculated</th><th>Simulated</th><th>Measured</th><th>Percent error</th></tr>
+      </table></div>
+      <figure>
+        <svg id="exSch" class="sch" width="300" viewBox="0 0 300 170" role="img" aria-label="Voltage divider: 5 volt source, R1 in series with R2 to ground, output taken across R2"></svg>
+        <figcaption><strong>Figure 1.</strong> Voltage divider with its output across R<sub>2</sub></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="read" id="compare">
+    <h2><span class="kind">Tutorial</span>4 · Comparing measured, calculated and simulated values</h2>
+    <p><strong>Calculated</strong> is what circuit theory gives with ideal parts, <strong>simulated</strong> is what LTspice gives for the model you entered, and <strong>measured</strong> is what the real circuit did. Calculation and simulation of the same ideal circuit should agree to rounding; if they do not, one of them is wrong, so find out which before you compare with the bench.</p>
+    <div class="def"><span class="tag">Formula</span>
+      percent error = (measured − expected) / expected × 100%. The expected value is the calculated (or simulated) one. Keep the sign: it shows the direction. The <a href="../tools/index.html#error">percent error tool</a> does the arithmetic.</div>
+    <p>State a cause only when your data supports it. "Because of tolerance" is supported if you measured the parts and the recalculated value matches the measurement. Without that, say what you checked and what remains unexplained.</p>
+    <table>
+      <tr><th>Possible cause</th><th>How to test it</th></tr>
+      <tr><td>Part values differ from nominal</td><td>measure each part and recalculate with the measured values</td></tr>
+      <tr><td>Source not at its set value</td><td>measure the source with the circuit connected</td></tr>
+      <tr><td>Instrument loads the circuit</td><td>add its input resistance (and capacitance) to the calculation or the simulation</td></tr>
+      <tr><td>Source output resistance (function generator)</td><td>add it in series in the calculation or the simulation</td></tr>
+    </table>
+    <p>Also compare the size of the error with what the parts allow. A 1% resistor pair can move a divider output by up to about 2%; an error of 30% points to a wrong part, a wiring fault or a missing effect in the model.</p>
+  </section>
+
+  <section class="read" id="faults">
+    <h2><span class="kind">Tutorial</span>5 · Common faults</h2>
+    <table>
+      <tr><th>Fault</th><th>Instead</th></tr>
+      <tr><td>Numbers without units</td><td>3.01 kΩ, 4.97 V, 1.66 mA</td></tr>
+      <tr><td>All the calculator's digits (2.994011976 mA)</td><td>round to what the instrument supports (2.994 mA)</td></tr>
+      <tr><td>"The values were very close"</td><td>"V<sub>out</sub> was 0.5% below the calculated value"</td></tr>
+      <tr><td>"The error is due to human error"</td><td>name the step and show the effect, or say the cause was not found</td></tr>
+      <tr><td>Procedure copied from the lab manual</td><td>describe what you did, in your own words</td></tr>
+      <tr><td>Simulation shown as a dark, unreadable screenshot</td><td>white background, labeled nodes, readable values</td></tr>
+      <tr><td>Tables and figures at the end with no mention in the text</td><td>number, caption, refer, place near the discussion</td></tr>
+      <tr><td>Highlighted questions answered only in passing, or not at all</td><td>answer each one directly, with your numbers</td></tr>
+      <tr><td>Initials cropped out or scans too dim to read</td><td>flat, well-lit scans of whole pages</td></tr>
+      <tr><td>Several files or photos uploaded</td><td>one PDF, pages upright and in order; open it once before you submit</td></tr>
+    </table>
+  </section>
+
+  <section class="tool checklist" id="check">
+    <h2><span class="kind">Tool</span>6 · Pre-submission checklists</h2>
+    <p class="dim">Tick as you go. The ticks are not saved: reloading the page clears them.</p>
+    <div id="lists"></div>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+
+<script type="module">
+import { $, formatEng, percentError } from '../lib/ui.js';
+import { schematic } from '../lib/schematic.js';
+
+/* ───────── example table and figure ───────── */
+
+const VIN = 5, R1 = 2000, R2 = 3010;
+const calculated = VIN * R2 / (R1 + R2);
+const measured = calculated * 0.996;   // made-up bench reading, 0.4% low
+const current = VIN / (R1 + R2);
+const measuredCurrent = current * 1.003;
+
+// One row of the example table. An ideal simulation gives the calculated value.
+function exampleRow(name, calc, meas, unit) {
+  const row = $('exTable').insertRow();
+  const cells = [name, formatEng(calc, unit, 4), formatEng(calc, unit, 4), formatEng(meas, unit, 4), percentError(meas, calc).toFixed(1) + '%'];
+  const headings = $('exTable').rows[0].cells;
+  cells.forEach((text, i) => {
+    const cell = row.insertCell();
+    cell.dataset.label = headings[i].textContent;
+    cell.innerHTML = `<span>${text}</span>`;
+  });
+}
+
+exampleRow('V<sub>out</sub>', calculated, measured, 'V');
+exampleRow('I', current, measuredCurrent, 'A');
+
+const s = schematic($('exSch'));
+s.vsource(60, 140, 60, 30, { label: 'Vin', value: '5 V', side: -1 });
+s.wire([[60, 30], [180, 30]]);
+s.resistor(180, 30, 180, 85, { label: 'R1' });
+s.resistor(180, 85, 180, 140, { label: 'R2' });
+s.wire([[180, 140], [60, 140]]);
+s.dot(180, 85);
+s.wire([[180, 85], [236, 85]]);
+s.terminal(240, 85);
+s.text(250, 90, 'Vout');
+s.ground(120, 140);
+s.dot(120, 140);
+
+/* ───────── checklists ───────── */
+
+const LISTS = [
+  { title: 'Weekly notebook report', items: [
+    'Entries are dated and headed with the lab number; my partner is named',
+    'Pre-lab: circuit diagrams, derivations, calculations and LTspice simulations are all there',
+    'Every data table is complete, with units and significant digits',
+    "The instructor's initials are visible on the data tables",
+    'Post-lab calculations are shown, not only results',
+    'Every highlighted question is answered',
+    'The result summary compares measured, calculated and simulated values',
+    'One PDF, readable, pages upright and in order',
+  ] },
+  { title: 'Unit lab report', items: [
+    'Title block: report title, course, my name and student number, partner, date',
+    'Objective and procedure for every lab of the unit, in my own words',
+    'Discussion with equations, LTspice simulations and data tables',
+    'Every table and figure has a number and a caption, is referred to in the text and sits near it',
+    'Percent errors are computed, and each stated cause is supported by data',
+    'Conclusion states the results with numbers',
+    'Appendix holds the handwritten calculations, readable',
+    'The text is my own and typed; one PDF',
+  ] },
+  { title: 'Design project report', items: [
+    'Objective with the specification in numbers',
+    'Circuit design: schematic and the calculations behind each part value',
+    'Implementation: how it was built and tested, and what changed',
+    'Photographs of the circuit and of its input and output',
+    'LTspice simulation with readable schematic and plots',
+    'Summary compares measured performance with the specification',
+    'The design was demonstrated',
+    'The report is individual; one PDF',
+  ] },
+];
+
+// Build one checklist with a count of the items ticked.
+function buildList(list) {
+  const box = document.createElement('fieldset');
+  box.innerHTML = `<legend>${list.title}</legend>` +
+    list.items.map((item) => `<label><input type="checkbox"><span>${item}</span></label>`).join('') +
+    '<div class="count" aria-live="polite"></div>';
+  // Show how many boxes are ticked.
+  function count() {
+    const done = box.querySelectorAll('input:checked').length;
+    const node = box.querySelector('.count');
+    node.textContent = `${done} of ${list.items.length} done`;
+    node.classList.toggle('all', done === list.items.length);
+  }
+  box.addEventListener('change', count);
+  // some browsers restore ticks on reload; start empty as the page says
+  box.querySelectorAll('input').forEach((input) => { input.autocomplete = 'off'; });
+  count();
+  $('lists').appendChild(box);
+}
+
+LISTS.forEach(buildList);
+</script>
+</body>
+</html>

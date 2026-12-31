@@ -1,6 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/guides/ltspice.html</loc></url>
   <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/labs/E1-equipment/</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/labs/E2-scope/</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/labs/L1-resistance-dividers/</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/labs/L2-thevenin/</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/labs/L3-bridges/</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/labs/L4-impedance/</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/labs/L5-ac-power/</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/labs/L6-filters/</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/labs/L7-first-order/</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/labs/L8-rlc/</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/labs/</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/projects/P1-dc.html</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/projects/P2-ac.html</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/projects/P3-transient.html</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/projects/</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/reports/</loc></url>
   <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/schedule/</loc></url>
   <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/syllabus/</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/tools/</loc></url>
 </urlset>

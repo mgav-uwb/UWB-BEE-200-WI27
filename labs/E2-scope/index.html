@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equipment Exercise II: Sinusoidal Signals, Function Generators and Oscilloscopes · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lib/lab.css">
+<style>
+  .scope{width:100%}
+  .bench-row > .screen{flex:3 1 440px}
+  .bench-row > .knobs{flex:2 1 260px}
+  .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin-top:12px}
+  fieldset{border:1px solid var(--line);border-radius:10px;background:#fff;margin:0 0 10px;padding:6px 12px 10px;min-width:0}
+  legend{font:600 13px "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.8px;padding:0 5px}
+  .groups fieldset{margin:0}
+  .f{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0;font-size:14.5px}
+  .f input[type=range]{flex:1;min-width:0}
+  .f input[type=text],.f input[type=number]{width:7em}
+  .f select{width:8.5em}
+  .f .val{min-width:5.5em;text-align:right;font:13.5px ui-monospace,Menlo,monospace}
+  .status{font:600 14px ui-monospace,Menlo,monospace;border-radius:6px;padding:1px 9px;background:var(--mint);color:var(--mint-d)}
+  .status.lost{background:var(--peach);color:var(--peach-d)}
+  .status.stop{background:var(--rose);color:var(--rose-d)}
+  .meas td,.meas th{padding:4px 6px}
+  .meas td{font-family:ui-monospace,Menlo,monospace;font-size:13.5px}
+  .answers td input{width:7em}
+  .fig text{font:13px "Source Sans 3",sans-serif;fill:#26252e}
+  .sch{width:100%}
+  @media (max-width:500px){ .fig text{font-size:22px} .sch text{font-size:15px} }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="../../index.html">← course hub</a></div>
+  <h1>Equipment Exercise II</h1>
+  <div class="sub">Sinusoidal signals, function generators and oscilloscopes · Week 5 · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>After the midterm, in the same meeting, you set up a function generator, read its signals on an oscilloscope, measure the phase between two sine waves, and probe a voltage divider. The procedure is in the lab manual on Canvas (Lab Learning Exercise II and Appendix C). The simulated instruments here are generic: button and menu names on the bench instruments may differ.</p>
+    <ul class="toc">
+      <li><a href="#signal">1 · The sinusoid</a></li>
+      <li><a href="#systems">2 · The oscilloscope</a></li>
+      <li><a href="#trainer">3 · Oscilloscope trainer</a></li>
+      <li><a href="#reading">4 · Reading practice</a></li>
+      <li><a href="#phase">5 · Phase</a></li>
+      <li><a href="#phasetool">6 · Phase bench</a></li>
+      <li><a href="#output">7 · Output resistance</a></li>
+      <li><a href="#loadtool">8 · Load bench</a></li>
+      <li><a href="#probes">9 · Probes and ground</a></li>
+      <li><a href="#check">10 · Self-check</a></li>
+    </ul>
+  </section>
+
+  <section class="read" id="signal">
+    <h2><span class="kind">Tutorial</span>1 · The numbers that describe a sinusoid</h2>
+    <p>A sinusoidal voltage with a constant added to it is written with a cosine, with angular frequency ω (omega) and phase φ (phi):</p>
+    <p class="eq">v(t) = V<sub>dc</sub> + V<sub>p</sub> cos(ωt + φ)</p>
+    <div class="panel"><svg id="fig" class="fig" viewBox="0 0 640 312" role="img" aria-label="Sinusoid with its DC offset, peak amplitude, peak-to-peak amplitude, period and time shift labeled"></svg></div>
+    <table>
+      <tr><th>Symbol</th><th>Name</th><th>Meaning</th></tr>
+      <tr><td>V<sub>p</sub></td><td>peak amplitude</td><td>from the middle of the wave to a crest, in volts (V)</td></tr>
+      <tr><td>V<sub>pp</sub></td><td>peak-to-peak amplitude</td><td>from trough to crest, V<sub>pp</sub> = 2 V<sub>p</sub></td></tr>
+      <tr><td>V<sub>dc</sub></td><td>direct current (DC) offset</td><td>the mean value, the level the wave swings about</td></tr>
+      <tr><td>T</td><td>period</td><td>time for one cycle, in seconds (s)</td></tr>
+      <tr><td>f</td><td>frequency</td><td>cycles per second, in hertz (Hz), f = 1/T</td></tr>
+      <tr><td>ω (omega)</td><td>angular frequency</td><td>ω = 2πf, with π (pi), in radians per second (rad/s)</td></tr>
+      <tr><td>φ (phi)</td><td>phase</td><td>angle at t = 0, in degrees or radians; it shifts the wave along the time axis</td></tr>
+    </table>
+    <div class="def"><span class="tag">Root mean square</span>
+      The root mean square (RMS) value is the DC voltage that would deliver the same average power to a resistor. For a sine with no offset, V<sub>rms</sub> = V<sub>p</sub> / √2 ≈ 0.7071 V<sub>p</sub>. With an offset, V<sub>rms</sub> = √(V<sub>dc</sub>² + V<sub>p</sub>²/2). The alternating current (AC) ranges of a digital multimeter (DMM) report the RMS value of the varying part only.</div>
+    <p>A function generator may ask for amplitude and offset, or for the high and low levels. They carry the same information: V<sub>pp</sub> = high − low and V<sub>dc</sub> = (high + low) / 2. A high level of 3 V with a low level of −1 V is 4 V<sub>pp</sub> with a 1 V offset.</p>
+  </section>
+
+  <section class="read" id="systems">
+    <h2><span class="kind">Tutorial</span>2 · What the oscilloscope controls do</h2>
+    <p>An oscilloscope (scope) plots voltage (vertical) against time (horizontal) on a grid of divisions.</p>
+    <ul>
+      <li><strong>Vertical</strong>, one set per channel: <em>volts per division</em> sets the scale, <em>position</em> moves the 0 V level (the small arrow at the left edge), and <em>coupling</em> selects what reaches the screen: DC (the whole signal), AC (the offset removed) or GND (ground: a flat line at 0 V).</li>
+      <li><strong>Horizontal</strong>: <em>time per division</em> sets how much time the ten divisions cover.</li>
+      <li><strong>Trigger</strong>: each sweep of the screen starts from a chosen event, here the moment the <em>source</em> channel crosses the <em>level</em> while rising or falling (the <em>slope</em>). That point is drawn at the center of the screen, so successive sweeps of a periodic signal land on top of each other.</li>
+      <li><strong>Display</strong>: the grid, the traces, cursors and automatic measurements.</li>
+    </ul>
+    <div class="def"><span class="tag">Reading the grid</span>
+      voltage = vertical divisions × volts per division; time = horizontal divisions × time per division; f = 1/T.</div>
+    <p>An <em>autoscale</em> (or autoset) button picks settings for you. It is a starting point: check the volts per division, time per division, coupling and trigger it chose before you trust a reading. Try moving each trigger control through its whole range in the trainer and watch the trace and the status label.</p>
+  </section>
+
+  <section class="tool" id="trainer">
+    <h2><span class="kind">Tool</span>3 · Oscilloscope trainer</h2>
+    <p>A two-channel generator wired to a two-channel scope. The generator is set to High-Z (section 7), so the scope sees the amplitude you enter. Both generator channels run at the same frequency. Modeled: trigger, coupling and display scales. Not modeled: noise, the low-frequency limit of AC coupling, and probe loading.</p>
+    <div class="row bench-row">
+      <div class="screen">
+        <svg id="tScreen" class="scope" viewBox="0 0 500 400" role="img" aria-label="Oscilloscope screen of the trainer"></svg>
+        <p><span id="tStatus" class="status" role="status"></span> <button id="tRun">Stop</button> <button id="tAuto">Autoscale</button></p>
+        <p id="tNote" class="dim"></p>
+        <div class="panel">
+          <table class="meas">
+            <thead><tr><th>Measure</th><th>CH1</th><th>CH2</th></tr></thead>
+            <tbody id="tMeas"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="knobs">
+        <fieldset id="vert0"><legend>Channel 1 (CH1) vertical</legend></fieldset>
+        <fieldset id="vert1"><legend>Channel 2 (CH2) vertical</legend></fieldset>
+        <fieldset id="horiz"><legend>Horizontal</legend></fieldset>
+        <fieldset id="trig"><legend>Trigger</legend></fieldset>
+      </div>
+    </div>
+    <div class="groups">
+      <fieldset id="gen0"><legend>Generator CH1</legend></fieldset>
+      <fieldset id="gen1"><legend>Generator CH2</legend></fieldset>
+      <fieldset id="curs"><legend>Cursors</legend></fieldset>
+    </div>
+    <p id="genNote" class="dim" role="status"></p>
+    <dl class="readout" id="cursOut"></dl>
+  </section>
+
+  <section class="tool" id="reading">
+    <h2><span class="kind">Tool</span>4 · Reading practice</h2>
+    <p>A sine wave with unknown frequency, amplitude and offset. Count divisions (each small tick on the center lines is 0.2 division), then enter your readings. Move the trace to line a crest or a crossing up with a grid line. The arrow at the left edge marks 0 V. Frequency and V<sub>pp</sub> are accepted within 5%, the offset within 0.2 division.</p>
+    <div class="row bench-row">
+      <div class="screen"><svg id="rScreen" class="scope" viewBox="0 0 500 400" role="img" aria-label="Oscilloscope screen with an unknown sine wave"></svg></div>
+      <div class="knobs">
+        <fieldset id="rKnobs"><legend>Scope</legend></fieldset>
+        <div class="panel">
+          <table class="answers">
+            <tr><td><label for="rF">Frequency (Hz)</label></td><td><input type="text" id="rF" inputmode="decimal"></td><td id="rFm"></td></tr>
+            <tr><td><label for="rVpp">V<sub>pp</sub> (V)</label></td><td><input type="text" id="rVpp" inputmode="decimal"></td><td id="rVm"></td></tr>
+            <tr><td><label for="rOff">Offset (V)</label></td><td><input type="text" id="rOff" inputmode="decimal"></td><td id="rOm"></td></tr>
+          </table>
+          <p><button id="rCheck">Check</button> <button id="rNew">New signal</button></p>
+          <p id="rTruth" class="dim" role="status"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="read" id="phase">
+    <h2><span class="kind">Tutorial</span>5 · Phase between two sine waves</h2>
+    <p>Two sine waves of the same frequency can be shifted in time. Display both, trigger on CH1, and measure the time Δt (delta t, with the capital Greek letter Δ) between matching points: the two rising crossings of each wave's own middle level. Middle crossings are steeper than crests, so they are easier to locate, and they do not move when the two amplitudes differ.</p>
+    <div class="def"><span class="tag">Rule</span>
+      phase difference = 360° × Δt / T.
+      The wave that reaches the matching point <strong>first</strong> (farther left) <strong>leads</strong>; the other <strong>lags</strong>.</div>
+    <p>Use the nearest pair of crossings, so that the result lies between −180° and 180°. Both channels must use the same trigger: the shift is between the two traces, not between a trace and the screen center. For example, at 250 Hz (T = 4 ms) a shift of 0.5 ms is 45°.</p>
+  </section>
+
+  <section class="tool" id="phasetool">
+    <h2><span class="kind">Tool</span>6 · Phase bench</h2>
+    <p>Move the two time cursors to matching points of CH1 (yellow) and CH2 (blue), read Δt, and work out the phase of CH2 relative to CH1: positive when CH2 leads.</p>
+    <div class="row bench-row">
+      <div class="screen">
+        <svg id="pScreen" class="scope" viewBox="0 0 500 400" role="img" aria-label="Two sine waves with a phase difference and two time cursors"></svg>
+        <dl class="readout" id="pOut"></dl>
+      </div>
+      <div class="knobs">
+        <fieldset id="pKnobs"><legend>Settings and cursors</legend></fieldset>
+        <p><button id="pHide">Hide a random phase</button> <button id="pOwn">Set the phase myself</button></p>
+        <div class="panel">
+          <table class="answers">
+            <tr><td><label for="pDt">Δt, size only (µs)</label></td><td><input type="text" id="pDt" inputmode="decimal"></td><td id="pDtm"></td></tr>
+            <tr><td><label for="pPhi">Phase of CH2 (degrees)</label></td><td><input type="text" id="pPhi" inputmode="text"></td><td id="pPhim"></td></tr>
+          </table>
+          <p class="dim">µs is microseconds. Accepted within 5%, or within 0.05 division of time, whichever is wider.</p>
+          <p><button id="pCheck">Check</button></p>
+          <p id="pTruth" class="dim" role="status"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="read" id="output">
+    <h2><span class="kind">Tutorial</span>7 · The generator's 50 Ω output resistance</h2>
+    <p>Inside the generator, an ideal source sits behind a 50 Ω (ohm, the capital Greek letter omega) resistor. Whatever you connect forms a voltage divider with it:</p>
+    <p class="eq">v<sub>out</sub> = v<sub>source</sub> × R<sub>load</sub> / (R<sub>load</sub> + 50 Ω)</p>
+    <p>A load much larger than 50 Ω, such as the 1 MΩ input of a scope, receives almost all of the source voltage. A load of 50 Ω receives half.</p>
+    <p>The generator cannot sense what is connected. Its <strong>load setting</strong> tells it what to assume, and it sets the hidden source voltage so that the number on its front panel is correct <em>for that assumed load</em>:</p>
+    <table>
+      <tr><th>Setting</th><th>Assumed load</th><th>Source voltage for a displayed value V</th></tr>
+      <tr><td>50 Ω</td><td>50 Ω</td><td>2 V, because half is expected to drop inside</td></tr>
+      <tr><td>High-Z (high impedance)</td><td>open circuit</td><td>V</td></tr>
+    </table>
+    <p>The setting changes what the display means and what the source produces. The 50 Ω resistor inside stays where it is. The offset is scaled the same way as the amplitude.</p>
+    <div class="warn"><span class="tag">Caution</span>Check the load setting after any reset to default settings, and before you connect a circuit.</div>
+  </section>
+
+  <section class="tool" id="loadtool">
+    <h2><span class="kind">Tool</span>8 · Load bench</h2>
+    <p>Choose the front-panel setting and what is really connected. The voltages are peak-to-peak, for a sine with no offset at a low frequency, where capacitance has no effect.</p>
+    <div class="row">
+      <div>
+        <fieldset id="lKnobs"><legend>Generator and load</legend></fieldset>
+        <p id="lNote" class="dim" role="status"></p>
+        <dl class="readout" id="lOut"></dl>
+      </div>
+      <div class="panel"><svg id="lSch" class="sch" viewBox="0 0 440 240" role="img" aria-label="Function generator with 50 ohm output resistance driving the chosen load"></svg></div>
+    </div>
+  </section>
+
+  <section class="read" id="probes">
+    <h2><span class="kind">Tutorial</span>9 · Probes, coupling and ground</h2>
+    <h3>Probes and input impedance</h3>
+    <p>A scope input looks like 1 MΩ in parallel with a small capacitance, typically around 20 picofarads (pF). A probe adds its cable to that.</p>
+    <table>
+      <tr><th>Probe</th><th>Circuit sees (typical)</th><th>Signal at the scope</th><th>Use it for</th></tr>
+      <tr><td>1×</td><td>1 MΩ, about 100 pF</td><td>the full voltage</td><td>small, slow signals</td></tr>
+      <tr><td>10×</td><td>10 MΩ, about 15 pF</td><td>one tenth</td><td>higher frequencies and higher resistances: less loading</td></tr>
+    </table>
+    <p>The probe switch and the scope's probe attenuation setting must agree, or every voltage is wrong by a factor of 10. A 10× probe has a trimming capacitor, adjusted with a square wave until its corners are flat. Capacitance matters as frequency rises: 100 pF has an impedance magnitude of about 1.6 kΩ at 1 MHz (megahertz).</p>
+    <h3>AC coupling</h3>
+    <p>AC coupling puts a capacitor in series with the input, so the mean value is blocked. Use it to magnify a small variation that rides on a large offset. Return to DC coupling when the offset is part of what you are measuring. AC coupling also reduces and shifts very slow signals (tens of hertz and below), so use DC coupling for those.</p>
+    <h3>Ground</h3>
+    <p>The ground clip of a scope probe is connected to earth ground through the power cord, and the ground clips of all channels are the same node. A scope channel therefore measures a node voltage relative to ground, not the voltage between any two points you like.</p>
+    <div class="warn"><span class="tag">Caution</span>Clip every ground lead to the circuit's ground node, the same one the generator's ground lead uses. A ground clip on any other node connects that node to ground: it shorts out part of the circuit and changes what you are measuring. To find the voltage across a part that has neither end grounded, think about what two ground-referenced channels can tell you together.</div>
+  </section>
+
+  <section class="check" id="check">
+    <h2><span class="kind">Self-check</span>10 · Before the lab</h2>
+    <p class="dim">Ungraded. Pick an answer to see whether it is right and why.</p>
+    <div id="quiz"></div>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="demo.js"></script>
+</body>
+</html>

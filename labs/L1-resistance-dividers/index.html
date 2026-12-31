@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 1: Measuring Resistance and Voltage Dividers · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lib/lab.css">
+<style>
+  .sch{width:100%;max-width:470px;margin:0 auto}
+  .sch text{font:13px "Source Sans 3",sans-serif}
+  .bench input[type=number]{width:6.5em}
+  .big{font:600 19px "Outfit",sans-serif;margin:8px 0}
+  .scroll{overflow-x:auto}
+  .bench td{white-space:nowrap} .bench td:first-child{white-space:normal}
+  @media (max-width:700px){
+    .sch text{font-size:15px}
+    #kTable th{font-size:11px;letter-spacing:0}
+    #kTable td,#kTable .num{font-size:13px}
+    #kTable .meter{min-width:0;font-size:13px;padding:2px 5px}
+    .bench td:last-child{white-space:normal}
+    .slider{grid-template-columns:1fr 6.5em}
+    .slider .sname{grid-column:1 / -1}
+    th,td{padding:5px 4px}
+    .bench{font-size:13px}
+    .bench th{font-size:11px;letter-spacing:0}
+    .bench input[type=number]{width:4.6em;padding:3px 5px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="../../index.html">← course hub</a></div>
+  <h1>Lab 1</h1>
+  <div class="sub">Measuring resistance and voltage dividers · Week 2 · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>At the bench you find the value of a resistor with a voltmeter, an ammeter and an ohmmeter, try the same methods on very large and very small resistors, and build voltage dividers with fixed resistors and with a potentiometer. The procedure and the data tables are in the lab manual on Canvas (Lab 1, with Appendix A). This page covers the ideas behind them, with simulated instruments to try before the meeting.</p>
+    <ul class="toc">
+      <li><a href="#methods">1 · Three methods</a></li>
+      <li><a href="#loading">2 · Meter loading</a></li>
+      <li><a href="#fourwire">3 · Four wires</a></li>
+      <li><a href="#divider">4 · Voltage divider</a></li>
+      <li><a href="#design">5 · Divider design</a></li>
+      <li><a href="#potread">6 · Potentiometer</a></li>
+      <li><a href="#pot">7 · Loaded divider</a></li>
+      <li><a href="#bench">8 · Practice bench</a></li>
+      <li><a href="#check">9 · Self-check</a></li>
+    </ul>
+  </section>
+
+  <section class="read" id="methods">
+    <h2><span class="kind">Tutorial</span>1 · Three ways to measure a resistance</h2>
+    <p>No meter senses resistance by looking at a resistor. A digital multimeter (DMM) measures a voltage or a current, and the resistance follows from Ohm's law, v = i R. The three methods differ in what the instrument reads and in what you have to work out yourself.</p>
+    <div class="scroll"><table>
+      <tr><th>Method</th><th>The meter reads</th><th>You must also know</th><th>Power supply</th></tr>
+      <tr><td>Voltmeter and reference resistor</td><td>the voltage across a known resistor R<sub>ref</sub> in series with the unknown</td><td>R<sub>ref</sub> and the direct-current (DC) supply voltage V<sub>DC</sub></td><td>on</td></tr>
+      <tr><td>Ammeter</td><td>the current through the loop that holds the unknown</td><td>V<sub>DC</sub></td><td>on</td></tr>
+      <tr><td>Ohmmeter</td><td>the resistance between its two leads: it drives its own current and measures the voltage that results</td><td>nothing</td><td>off</td></tr>
+    </table></div>
+    <h3>Voltmeter method, as a chain of questions</h3>
+    <ol class="steps">
+      <li>Which current do the two series resistors carry, and which of the two tells you its value?</li>
+      <li>Kirchhoff's voltage law (KVL): the supply voltage is shared between the two resistors. What is left for the unknown?</li>
+      <li>You now have the voltage across the unknown and the current through it. Apply Ohm's law.</li>
+    </ol>
+    <div class="def"><span class="tag">Example with numbers</span>
+      A 5.000 V supply, a 2.200 kΩ reference, and 1.250 V measured across the reference. The current is 1.250 V / 2.200 kΩ = 0.5682 mA. The unknown has 5.000 − 1.250 = 3.750 V across it, so it is 3.750 V / 0.5682 mA = 6.600 kΩ.</div>
+    <p>Before the lab, write the same chain in symbols: that is the general formula the pre-lab asks for. The ammeter method is shorter. Ask what voltage sits across the unknown when the meter in series with it drops none.</p>
+    <p>The last step of each method assumes <strong>ideal meters</strong>: a voltmeter that draws no current, an ammeter that drops no voltage, leads with no resistance. A real DMM has all three imperfections. Its voltmeter has an internal resistance of about 10 MΩ (megohms; Ω is the Greek capital letter omega, the ohm) in parallel with whatever it measures. Its ammeter has a small resistance in series, the <strong>burden</strong>. Its leads add a fraction of an ohm. Each one matters only when it is not negligible next to the resistances in your circuit.</p>
+    <div class="warn"><span class="tag">Caution</span>An ammeter goes in series, wired with the supply off. Connected across a component or across the supply it is nearly a short circuit.</div>
+  </section>
+
+  <section class="tool" id="loading">
+    <h2><span class="kind">Tool</span>2 · Meter loading explorer</h2>
+    <p>Choose a method and an unknown resistor. The simulated meter gives its reading, the page computes the resistance the way you would with ideal meters, and compares it with the true value of the part.</p>
+    <p class="controls">
+      <button data-method="volt" class="on">Voltmeter</button>
+      <button data-method="amp">Ammeter</button>
+      <button data-method="ohm">Ohmmeter</button>
+    </p>
+    <div class="row">
+      <div class="panel">
+        <svg id="loadSch" class="sch" viewBox="0 0 460 290" role="img" aria-label="Measurement circuit with the meter's internal resistance"></svg>
+      </div>
+      <div class="panel">
+        <div id="loadSliders"></div>
+        <p class="controls">
+          <span>Unknown:</span>
+          <button data-preset="1">1 Ω</button><button data-preset="100">100 Ω</button><button data-preset="10000">10 kΩ</button><button data-preset="10000000">10 MΩ</button>
+          <button id="newPart">New part</button>
+        </p>
+        <p class="controls" id="refRow">
+          <span>Reference resistor:</span>
+          <label><input type="radio" name="ref" value="1000" checked> 1 kΩ</label>
+          <label><input type="radio" name="ref" value="10000000"> 10 MΩ</label>
+        </p>
+        <p><label><input type="checkbox" id="noise" checked> last-digit noise</label></p>
+        <dl class="readout" id="loadOut" aria-live="polite"></dl>
+      </div>
+    </div>
+    <p class="dim">Modelled: voltmeter input resistance 10 MΩ; ammeter burden 5 Ω on the 10 mA and 100 mA ranges and 0.1 Ω on the 1 A and 3 A ranges (assumed values of a typical bench meter), with no reading above 3 A; lead and contact resistance in the ohmmeter, including when it measures R<sub>ref</sub>; a 5½-digit display with automatic ranging; noise of up to 3 counts of the last digit, redrawn with each new part. Not modelled: resistance of the breadboard and jumpers in the powered circuits, heating of the resistors, the supply's current limit.</p>
+  </section>
+
+  <section class="read" id="fourwire">
+    <h2><span class="kind">Tutorial</span>3 · Four-wire (Kelvin) measurement</h2>
+    <p>A two-wire ohmmeter uses the same pair of leads to carry its test current and to sense the voltage, so the voltage it reads is developed along everything between its input jacks. A four-wire, or <strong>Kelvin</strong>, measurement separates the two jobs:</p>
+    <ul>
+      <li>Two <strong>force</strong> leads (on the Input HI and LO jacks) carry the test current through the resistor.</li>
+      <li>Two <strong>sense</strong> leads (on the Sense HI and LO jacks) clip to the resistor itself, inside the force clips, and connect it to the voltmeter.</li>
+      <li>The voltmeter draws almost no current, so the sense leads drop almost no voltage, whatever their resistance.</li>
+    </ul>
+    <svg id="kelvinFig" class="sch" viewBox="0 0 480 270" role="img" aria-label="Four-wire measurement: a current source drives the resistor through two force leads while a voltmeter senses the resistor's own terminals through two more leads"></svg>
+    <p>The same idea is used to measure the milliohms of a power conductor or a ground plane on a circuit board.</p>
+  </section>
+
+  <section class="tool">
+    <h2><span class="kind">Tool</span>Two wires against four</h2>
+    <p>Set a small resistance and the resistance of each lead. The test current is 1 mA.</p>
+    <div id="kSliders"></div>
+    <div class="scroll"><table id="kTable" aria-live="polite"></table></div>
+    <p class="dim">Modelled: identical leads, a 10 MΩ voltmeter and an exact current source. Not modelled: noise, display resolution, thermal voltages at the junctions.</p>
+  </section>
+
+  <section class="read" id="divider">
+    <h2><span class="kind">Tutorial</span>4 · The voltage divider and its tolerance</h2>
+    <p>Two resistors in series across a DC supply split its voltage in proportion to their resistances. With R<sub>1</sub> from the input to the output and R<sub>2</sub> from the output to ground:</p>
+    <div class="def"><span class="tag">Divider rule</span>
+      <div class="eq">V<sub>out</sub> = V<sub>in</sub> · R<sub>2</sub> / (R<sub>1</sub> + R<sub>2</sub>)</div>
+      Valid while no current leaves the output node.</div>
+    <p>Only the <em>ratio</em> of the two resistances sets the voltage. Their <em>sum</em> sets how much current the divider draws from the supply.</p>
+    <h3>Tolerance bounds</h3>
+    <p>A 1% resistor lies anywhere from 0.99 to 1.01 times its nominal value. The output rises when R<sub>2</sub> grows and falls when R<sub>1</sub> grows, so the extremes come from pushing the two in <em>opposite</em> directions:</p>
+    <div class="def"><span class="tag">Worst case</span>
+      Highest V<sub>out</sub>: R<sub>2</sub> at its maximum, R<sub>1</sub> at its minimum.<br>
+      Lowest V<sub>out</sub>: R<sub>2</sub> at its minimum, R<sub>1</sub> at its maximum.</div>
+    <p>If both resistors were high by the same percentage, the ratio, and so the output, would not move at all. The worst case is a bound: most pairs of parts land well inside it.</p>
+    <p>To design a divider, pick the current you are willing to draw, which fixes the size of R<sub>2</sub> for the wanted output; then take R<sub>1</sub> from the ratio. Resistors of 1% tolerance come only in the E96 series (96 values per decade), so both are rounded to the nearest one, and the rounding shifts the nominal output.</p>
+  </section>
+
+  <section class="tool" id="design">
+    <h2><span class="kind">Tool</span>5 · Divider designer</h2>
+    <p>Enter a specification and let the tool pick E96 values, or type your own resistors and read their bounds.</p>
+    <div class="row">
+      <div class="panel">
+        <p><label>Input V<sub>in</sub> <input type="number" id="dVin" value="12" step="0.1" min="0"> V</label></p>
+        <p><label>Target V<sub>out</sub> <input type="number" id="dVout" value="5" step="0.1" min="0"> V</label></p>
+        <p><label>Target current <input type="number" id="dI" value="0.5" step="0.1" min="0"> mA</label></p>
+        <p><button id="dPick">Pick E96 values</button></p>
+        <p><label>R<sub>1</sub> <input type="text" id="dR1"></label></p>
+        <p><label>R<sub>2</sub> <input type="text" id="dR2"></label></p>
+      </div>
+      <div class="panel">
+        <svg id="divSch" class="sch" viewBox="0 0 320 250" role="img" aria-label="Voltage divider schematic"></svg>
+      </div>
+    </div>
+    <p class="big" id="dVerdict" aria-live="polite"></p>
+    <svg id="dBand" style="width:100%;max-width:620px;margin:0 auto" viewBox="0 0 460 100" role="img" aria-label="Range of the output voltage compared with the target window of plus or minus 1 percent"></svg>
+    <dl class="readout" id="dOut"></dl>
+    <p class="dim">The bounds assume both resistors are 1% parts and the input voltage is exact.</p>
+  </section>
+
+  <section class="read" id="potread">
+    <h2><span class="kind">Tutorial</span>6 · Potentiometers and loaded dividers</h2>
+    <p>A potentiometer, or <strong>pot</strong>, is a resistive track with a terminal at each end and a third terminal, the <strong>wiper</strong>, on a contact that slides along it. Turning the knob moves resistance from one side of the wiper to the other while the end-to-end resistance stays the same. With the wiper as the output it is an adjustable divider. Fixed resistors above and below the pot limit the range of output voltages. With the wiper joined to one end, the pot is a two-terminal variable resistor.</p>
+    <h3>What a load does</h3>
+    <p>The divider rule holds while nothing draws current from the output. A load resistor R<sub>L</sub> from the output to ground sits in parallel with the lower part of the divider, and the output changes: this is <strong>droop</strong>.</p>
+    <p>One way to think about it, which Lab 2 makes exact: seen from its output, a divider behaves like a voltage source with a resistance in series, its <strong>Thevenin resistance</strong>, set by the resistors on both sides of the output. The load and that resistance form a second divider. A load much larger than the Thevenin resistance barely moves the output; a load comparable to it moves the output a great deal. A voltmeter is itself a load of 10 MΩ.</p>
+  </section>
+
+  <section class="tool" id="pot">
+    <h2><span class="kind">Tool</span>7 · Potentiometer and load</h2>
+    <p>A 2.00 kΩ pot between two 4.99 kΩ resistors on a 12 V supply. Move the wiper and attach a load.</p>
+    <div class="row">
+      <div class="panel">
+        <svg id="potSch" class="sch" viewBox="0 0 380 320" role="img" aria-label="Potentiometer used as an adjustable voltage divider with a load resistor"></svg>
+      </div>
+      <div class="panel">
+        <div id="potSliders"></div>
+        <p><label><input type="checkbox" id="noLoad"> no load attached</label></p>
+        <dl class="readout" id="potOut" aria-live="polite"></dl>
+        <svg id="potPlot" viewBox="0 0 420 260" role="img" aria-label="Output voltage against wiper position, with and without the load"></svg>
+      </div>
+    </div>
+    <p class="dim">Modelled: ideal supply, a linear track at its nominal value, ideal fixed resistors. The meter reading the output is ideal.</p>
+  </section>
+
+  <section class="tool" id="bench">
+    <h2><span class="kind">Tool</span>8 · Practice bench</h2>
+    <p>Each new set of parts is a little off its nominal values, as real parts are. Work out each quantity on paper, then check it. The meters on this bench are ideal.</p>
+    <p class="controls">
+      <button data-bench="volt" class="on">Voltmeter method</button>
+      <button data-bench="amp">Ammeter method</button>
+      <button data-bench="divider">Voltage divider</button>
+      <button id="newKit">New parts</button>
+    </p>
+    <div class="row">
+      <div class="panel">
+        <svg id="benchSch" class="sch" viewBox="0 0 320 250" role="img" aria-label="Circuit for this practice exercise"></svg>
+      </div>
+      <div class="panel">
+        <p style="margin-top:0"><strong>Known and measured</strong></p>
+        <table id="given"></table>
+        <p><strong>Your predictions</strong></p>
+        <div class="scroll"><table class="bench" id="pred"></table></div>
+        <p><button id="checkBtn">Check</button></p>
+        <p id="benchNote" class="dim"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="check" id="check">
+    <h2><span class="kind">Self-check</span>9 · Before the lab</h2>
+    <p class="dim">Ungraded. Pick an answer to see whether it is right and why.</p>
+    <div id="quiz"></div>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+
+<script type="module" src="demo.js"></script>
+</body>
+</html>

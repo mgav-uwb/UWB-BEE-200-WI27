@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bench tools · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/lab.css">
+<style>
+  .fields{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:10px 0}
+  .readout dd{overflow-wrap:anywhere}
+  .readout{grid-template-columns:minmax(0,auto) minmax(0,1fr)}
+  .bands{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .chip{display:inline-flex;align-items:center;gap:5px}
+  .chip i{display:inline-block;width:14px;height:18px;border-radius:3px;border:1px solid #0004}
+  .err{color:var(--rose-d);font-size:14px;margin:4px 0;min-height:1.2em}
+  .def{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="../index.html">← course hub</a></div>
+  <h1>Bench tools</h1>
+  <div class="sub">Calculators for the labs and post-labs · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>Each calculator shows the formula it uses. Numbers may carry an engineering suffix: <code>G</code>, <code>M</code> (mega), <code>k</code>, <code>m</code> (milli), <code>u</code> (micro), <code>n</code>, <code>p</code>, as in <code>4.7k</code>, <code>100n</code> or <code>1.5u</code>. Unit letters after the suffix are optional. Here <code>M</code> and <code>m</code> differ; <a href="../guides/ltspice.html#suffix">LTspice treats them as the same</a>.</p>
+    <ul class="toc">
+      <li><a href="#error">Percent error</a></li>
+      <li><a href="#tolerance">Tolerance</a></li>
+      <li><a href="#combine">Series and parallel</a></li>
+      <li><a href="#divider">Voltage divider</a></li>
+      <li><a href="#reactance">Reactance</a></li>
+      <li><a href="#tau">Time constant</a></li>
+      <li><a href="#wave">Waveforms</a></li>
+      <li><a href="#phase">Phase and decibels</a></li>
+      <li><a href="#sig">Significant digits</a></li>
+    </ul>
+  </section>
+
+  <section class="tool" id="error">
+    <h2><span class="kind">Tool</span>Percent error and percent difference</h2>
+    <p>Percent error compares a measurement with an expected (calculated or simulated) value. Percent difference compares two measurements when neither is the reference.</p>
+    <div class="def"><span class="tag">Formulas</span>
+      percent error = (measured − expected) / expected × 100%<br>
+      percent difference = |a − b| / |(a + b) / 2| × 100%<br>
+      Sign of the error: positive when the measured value is larger in magnitude than the expected one, negative when it is smaller. Percent difference has no sign.</div>
+    <div class="row">
+      <div class="panel">
+        <div class="fields">
+          <label>Measured <input type="text" id="errM" value="3.02k"></label>
+          <label>Expected <input type="text" id="errE" value="3.01k"></label>
+        </div>
+        <p id="errOut" aria-live="polite"></p>
+      </div>
+      <div class="panel">
+        <div class="fields">
+          <label>Measurement a <input type="text" id="difA" value="4.98"></label>
+          <label>Measurement b <input type="text" id="difB" value="5.02"></label>
+        </div>
+        <p id="difOut" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="tool" id="tolerance">
+    <h2><span class="kind">Tool</span>Resistor tolerance, color code and standard value</h2>
+    <p>The range a resistor may measure, its five bands, and the nearest value of the E96 series (the 96 values per decade of 1% resistors). To read a resistor from its bands, use the <a href="../labs/E1-equipment/index.html#code">color-code reader</a>.</p>
+    <div class="def"><span class="tag">Formulas</span>
+      lowest = R × (1 − tolerance), highest = R × (1 + tolerance)<br>
+      E96 values in each decade: 10<sup>i/96</sup> rounded to three digits, i = 0 … 95. Nearest means the smallest ratio to R.</div>
+    <div class="fields">
+      <label>Resistance (Ω) <input type="text" id="tolR" value="5k"></label>
+      <label>Tolerance <select id="tolT">
+        <option value="0.1">0.1%</option><option value="0.25">0.25%</option><option value="0.5">0.5%</option>
+        <option value="1" selected>1%</option><option value="2">2%</option><option value="5">5%</option><option value="10">10%</option>
+      </select></label>
+    </div>
+    <dl class="readout" id="tolOut" aria-live="polite"></dl>
+  </section>
+
+  <section class="tool" id="combine">
+    <h2><span class="kind">Tool</span>Series and parallel combination</h2>
+    <p>Up to five parts of one kind. Empty boxes are ignored.</p>
+    <div class="def"><span class="tag">Formulas</span>
+      Resistors and inductors (without mutual coupling): series X = X<sub>1</sub> + X<sub>2</sub> + …, parallel 1/X = 1/X<sub>1</sub> + 1/X<sub>2</sub> + …<br>
+      Capacitors the other way round: parallel C = C<sub>1</sub> + C<sub>2</sub> + …, series 1/C = 1/C<sub>1</sub> + 1/C<sub>2</sub> + …</div>
+    <div class="fields">
+      <label>Kind <select id="combKind"><option value="R">Resistors (Ω)</option><option value="C">Capacitors (F)</option><option value="L">Inductors (H)</option></select></label>
+    </div>
+    <div class="fields" id="combIns">
+      <label>1 <input type="text" value="3.01k"></label>
+      <label>2 <input type="text" value="6.04k"></label>
+      <label>3 <input type="text"></label>
+      <label>4 <input type="text"></label>
+      <label>5 <input type="text"></label>
+    </div>
+    <dl class="readout" id="combOut" aria-live="polite"></dl>
+  </section>
+
+  <section class="tool" id="divider">
+    <h2><span class="kind">Tool</span>Voltage divider</h2>
+    <p>R<sub>1</sub> from the source to the output node, R<sub>2</sub> from the output node to ground, nothing connected to the output.</p>
+    <div class="def"><span class="tag">Formulas</span>
+      V<sub>out</sub> = V<sub>in</sub> × R<sub>2</sub> / (R<sub>1</sub> + R<sub>2</sub>), I = V<sub>in</sub> / (R<sub>1</sub> + R<sub>2</sub>)<br>
+      Extremes of V<sub>out</sub>: one resistor at the top of its tolerance range and the other at the bottom. The source is taken as exact.</div>
+    <div class="fields">
+      <label>V<sub>in</sub> (V) <input type="text" id="divV" value="9"></label>
+      <label>R<sub>1</sub> (Ω) <input type="text" id="divR1" value="3.01k"></label>
+      <label>R<sub>2</sub> (Ω) <input type="text" id="divR2" value="6.04k"></label>
+      <label>Tolerance (%) <input type="text" id="divT" value="1"></label>
+    </div>
+    <dl class="readout" id="divOut" aria-live="polite"></dl>
+  </section>
+
+  <section class="tool" id="reactance">
+    <h2><span class="kind">Tool</span>Reactance, impedance and resonance</h2>
+    <p>Ideal parts: no winding resistance, no leakage. Impedance is written as a rectangular number and as magnitude ∠ angle.</p>
+    <div class="def"><span class="tag">Formulas</span>
+      ω (omega) = 2π (pi) f<br>
+      Capacitor: X<sub>C</sub> = −1/(ωC), Z<sub>C</sub> = jX<sub>C</sub>. Inductor: X<sub>L</sub> = ωL, Z<sub>L</sub> = jX<sub>L</sub>.<br>
+      Resonant frequency: f<sub>0</sub> = 1 / (2π√(LC))</div>
+    <div class="fields">
+      <label>Frequency f (Hz) <input type="text" id="reaF" value="1k"></label>
+      <label>C (F) <input type="text" id="reaC" value="100n"></label>
+      <label>L (H) <input type="text" id="reaL" value="10m"></label>
+    </div>
+    <dl class="readout" id="reaOut" aria-live="polite"></dl>
+  </section>
+
+  <section class="tool" id="tau">
+    <h2><span class="kind">Tool</span>First-order time constant, cutoff frequency and rise time</h2>
+    <p>For a circuit with one resistance and one capacitance or inductance. R is the Thevenin resistance seen by the capacitor or inductor.</p>
+    <div class="def"><span class="tag">Formulas</span>
+      Resistor-capacitor (RC): τ (tau) = RC. Resistor-inductor (RL): τ = L/R.<br>
+      Cutoff frequency f<sub>c</sub> = 1/(2πτ). Rise time, 10% to 90%: t<sub>r</sub> = τ ln 9 ≈ 2.197 τ.<br>
+      After 5τ a step response is within 0.7% of its final value.</div>
+    <div class="fields">
+      <label>Circuit <select id="tauKind"><option value="RC">RC</option><option value="RL">RL</option></select></label>
+      <label>R (Ω) <input type="text" id="tauR" value="1k"></label>
+      <label><span id="tauXname">C (F)</span> <input type="text" id="tauX" value="100n"></label>
+    </div>
+    <dl class="readout" id="tauOut" aria-live="polite"></dl>
+  </section>
+
+  <section class="tool" id="wave">
+    <h2><span class="kind">Tool</span>Peak, peak-to-peak and root mean square (RMS)</h2>
+    <p>The square wave has a 50% duty cycle. The offset is the direct current (DC) level added to the alternating current (AC) part. Peak and peak-to-peak here describe the AC part alone.</p>
+    <div class="def"><span class="tag">Formulas</span>
+      V<sub>pp</sub> = 2 V<sub>p</sub>. RMS of the AC part: sine V<sub>p</sub>/√2, square V<sub>p</sub>, triangle V<sub>p</sub>/√3.<br>
+      Total RMS = √(V<sub>offset</sub>² + V<sub>AC,rms</sub>²). Highest and lowest voltage = V<sub>offset</sub> ± V<sub>p</sub>.</div>
+    <div class="fields">
+      <label>Shape <select id="waveShape"><option value="sine">Sine</option><option value="square">Square</option><option value="triangle">Triangle</option></select></label>
+      <label>I know <select id="waveKnown"><option value="p">Peak</option><option value="pp" selected>Peak-to-peak</option><option value="rms">RMS of the AC part</option></select></label>
+      <label>Value (V) <input type="text" id="waveV" value="2"></label>
+      <label>DC offset (V) <input type="text" id="waveO" value="0"></label>
+    </div>
+    <dl class="readout" id="waveOut" aria-live="polite"></dl>
+  </section>
+
+  <section class="tool" id="phase">
+    <h2><span class="kind">Tool</span>Phase from a time shift, and decibels</h2>
+    <div class="def"><span class="tag">Formulas</span>
+      φ (phi) = −360° × f × Δt (delta t), brought into the range −180° to 180°. Δt is the time of the output crossing minus the time of the input crossing, so a late output (positive Δt) has a negative (lagging) phase.<br>
+      Gain in decibels (dB) = 20 log<sub>10</sub>(V<sub>out</sub>/V<sub>in</sub>), and V<sub>out</sub>/V<sub>in</sub> = 10<sup>dB/20</sup>. Use amplitudes of the same kind (both peak, both peak-to-peak or both RMS).</div>
+    <div class="row">
+      <div class="panel">
+        <div class="fields">
+          <label>Δt (s) <input type="text" id="phDt" value="89u"></label>
+          <label>f (Hz) <input type="text" id="phF" value="1k"></label>
+        </div>
+        <p id="phOut" aria-live="polite"></p>
+      </div>
+      <div class="panel">
+        <p class="dim" style="margin:0">Type in either box.</p>
+        <div class="fields">
+          <label>Ratio V<sub>out</sub>/V<sub>in</sub> <input type="text" id="dbRatio" value="0.5"></label>
+          <label>Gain (dB) <input type="text" id="dbDb"></label>
+        </div>
+        <p id="dbOut" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="tool" id="sig">
+    <h2><span class="kind">Tool</span>Significant digits and engineering notation</h2>
+    <p>Engineering notation uses a power of ten that is a multiple of 3, so that it matches a unit prefix.</p>
+    <div class="def"><span class="tag">Rule</span>
+      Count n digits from the first nonzero digit and round the last one by the digit that follows.
+      Bench instruments: four significant digits. Handheld meter: three.</div>
+    <div class="fields">
+      <label>Number <input type="text" id="sigV" value="0.0023456"></label>
+      <label>Significant digits <input type="number" id="sigN" value="3" min="1" max="10" step="1"></label>
+    </div>
+    <dl class="readout" id="sigOut" aria-live="polite"></dl>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+
+<script type="module">
+import { $, formatEng, parseEng, percentError } from '../lib/ui.js';
+import { formatOhms, nearestE96, bandsFor, colorByName } from '../lib/eseries.js';
+import { zC, zL, abs, angle } from '../lib/complex.js';
+
+// The number in a text box, or NaN unless the whole text is a number with an optional suffix and unit.
+// "meg" is accepted as mega.
+function num(id) {
+  const text = $(id).value.trim().replace(/μ/g, 'µ').replace(/meg/i, 'M');
+  const whole = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*[GMkKmuµnp]?\s*(Ω|ohms?|Hz|V|A|F|H|s)?$/;
+  if (!whole.test(text)) return NaN;
+  return parseEng(text.replace(/^([+-]?\d+)\.(?!\d)/, '$1'));
+}
+
+// The HTML of a definition list from [term, value] pairs.
+function rows(pairs) {
+  return pairs.map(([term, value]) => `<dt>${term}</dt><dd>${value}</dd>`).join('');
+}
+
+// An error message in place of a result.
+function complain(id, message) {
+  $(id).innerHTML = `<span class="no" style="grid-column:1/-1">${message}</span>`;
+}
+
+// Run `update` now and whenever any of the listed controls changes.
+function watch(ids, update) {
+  for (const id of ids) {
+    $(id).addEventListener('input', update);
+    $(id).addEventListener('change', update);
+  }
+  update();
+}
+
+// A signed number with two decimals, with a plus sign when positive.
+function signed(x) {
+  const text = x.toFixed(2);
+  return Number(text) > 0 ? '+' + text : text.replace(/^-0\.00$/, '0.00');
+}
+
+/* ───────── percent error and difference ───────── */
+
+// Signed percent error of the measured value from the expected one.
+function updateError() {
+  const m = num('errM'), e = num('errE');
+  if (!isFinite(m) || !isFinite(e)) return complain('errOut', 'Enter two numbers.');
+  if (e === 0) return complain('errOut', 'Percent error is undefined when the expected value is 0. Report the difference itself.');
+  $('errOut').innerHTML = `Percent error: <strong class="num">${signed(percentError(m, e))}%</strong>`;
+}
+
+// Unsigned percent difference of two measurements relative to their mean.
+function updateDifference() {
+  const a = num('difA'), b = num('difB');
+  if (!isFinite(a) || !isFinite(b)) return complain('difOut', 'Enter two numbers.');
+  if (a + b === 0) return complain('difOut', 'Percent difference is undefined when the mean is 0.');
+  const diff = Math.abs(a - b) / Math.abs((a + b) / 2) * 100;
+  $('difOut').innerHTML = `Percent difference: <strong class="num">${diff.toFixed(2)}%</strong>`;
+}
+
+watch(['errM', 'errE'], updateError);
+watch(['difA', 'difB'], updateDifference);
+
+/* ───────── tolerance, color code, nearest E96 ───────── */
+
+// The five bands of a three-digit value as colored chips, or a note when there is no code for it.
+function bandChips(ohms, tol) {
+  const bands = bandsFor(ohms, tol);
+  if (!bands) return 'no five-band code for this value and tolerance';
+  return '<span class="bands">' + bands.map((name) =>
+    `<span class="chip"><i style="background:${colorByName(name).hex}"></i>${name}</span>`).join('') + '</span>';
+}
+
+// The range allowed by a tolerance, as text.
+function rangeText(ohms, tol) {
+  return `${formatOhms(ohms * (1 - tol / 100), 4, true)} to ${formatOhms(ohms * (1 + tol / 100), 4, true)}`;
+}
+
+function updateTolerance() {
+  const r = num('tolR'), tol = Number($('tolT').value);
+  if (!(r > 0) || !isFinite(r)) return complain('tolOut', 'Enter a resistance greater than 0, for example 4.7k.');
+  const near = nearestE96(r);
+  const exact = Math.abs(near - r) < 1e-9 * r;
+  const offset = percentError(near, r);
+  $('tolOut').innerHTML = rows([
+    ['Range for your value', rangeText(r, tol)],
+    ['Nearest E96 value', `${formatOhms(near)}${exact ? ' (your value is an E96 value)' : ` (${signed(offset)}% from your value)`}`],
+    ['Its range', rangeText(near, tol)],
+    ['Its bands', bandChips(near, tol)],
+  ]);
+}
+
+watch(['tolR', 'tolT'], updateTolerance);
+
+/* ───────── series and parallel ───────── */
+
+// Plain sum of the values.
+function sum(values) {
+  return values.reduce((total, v) => total + v, 0);
+}
+
+// Reciprocal of the sum of reciprocals; 0 when any value is 0.
+function reciprocalSum(values) {
+  return 1 / sum(values.map((v) => 1 / v));
+}
+
+function updateCombine() {
+  const kind = $('combKind').value;
+  const unit = { R: 'Ω', C: 'F', L: 'H' }[kind];
+  const values = [];
+  const inputs = $('combIns').querySelectorAll('input');
+  for (let i = 0; i < inputs.length; i++) {
+    if (inputs[i].value.trim() === '') continue;
+    inputs[i].id = 'comb' + i;
+    const v = num('comb' + i);
+    if (!isFinite(v) || v < 0) return complain('combOut', `Box ${i + 1} needs a number of 0 or more.`);
+    values.push(v);
+  }
+  if (values.length === 0) return complain('combOut', 'Enter at least one value.');
+  const series = kind === 'C' ? reciprocalSum(values) : sum(values);
+  const parallel = kind === 'C' ? sum(values) : reciprocalSum(values);
+  $('combOut').innerHTML = rows([
+    ['All in series', formatEng(series, unit, 4)],
+    ['All in parallel', formatEng(parallel, unit, 4)],
+  ]);
+}
+
+$('combIns').addEventListener('input', updateCombine);
+watch(['combKind'], updateCombine);
+
+/* ───────── voltage divider ───────── */
+
+// Output voltage of an unloaded divider.
+function dividerOut(vin, r1, r2) {
+  return vin * r2 / (r1 + r2);
+}
+
+function updateDivider() {
+  const v = num('divV'), r1 = num('divR1'), r2 = num('divR2'), t = num('divT') / 100;
+  if (![v, r1, r2].every(isFinite) || r1 < 0 || r2 < 0 || r1 + r2 === 0) {
+    return complain('divOut', 'Enter V in and two resistances of 0 or more, not both 0.');
+  }
+  if (!(t >= 0 && t < 1)) return complain('divOut', 'Tolerance must be at least 0 and below 100%.');
+  const a = dividerOut(v, r1 * (1 + t), r2 * (1 - t));
+  const b = dividerOut(v, r1 * (1 - t), r2 * (1 + t));
+  $('divOut').innerHTML = rows([
+    ['V out (nominal)', formatEng(dividerOut(v, r1, r2), 'V', 4)],
+    ['V out, lowest', formatEng(Math.min(a, b), 'V', 4)],
+    ['V out, highest', formatEng(Math.max(a, b), 'V', 4)],
+    ['Current I', formatEng(v / (r1 + r2), 'A', 4)],
+  ]);
+}
+
+watch(['divV', 'divR1', 'divR2', 'divT'], updateDivider);
+
+/* ───────── reactance and resonance ───────── */
+
+// An imaginary impedance written in rectangular and polar form.
+function impedanceText(z) {
+  const sign = z.im < 0 ? '−' : '+';
+  return `0 ${sign} j${formatEng(Math.abs(z.im), 'Ω', 4)} = ${formatEng(abs(z), 'Ω', 4)} ∠ ${angle(z).toFixed(0)}°`;
+}
+
+function updateReactance() {
+  const f = num('reaF'), C = num('reaC'), L = num('reaL');
+  const out = [];
+  if (f > 0 && C > 0) {
+    out.push(['X<sub>C</sub>', formatEng(zC(C, f).im, 'Ω', 4)], ['Z<sub>C</sub>', impedanceText(zC(C, f))]);
+  }
+  if (f > 0 && L > 0) {
+    out.push(['X<sub>L</sub>', formatEng(zL(L, f).im, 'Ω', 4)], ['Z<sub>L</sub>', impedanceText(zL(L, f))]);
+  }
+  if (C > 0 && L > 0) out.push(['Resonant f<sub>0</sub>', formatEng(1 / (2 * Math.PI * Math.sqrt(L * C)), 'Hz', 4)]);
+  if (out.length === 0) return complain('reaOut', 'Enter values greater than 0: f with C or L for reactance, L with C for resonance.');
+  if (!(f > 0)) out.push(['Reactance', 'needs a frequency greater than 0 (at DC a capacitor is open and an inductor is a short)']);
+  $('reaOut').innerHTML = rows(out);
+}
+
+watch(['reaF', 'reaC', 'reaL'], updateReactance);
+
+/* ───────── time constant ───────── */
+
+function updateTau() {
+  const rc = $('tauKind').value === 'RC';
+  $('tauXname').textContent = rc ? 'C (F)' : 'L (H)';
+  const r = num('tauR'), x = num('tauX');
+  if (!(r > 0 && x > 0)) return complain('tauOut', `Enter R and ${rc ? 'C' : 'L'} greater than 0.`);
+  const tau = rc ? r * x : x / r;
+  $('tauOut').innerHTML = rows([
+    ['Time constant τ', formatEng(tau, 's', 4)],
+    ['Cutoff f<sub>c</sub>', formatEng(1 / (2 * Math.PI * tau), 'Hz', 4)],
+    ['Rise time t<sub>r</sub>', formatEng(tau * Math.log(9), 's', 4)],
+    ['Settled after 5τ', formatEng(5 * tau, 's', 4)],
+  ]);
+}
+
+// Switching the circuit type puts in a typical value of the new part.
+$('tauKind').addEventListener('change', () => { $('tauX').value = $('tauKind').value === 'RC' ? '100n' : '10m'; });
+watch(['tauKind', 'tauR', 'tauX'], updateTau);
+
+/* ───────── waveform amplitudes ───────── */
+
+// Ratio of peak value to RMS value of the AC part.
+const CREST = { sine: Math.SQRT2, square: 1, triangle: Math.sqrt(3) };
+
+function updateWave() {
+  const crest = CREST[$('waveShape').value], known = $('waveKnown').value;
+  const value = num('waveV'), offset = num('waveO');
+  if (!(value >= 0) || !isFinite(offset)) return complain('waveOut', 'Enter an amplitude of 0 or more and an offset.');
+  const peak = known === 'p' ? value : known === 'pp' ? value / 2 : value * crest;
+  const acRms = peak / crest;
+  $('waveOut').innerHTML = rows([
+    ['Peak V<sub>p</sub>', formatEng(peak, 'V', 4)],
+    ['Peak-to-peak V<sub>pp</sub>', formatEng(2 * peak, 'V', 4)],
+    ['RMS of the AC part', formatEng(acRms, 'V', 4)],
+    ['Total RMS with offset', formatEng(Math.hypot(offset, acRms), 'V', 4)],
+    ['Highest voltage', formatEng(offset + peak, 'V', 4)],
+    ['Lowest voltage', formatEng(offset - peak, 'V', 4)],
+  ]);
+}
+
+watch(['waveShape', 'waveKnown', 'waveV', 'waveO'], updateWave);
+
+/* ───────── phase and decibels ───────── */
+
+// An angle in degrees brought into (-180, 180].
+function wrapDegrees(deg) {
+  return deg - 360 * Math.ceil((deg - 180) / 360);
+}
+
+function updatePhase() {
+  const dt = num('phDt'), f = num('phF');
+  if (!isFinite(dt) || !(f > 0)) return complain('phOut', 'Enter a time shift and a frequency greater than 0.');
+  const phi = wrapDegrees(-360 * f * dt);
+  const word = phi < 0 && phi > -180 ? 'output lags input' : phi > 0 && phi < 180 ? 'output leads input' : Math.abs(phi) === 180 ? 'inverted' : 'in phase';
+  $('phOut').innerHTML = `Phase φ: <strong class="num">${phi.toFixed(1)}°</strong> (${word}). Period ${formatEng(1 / f, 's', 4)}.`;
+}
+
+// Ratio typed: compute dB.
+function fromRatio() {
+  const ratio = num('dbRatio');
+  if (!(ratio > 0)) {
+    $('dbDb').value = '';
+    return complain('dbOut', 'The ratio must be greater than 0 (a ratio of 0 is −∞ dB).');
+  }
+  const db = 20 * Math.log10(ratio);
+  $('dbDb').value = db.toFixed(2);
+  $('dbOut').innerHTML = `${Number(ratio.toPrecision(4))} is <strong class="num">${db.toFixed(2)} dB</strong>`;
+}
+
+// Decibels typed: compute the ratio.
+function fromDb() {
+  const db = num('dbDb');
+  const ratio = Math.pow(10, db / 20);
+  if (!isFinite(ratio)) {
+    $('dbRatio').value = '';
+    return complain('dbOut', 'Enter a gain in dB.');
+  }
+  $('dbRatio').value = String(Number(ratio.toPrecision(4)));
+  $('dbOut').innerHTML = `${db} dB is a ratio of <strong class="num">${Number(ratio.toPrecision(4))}</strong>`;
+}
+
+watch(['phDt', 'phF'], updatePhase);
+$('dbRatio').addEventListener('input', fromRatio);
+$('dbDb').addEventListener('input', fromDb);
+fromRatio();
+
+/* ───────── significant digits ───────── */
+
+// r, already rounded to n significant digits, as mantissa x 10^(multiple of 3).
+function engineering(r, n) {
+  if (r === 0) return { mantissa: (0).toFixed(n - 1), exponent: 0 };
+  const exponent = 3 * Math.floor(Number(r.toExponential().split('e')[1]) / 3);
+  const m = r / Math.pow(10, exponent);
+  const digitsBeforePoint = Math.floor(Math.log10(Math.abs(Number(m.toPrecision(n))))) + 1;
+  return { mantissa: m.toFixed(Math.max(0, n - digitsBeforePoint)), exponent };
+}
+
+// r rounded to n significant digits, written out without a power of ten.
+function plainNotation(r, n) {
+  if (r === 0) return (0).toFixed(n - 1);
+  const e = Number(r.toExponential().split('e')[1]);
+  return r.toFixed(Math.min(100, Math.max(0, n - 1 - e)));
+}
+
+function updateSig() {
+  const v = num('sigV'), n = Number($('sigN').value);
+  if (!isFinite(v)) return complain('sigOut', 'Enter a number.');
+  if (!(Number.isInteger(n) && n >= 1 && n <= 10)) return complain('sigOut', 'Significant digits: a whole number from 1 to 10.');
+  if (v !== 0 && (Math.abs(v) >= 1e15 || Math.abs(v) < 1e-15)) return complain('sigOut', 'Enter a magnitude between 1e-15 and 1e15.');
+  const r = Number(v.toPrecision(n));
+  const eng = engineering(r, n);
+  const prefixes = { 9: 'G', 6: 'M', 3: 'k', 0: '', '-3': 'm', '-6': 'µ', '-9': 'n', '-12': 'p' };
+  const prefix = prefixes[eng.exponent];
+  $('sigOut').innerHTML = rows([
+    ['Rounded', plainNotation(r, n)],
+    ['Scientific', r.toExponential(n - 1).replace(/e\+?(-?\d+)/, ' × 10<sup>$1</sup>')],
+    ['Engineering', `${eng.mantissa} × 10<sup>${eng.exponent}</sup>`],
+    ['With a prefix', prefix === undefined ? 'no common prefix for this size' : prefix === '' ? `${eng.mantissa} (no prefix)` : `${eng.mantissa} ${prefix}`],
+  ]);
+}
+
+watch(['sigV', 'sigN'], updateSig);
+</script>
+</body>
+</html>

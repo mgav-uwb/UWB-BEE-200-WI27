@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 8: Step Response of an RLC Circuit · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lib/lab.css">
+<style>
+  .sch text{font:13px "Source Sans 3",sans-serif;fill:#26252e}
+  .panel svg{margin:0 auto;width:100%}
+  .row > .narrow{max-width:460px}
+  .panel .sch{max-width:420px}
+  .cursor{display:grid;grid-template-columns:5.5em 1fr 6.5em;align-items:center;gap:8px;margin:4px 0;font-size:14.5px}
+  .cursor input{width:100%;min-width:0}
+  .cursor .num{text-align:right}
+  .dials{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+  .dial{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}
+  .dial button{width:44px}
+  .dial output{font:600 20px ui-monospace,Menlo,monospace;background:#1d2b23;color:#9ff0b8;border-radius:6px;width:44px;text-align:center}
+  pre{background:#f6f2ea;border-radius:8px;padding:10px 12px;overflow-x:auto;font:13px/1.5 ui-monospace,Menlo,monospace}
+  .answers{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:8px 0}
+  .scroll{overflow-x:auto}
+  .scroll table{min-width:540px}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="../../index.html">← course hub</a></div>
+  <h1>Lab 8: Step Response of an RLC Circuit</h1>
+  <div class="sub">Second-order transients on the oscilloscope · Week 10 · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>At the bench you build a series RLC (resistor, inductor, capacitor) circuit, drive it with a square wave from the function generator, and measure how the capacitor voltage responds to each step. The procedure and the data table are in the lab manual on Canvas (Lab 8); the theory is in Nilsson and Riedel, Chapter 8. This page covers the circuit's behavior and the measurements, with simulations to practice on.</p>
+    <ul class="toc">
+      <li><a href="#second">1 · Second order</a></li>
+      <li><a href="#explore">2 · Explorer</a></li>
+      <li><a href="#trace">3 · Reading a trace</a></li>
+      <li><a href="#ring">4 · Ringing bench</a></li>
+      <li><a href="#extra">5 · Hidden resistance</a></li>
+      <li><a href="#crit">6 · Critical damping</a></li>
+      <li><a href="#probe">7 · Probing</a></li>
+      <li><a href="#spice">8 · LTspice</a></li>
+      <li><a href="#check">9 · Self-check</a></li>
+    </ul>
+  </section>
+
+  <section class="read" id="second">
+    <h2><span class="kind">Tutorial</span>1 · A second-order circuit</h2>
+    <p>The capacitor and the inductor each store energy, so two initial conditions are needed and the circuit is described by a second-order differential equation. Kirchhoff's voltage law (KVL) around the loop, with the current i = C dv<sub>C</sub>/dt, gives for a source that has stepped to V:</p>
+    <div class="panel"><svg id="schMain" class="sch" viewBox="0 0 360 200" role="img" aria-label="Series circuit: step source, resistor R, inductor L and capacitor C, with v_C across the capacitor"></svg></div>
+    <div class="eq">LC d²v<sub>C</sub>/dt² + RC dv<sub>C</sub>/dt + v<sub>C</sub> = V</div>
+    <p>The natural part of the solution is made of terms e<sup>st</sup>, where s satisfies the <strong>characteristic equation</strong>:</p>
+    <div class="def"><span class="tag">Series RLC</span>
+      <div class="eq">s² + (R/L) s + 1/(LC) = 0, that is, s² + 2α s + ω<sub>0</sub>² = 0</div>
+      <div class="eq">s<sub>1,2</sub> = −α ± √(α² − ω<sub>0</sub>²)</div>
+      <p><strong>Neper frequency</strong> α (alpha) = R / 2L, in nepers per second (Np/s): how fast the transient dies.<br>
+      <strong>Resonant radian frequency</strong> ω<sub>0</sub> (omega zero) = 1 / √(LC), in radians per second (rad/s).<br>
+      <strong>Damping ratio</strong> ζ (zeta) = α / ω<sub>0</sub>, no units.</p>
+    </div>
+    <div class="scroll"><table>
+      <tr><th>Case</th><th>Condition</th><th>Roots s<sub>1</sub>, s<sub>2</sub></th><th>v<sub>C</sub> after the step</th></tr>
+      <tr><td>Overdamped</td><td>ζ &gt; 1 (α &gt; ω<sub>0</sub>)</td><td>two different negative real numbers</td><td>V + A<sub>1</sub>e<sup>s<sub>1</sub>t</sup> + A<sub>2</sub>e<sup>s<sub>2</sub>t</sup></td></tr>
+      <tr><td>Critically damped</td><td>ζ = 1 (α = ω<sub>0</sub>)</td><td>one repeated root, −α</td><td>V + (D<sub>1</sub>t + D<sub>2</sub>) e<sup>−αt</sup></td></tr>
+      <tr><td>Underdamped</td><td>ζ &lt; 1 (α &lt; ω<sub>0</sub>)</td><td>a complex pair, −α ± jω<sub>d</sub></td><td>V + e<sup>−αt</sup>(B<sub>1</sub> cos ω<sub>d</sub>t + B<sub>2</sub> sin ω<sub>d</sub>t)</td></tr>
+    </table></div>
+    <p>The <strong>damped radian frequency</strong> is ω<sub>d</sub> = √(ω<sub>0</sub>² − α²). The constants come from the initial conditions; for a circuit at rest, v<sub>C</sub>(0) = 0 and i(0) = 0.</p>
+  </section>
+
+  <section class="tool" id="explore">
+    <h2><span class="kind">Tool</span>2 · Step response explorer</h2>
+    <p>Ideal elements, a 1 V step at t = 0. The roots s<sub>1</sub> and s<sub>2</sub> are the <strong>poles</strong> of the circuit, plotted on the right with the real axis σ (sigma) and the imaginary axis jω. Move R and watch where they go. The unit prefix µ (the Greek letter mu) means micro, 10<sup>−6</sup>.</p>
+    <div id="exSliders"></div>
+    <div class="controls">
+      <button id="exCrit">Set R to critical</button>
+      <label><input type="checkbox" id="exLock"> hold the time base</label>
+    </div>
+    <div class="row">
+      <div class="panel">
+        <svg id="exScope" viewBox="0 0 440 340" role="img" aria-label="Oscilloscope screen: source step and capacitor voltage"></svg>
+        <p class="dim" style="margin:6px 0 0">CH1 (yellow) source, CH2 (blue) v<sub>C</sub>. <span id="exAlias"></span></p>
+      </div>
+      <div class="panel narrow">
+        <svg id="poles" viewBox="0 0 360 320" role="img" aria-label="Pole plot in the s-plane"></svg>
+        <p id="poleText" class="num" style="margin:6px 0 0"></p>
+      </div>
+    </div>
+    <dl class="readout" id="exOut"></dl>
+  </section>
+
+  <section class="read" id="trace">
+    <h2><span class="kind">Tutorial</span>3 · Reading an underdamped trace</h2>
+    <p>An underdamped response overshoots the final value and rings around it. Two measurements on the screen give ω<sub>d</sub> and α.</p>
+    <svg id="figTrace" style="max-width:640px;margin:0 auto;width:100%" viewBox="0 0 460 270" role="img" aria-label="Underdamped step response with the ringing period marked between two peaks, and the two peak heights measured from the final value"></svg>
+    <div class="def"><span class="tag">From the screen</span>
+      <strong>Ringing period</strong> T<sub>d</sub>: the time from one peak to the next. ω<sub>d</sub> = 2π / T<sub>d</sub>, with π (pi) ≈ 3.1416.<br>
+      <strong>Peak heights</strong> A<sub>1</sub>, A<sub>2</sub>: each peak voltage <em>minus the final voltage</em>. The envelope is e<sup>−αt</sup>, so successive heights have the ratio A<sub>1</sub>/A<sub>2</sub> = e<sup>αT<sub>d</sub></sup>, and
+      <div class="eq">α = ln(A<sub>1</sub> / A<sub>2</sub>) / T<sub>d</sub></div>
+      The natural logarithm ln(A<sub>1</sub>/A<sub>2</sub>) is the <strong>logarithmic decrement</strong>.</div>
+    <p>Then ω<sub>0</sub> = √(ω<sub>d</sub>² + α²) and ζ = α / ω<sub>0</sub>. When the ringing dies slowly, A<sub>1</sub> and A<sub>2</sub> are nearly equal and a small cursor error changes α a lot. Use two peaks n periods apart instead: α = ln(A<sub>1</sub>/A<sub>n+1</sub>) / (n T<sub>d</sub>). The same trick reduces the error in T<sub>d</sub>.</p>
+    <div class="warn"><span class="tag">Caution</span>Peak heights are measured from the final value of the step, not from 0 V. And ω is in rad/s while 1/T<sub>d</sub> is in hertz (Hz): they differ by 2π.</div>
+  </section>
+
+  <section class="tool" id="ring">
+    <h2><span class="kind">Tool</span>4 · Ringing bench</h2>
+    <p>A simulated bench with an inductor and a capacitor of unknown value. The decade box is set to 150 Ω and the generator steps from 0 to 2.000 V. Modelled: the generator's 50 Ω output resistance and the inductor's winding resistance, both in series with the box, and part tolerances. Not modelled: probe capacitance and noise.</p>
+    <div class="controls">
+      <label>Time base <select id="rbTdiv"><option value="0.00002">20 µs/div</option><option value="0.00005" selected>50 µs/div</option><option value="0.0001">100 µs/div</option><option value="0.0002">200 µs/div</option></select></label>
+      <button id="rbNew">New parts</button>
+    </div>
+    <div class="row">
+      <div class="panel"><svg id="rbScope" viewBox="0 0 440 340" role="img" aria-label="Oscilloscope screen: capacitor voltage ringing, with two time cursors and two voltage cursors"></svg></div>
+      <div class="panel narrow">
+        <div id="rbCursors"></div>
+        <dl class="readout" id="rbOut"></dl>
+      </div>
+    </div>
+    <div class="answers">
+      <label>ω<sub>d</sub> <input type="text" id="rbWd" placeholder="e.g. 85.2k"> rad/s</label>
+      <label>α <input type="text" id="rbAlpha" placeholder="e.g. 3.10k"> Np/s</label>
+      <button id="rbCheck">Check (within 5%)</button>
+    </div>
+    <p id="rbResult" aria-live="polite"></p>
+  </section>
+
+  <section class="read" id="extra">
+    <h2><span class="kind">Tutorial</span>5 · The resistance you did not add</h2>
+    <p>The R in α = R / 2L is <strong>all</strong> the resistance in series around the loop, not only the resistor you placed there:</p>
+    <div class="def"><span class="tag">Total series resistance</span>
+      <div class="eq">R<sub>total</sub> = R<sub>box</sub> + R<sub>g</sub> + R<sub>L</sub></div>
+      R<sub>g</sub> = 50 Ω is the output resistance of the function generator. R<sub>L</sub> is the resistance of the inductor's wire, which a digital multimeter (DMM) on the ohms range reads directly with the inductor out of the circuit.</div>
+    <p>Critical damping is at R<sub>total</sub> = 2√(L/C). The setting of the decade box that produces it is therefore smaller than the value computed from L and C alone, by R<sub>g</sub> + R<sub>L</sub>.</p>
+    <p>On the screen, the critically damped response is the fastest one that never crosses its final value. Just below critical damping the overshoot is very small (under 0.2% at ζ = 0.9), so magnify the voltage around the final value to see it. Lower R until an overshoot appears, raise it until it goes, and close in.</p>
+  </section>
+
+  <section class="tool" id="crit">
+    <h2><span class="kind">Tool</span>6 · Find critical damping</h2>
+    <p>Another unknown inductor and capacitor, the same generator, a 2.000 V step. Set the decade box to the resistance that gives the fastest response with no overshoot, then report it. The check uses R<sub>total</sub>, including the generator and winding resistance of this bench, and accepts a total within 10% of critical. No noise is modelled, so a real screen resolves small overshoots less well than this one.</p>
+    <div class="controls">
+      <div class="dials" id="dials"></div>
+      <div>R<sub>box</sub> = <span class="meter" id="crR"></span></div>
+    </div>
+    <div class="controls">
+      <label>Time base <select id="crTdiv"><option value="0.00002">20 µs/div</option><option value="0.00005" selected>50 µs/div</option><option value="0.0001">100 µs/div</option><option value="0.0002">200 µs/div</option></select></label>
+      <label><input type="checkbox" id="crZoom"> magnify around 2 V (20 mV/div)</label>
+      <button id="crReport">Report this R as critical</button>
+      <button id="crNew">New parts</button>
+    </div>
+    <div class="panel narrow" style="max-width:600px"><svg id="crScope" viewBox="0 0 440 340" role="img" aria-label="Oscilloscope screen: source step and capacitor voltage for the chosen resistance"></svg></div>
+    <p>Scope measurement, maximum of CH2: <span class="meter" id="crMax"></span></p>
+    <p id="crResult" aria-live="polite"></p>
+  </section>
+
+  <section class="read" id="probe">
+    <h2><span class="kind">Tutorial</span>7 · Which element to probe</h2>
+    <p>The same current flows through all three elements, but their voltages look very different. Choose one. The values here are L = 22 mH, C = 47 nF, R = 330 Ω, with a 1 V step.</p>
+    <div class="controls" role="group" aria-label="Element voltage to view">
+      <button data-el="vC" class="on" aria-pressed="true">Capacitor v<sub>C</sub></button>
+      <button data-el="vR" aria-pressed="false">Resistor v<sub>R</sub></button>
+      <button data-el="vL" aria-pressed="false">Inductor v<sub>L</sub></button>
+    </div>
+    <div class="row">
+      <div class="panel"><svg id="schProbe" class="sch" viewBox="0 0 360 200" role="img" aria-label="Series circuit with the chosen element at the ground end and the probe across it"></svg></div>
+      <div class="panel"><svg id="prPlot" viewBox="0 0 440 280" role="img" aria-label="Voltage across the chosen element against time"></svg></div>
+    </div>
+    <p id="prText"></p>
+    <div class="warn"><span class="tag">Grounding</span>The ground clip of a scope probe and the low side of the function generator are both tied to earth ground. A single probe therefore measures the voltage from a node <em>to ground</em>, and can be connected across only the element that has one end on ground. Clipping the ground lead between two elements shorts out everything below that point. To see another element, swap its position with the one at the ground end (in a series loop the order does not change the current), or probe both of its ends with two channels and display the difference with the math function (CH1 − CH2).</div>
+    <p>A real inductor's voltage includes the drop across its winding resistance, so a measured v<sub>L</sub> does not return exactly to zero while current flows.</p>
+  </section>
+
+  <section class="read" id="spice">
+    <h2><span class="kind">Tutorial</span>8 · Simulating the step in LTspice</h2>
+    <p>A transient analysis (<code>.tran</code>) computes voltages against time. Draw the series loop with a voltage source, set the source to <code>PULSE</code>, and add the directives below. The values are examples; use your own.</p>
+<pre>V1 in 0 PULSE(0 1 0 1n 1n 2.5m 5m) Rser=50
+R1 in a {Rval}
+L1 a out 22m Rser=40
+C1 out 0 47n
+.step param Rval list 100 1k 4.7k
+.tran 0 2m 0 1u</pre>
+    <ul>
+      <li><code>PULSE(Voff Von Tdelay Trise Tfall Ton Tperiod)</code>: rise and fall times of 1 ns make a step compared with the circuit's response. Ton must be longer than the time you simulate, or the pulse ends during the run.</li>
+      <li><code>.tran 0 2m 0 1u</code>: stop at 2 ms, with a maximum time step Δt (delta t) of 1 µs (the prefix µ, micro, is typed as u). A Δt that is small compared with the ringing period keeps the peaks from being cut off.</li>
+      <li><code>{Rval}</code> with <code>.step param</code>: the simulation runs once for each listed resistance and overlays the curves. A range is written <code>.step param Rval 200 2k 200</code> (start, stop, increment).</li>
+      <li><code>Rser</code>: the series resistance of the source and of the inductor, so that the simulation contains the same resistance as the bench. It can also be set by right-clicking the part.</li>
+    </ul>
+    <p>Run, then click the node <code>out</code> to plot v<sub>C</sub>. Attach cursors to the trace (click its name) to read the period and the peak values.</p>
+  </section>
+
+  <section class="check" id="check">
+    <h2><span class="kind">Self-check</span>9 · Before the lab</h2>
+    <p class="dim">Ungraded. Pick an answer to see whether it is right and why.</p>
+    <div id="quiz"></div>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="demo.js"></script>
+</body>
+</html>

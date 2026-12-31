@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 6: Frequency Selective Circuits · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lib/lab.css">
+<style>
+  .shapes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+  .shapes figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px}
+  .shapes svg{width:100%}
+  .shapes figcaption{text-align:center;font:600 14px "Outfit",sans-serif}
+  .sch{width:100%;max-width:440px;margin:0 auto}
+  .screen{width:100%}
+  .graph{width:100%}
+  .data{overflow-x:auto}
+  .data table{min-width:560px}
+  .data input[type=text]{width:100%;min-width:4.6em;padding:3px 6px}
+  .data td.out{font-family:ui-monospace,Menlo,monospace;font-size:13.5px;white-space:nowrap}
+  textarea{width:100%;height:9em;font:13px ui-monospace,Menlo,monospace}
+  th{text-transform:none;letter-spacing:0}
+  .err{color:var(--rose-d);font-weight:600}
+  .scrollx{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="../../index.html">← course hub</a></div>
+  <h1>Lab 6: Frequency Selective Circuits</h1>
+  <div class="sub">Low-pass and high-pass filters and their Bode plots · Week 8 · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>At the bench you build a low-pass filter and a high-pass filter, drive each with a sinusoid at a series of frequencies, and plot how the output compares with the input. The procedure and the data tables are in the lab manual on Canvas (Lab 6, experiments 6.1 and 6.2). This page explains the ideas and lets you practice the measurement first.</p>
+    <ul class="toc">
+      <li><a href="#what">1 · Filters</a></li>
+      <li><a href="#first">2 · RC and RL filters</a></li>
+      <li><a href="#bode">3 · Bode plots</a></li>
+      <li><a href="#sweep">4 · Frequency sweep</a></li>
+      <li><a href="#cascade">5 · Cascading</a></li>
+      <li><a href="#check">6 · Self-check</a></li>
+    </ul>
+  </section>
+
+  <section class="read" id="what">
+    <h2><span class="kind">Tutorial</span>1 · What a filter does</h2>
+    <p>Drive a linear circuit with a sinusoid and, once the transient has died out, every voltage in it is a sinusoid of the same frequency <em>f</em>. Only the amplitude and the phase change, and how much they change depends on the frequency. A <strong>filter</strong> is a circuit designed around that dependence.</p>
+    <div class="def"><span class="tag">Definition</span>
+      The <strong>transfer function</strong> is the ratio of the output phasor to the input phasor,
+      <div class="eq">H(jω) = V<sub>out</sub> / V<sub>in</sub>, with ω = 2πf</div>
+      where ω (omega) is the angular frequency in radians per second and π (pi) is 3.14159…
+      Its magnitude |H| is the <strong>gain</strong> (ratio of amplitudes). Its angle φ (phi) is the <strong>phase shift</strong> of the output relative to the input.</div>
+    <p>The <strong>passband</strong> is the range of frequencies the filter lets through, and the <strong>stopband</strong> is the range it suppresses. An ideal filter jumps from one to the other. Real filters change gradually, so the boundary needs a convention.</p>
+    <div class="def"><span class="tag">Convention</span>
+      The <strong>cutoff frequency</strong> f<sub>c</sub> (ω<sub>c</sub> = 2πf<sub>c</sub>) is where the gain has fallen to 1/√2 ≈ 0.707 of its passband value. Power goes as voltage squared, so the power delivered to a given resistance is then half its passband value: the <strong>half-power point</strong>.</div>
+    <div class="shapes" id="shapes"></div>
+  </section>
+
+  <section class="read" id="first">
+    <h2><span class="kind">Tutorial</span>2 · First-order RC and RL filters</h2>
+    <p>A resistor and one capacitor (RC) or one inductor (RL) form a voltage divider whose ratio depends on frequency, because the impedance of the reactive part does: Z<sub>C</sub> = 1/(jωC) and Z<sub>L</sub> = jωL. The divider rule holds for impedances:</p>
+    <div class="eq">H(jω) = Z<sub>shunt</sub> / (Z<sub>series</sub> + Z<sub>shunt</sub>)</div>
+    <p>Before any algebra, look at the two ends of the frequency axis. At very low frequency a capacitor is nearly an open circuit and an inductor nearly a short. At very high frequency they swap. Deciding what reaches the output at each end tells you whether a circuit is low-pass or high-pass.</p>
+    <p><strong>Worked example: the RC low-pass</strong> (series R, capacitor to ground).</p>
+    <div class="eq">H = (1/jωC) / (R + 1/jωC) = 1 / (1 + jωRC)</div>
+    <div class="eq">|H| = 1 / √(1 + (ωRC)²), &nbsp; φ = −arctan(ωRC)</div>
+    <p>The gain is 1/√2 when ωRC = 1. So ω<sub>c</sub> = 1/(RC), the reciprocal of the time constant τ (tau) = RC. For an RL divider the time constant is L/R and again ω<sub>c</sub> = 1/τ. Work out |H| and φ for the two filters you build in the same way: write the divider, then take magnitude and angle.</p>
+  </section>
+
+  <section class="tool" id="explorer">
+    <h2><span class="kind">Tool</span>Filter explorer</h2>
+    <p>Choose a filter, edit its parts and move the frequency. Here the source and the parts are ideal. Resistance is in ohms (Ω, capital omega). Values accept prefixes: <span class="num">4.7m</span>, <span class="num">100n</span>, <span class="num">1k</span>, <span class="num">2.2u</span> (u or µ, mu, for micro; M is mega, m is milli).</p>
+    <div class="controls">
+      <label>Filter <select id="topo" style="width:13em">
+        <option value="rllp">RL low-pass</option>
+        <option value="rchp">RC high-pass</option>
+        <option value="rclp">RC low-pass</option>
+        <option value="rlhp">RL high-pass</option>
+      </select></label>
+      <label>R (Ω) <input type="text" id="valR" value="100"></label>
+      <label id="lblL">L (H) <input type="text" id="valL" value="4.7m"></label>
+      <label id="lblC">C (F) <input type="text" id="valC" value="100n"></label>
+      <button id="toFc">Set f to f<sub>c</sub></button>
+    </div>
+    <p id="exErr" class="err" role="alert"></p>
+    <div id="freq"></div>
+    <div class="row">
+      <div class="panel">
+        <svg id="exSch" class="sch" viewBox="0 -16 360 206" role="img" aria-label="Filter schematic"></svg>
+        <dl class="readout" id="exRead"></dl>
+      </div>
+      <div class="panel"><svg id="exScope" class="screen" viewBox="0 0 480 340" role="img" aria-label="Oscilloscope screen with filter input and output"></svg>
+        <p class="dim">CH1 (yellow) is the input, 2 V peak to peak. CH2 (blue) is the output, on the same volts per division.</p></div>
+    </div>
+  </section>
+
+  <section class="read" id="bode">
+    <h2><span class="kind">Tutorial</span>3 · Decibels and the Bode plot</h2>
+    <p>Gains of a filter span factors of hundreds or more, so they are quoted in <strong>decibels</strong> (dB):</p>
+    <div class="eq">|H|<sub>dB</sub> = 20 log<sub>10</sub> (V<sub>out</sub> / V<sub>in</sub>)</div>
+    <table>
+      <tr><th>V<sub>out</sub> / V<sub>in</sub></th><th>10</th><th>1</th><th>1/√2</th><th>0.5</th><th>0.1</th><th>0.01</th></tr>
+      <tr><td>dB</td><td>+20</td><td>0</td><td>−3.01</td><td>−6.02</td><td>−20</td><td>−40</td></tr>
+    </table>
+    <p>Gains of stages multiply, so their decibel values add. A <strong>Bode plot</strong> is two graphs against frequency on a logarithmic axis: magnitude in dB, and phase in degrees. A <strong>decade</strong> is a factor of 10 in frequency.</p>
+    <p>Far into its stopband a first-order filter has a gain proportional to 1/f (low-pass) or to f (high-pass). A factor of 10 in frequency is then a factor of 10 in voltage: the magnitude is a straight line of slope <strong>−20 dB per decade</strong> or +20 dB per decade. That line and the flat passband line are the <strong>asymptotes</strong>. The measured curve follows them far from f<sub>c</sub> and rounds the corner between them.</p>
+    <h3>Phase from a time shift</h3>
+    <p>The oscilloscope gives a time shift. With Δt (delta t) = (time of a rising zero crossing of V<sub>out</sub>) − (time of the nearest one of V<sub>in</sub>),</p>
+    <div class="eq">φ = −360° · f · Δt</div>
+    <p>A positive Δt means the output comes later (it <strong>lags</strong>, φ negative). A negative Δt means it comes earlier (it <strong>leads</strong>, φ positive).</p>
+  </section>
+
+  <section class="tool" id="plotter">
+    <h2><span class="kind">Tool</span>Bode plotter and data table</h2>
+    <p>The curves belong to the filter set in the explorer above: <strong id="bodeFilter"></strong>. Dashed lines are asymptotes. Type your own readings into the table and they appear as dots. Enter the measured part values above, and for an inductor its winding resistance here, to compare with the right curve.</p>
+    <div class="controls"><label id="lblRw">Inductor winding resistance (Ω) <input type="text" id="valRw" value="0"></label></div>
+    <div class="row">
+      <div class="panel"><svg id="magPlot" class="graph" viewBox="0 0 480 300" role="img" aria-label="Bode magnitude plot in decibels against frequency"></svg></div>
+      <div class="panel"><svg id="phPlot" class="graph" viewBox="0 0 480 300" role="img" aria-label="Bode phase plot in degrees against frequency"></svg></div>
+    </div>
+    <h3>Your measurements</h3>
+    <p class="dim">V<sub>in</sub> and V<sub>out</sub> peak to peak in volts. Δt in microseconds (µs), with the sign defined above; leave it empty if you did not read it. On a narrow screen, scroll the table sideways to see the computed columns.</p>
+    <div class="data"><table>
+      <thead><tr><th>f (Hz)</th><th>Vin (V)</th><th>Vout (V)</th><th>Δt (µs)</th><th>Vout/Vin</th><th>dB</th><th>φ (deg)</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <p><button id="addRow">Add a row</button> <button id="clearRows">Clear</button> <button id="copyTsv">Copy as tab-separated text</button> <span id="copyMsg" class="dim" role="status"></span></p>
+    <textarea id="tsv" aria-label="Table as tab-separated text" hidden readonly></textarea>
+  </section>
+
+  <section class="read" id="measure">
+    <h2><span class="kind">Tutorial</span>4 · Measuring a frequency response</h2>
+    <ul class="steps">
+      <li>Probe the input of the filter with CH1 and the output with CH2, and trigger on CH1.</li>
+      <li>At each frequency read <strong>both</strong> amplitudes. The function generator has an output resistance of 50 Ω, and the filter draws a current that changes with frequency, so the voltage at the filter input changes too.</li>
+      <li>Rescale so that each trace nearly fills the screen. A small trace gives a poor reading.</li>
+      <li>Space the frequencies by ratio, not by difference, and add points where the gain is changing fastest.</li>
+      <li>To find the cutoff, note the passband gain, multiply it by 0.707, and adjust the frequency until V<sub>out</sub>/V<sub>in</sub> matches.</li>
+    </ul>
+    <div class="warn"><span class="tag">Caution</span>A real inductor is a long thin wire and has a <strong>winding resistance</strong> R<sub>w</sub>, in series with its inductance. It takes part in the divider: the passband gain of a filter may be noticeably less than 1, and the cutoff moves. The 0.707 is measured from the passband gain you actually have.</div>
+    <p>If V<sub>in</sub> is taken at the filter input, the 50 Ω is outside the ratio V<sub>out</sub>/V<sub>in</sub>. If instead you take V<sub>in</sub> to be the amplitude set on the generator, the 50 Ω is in series with the filter and adds to its resistance, which gives a different curve.</p>
+  </section>
+
+  <section class="tool" id="sweep">
+    <h2><span class="kind">Tool</span>Frequency sweep bench</h2>
+    <p>A simulated bench. Modelled: the generator's 50 Ω output resistance, a 1% resistor, a 10% capacitor or inductor, and the inductor's winding resistance. Not modelled: noise, probe loading and stray capacitance. The generator is set to 1.000 V peak to peak (open circuit).</p>
+    <div class="controls">
+      <label>Filter <select id="bTopo" style="width:13em">
+        <option value="rllp">RL low-pass</option>
+        <option value="rchp">RC high-pass</option>
+      </select></label>
+      <button id="newParts">New parts</button>
+      <label>f (Hz) <input type="text" id="bFreq" value="100"></label>
+      <button data-mult="0.5">f ÷ 2</button><button data-mult="0.95">−5%</button><button data-mult="1.05">+5%</button><button data-mult="2">f × 2</button>
+    </div>
+    <p id="bErr" class="err" role="alert"></p>
+    <div id="bSlider"></div>
+    <div class="row">
+      <div class="panel">
+        <svg id="bSch" class="sch" viewBox="0 -16 440 216" role="img" aria-label="Generator with 50 ohm output resistance driving the filter"></svg>
+        <p id="bParts" class="dim"></p>
+        <dl class="readout" id="bRead"></dl>
+      </div>
+      <div class="panel"><svg id="bScope" class="screen" viewBox="0 0 480 340" role="img" aria-label="Oscilloscope screen of the simulated bench"></svg>
+        <p class="dim">Each channel has its own volts per division, shown under the screen.</p></div>
+    </div>
+    <div class="controls">
+      <label>Your cutoff frequency f<sub>c</sub> (Hz) <input type="text" id="bGuess" placeholder="for example 2.5k"></label>
+      <button id="bCheck">Check (within 5%)</button>
+    </div>
+    <p id="bResult" role="status"></p>
+  </section>
+
+  <section class="read" id="cascade">
+    <h2><span class="kind">Tutorial</span>5 · Cascading two filters</h2>
+    <p>To <strong>cascade</strong> is to feed the output of one filter into the input of the next. Suppose first that a buffer (a unity-gain operational amplifier, or op amp) sits between them. It draws no current from stage 1 and drives stage 2 as an ideal source, so each stage behaves as it does alone:</p>
+    <div class="eq">H = H<sub>1</sub> · H<sub>2</sub>, &nbsp; so dB values add and phases add</div>
+    <p>Where both stages are rolling off, their slopes add: two first-order stages fall at 40 dB per decade. In the passband each contributes almost nothing. Near the corner each contributes some loss, so the combined response reaches −3 dB at a different frequency from either stage alone.</p>
+    <p>Without the buffer, stage 2 is a <strong>load</strong> on stage 1. It takes current through stage 1's series element and sits in parallel with stage 1's shunt element, so stage 1 no longer has the transfer function you calculated for it. The product H<sub>1</sub>H<sub>2</sub> is then wrong. Loading is small when the input impedance of stage 2 is much larger than the impedance it is connected across.</p>
+  </section>
+
+  <section class="tool">
+    <h2><span class="kind">Tool</span>Buffered and unbuffered cascade</h2>
+    <p>Two RC low-pass stages with ideal source and parts. Stage 2 uses R<sub>2</sub> = k·R and C<sub>2</sub> = C/k: the same cutoff frequency as stage 1 at every k, but k times the impedance.</p>
+    <div class="controls">
+      <label>R (Ω) <input type="text" id="cR" value="1k"></label>
+      <label>C (F) <input type="text" id="cC" value="100n"></label>
+    </div>
+    <p id="cErr" class="err" role="alert"></p>
+    <div id="kSlider"></div>
+    <div class="panel"><svg id="cPlot" class="graph" viewBox="0 0 960 360" role="img" aria-label="Magnitude plot of one stage, two buffered stages and two unbuffered stages"></svg></div>
+    <div class="scrollx"><table id="cTable"></table></div>
+  </section>
+
+  <section class="check" id="check">
+    <h2><span class="kind">Self-check</span>6 · Before the lab</h2>
+    <p class="dim">Ungraded. Pick an answer to see whether it is right and why.</p>
+    <div id="quiz"></div>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+
+<script type="module" src="demo.js"></script>
+</body>
+</html>

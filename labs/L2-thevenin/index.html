@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 2: Multi-Source and Thevenin Equivalent Circuits · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lib/lab.css">
+<style>
+  .fig{max-width:480px;margin:8px auto;width:100%}
+  .fig.wide{max-width:560px}
+  .inputs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 22px;margin:8px 0}
+  .inputs label{display:flex;align-items:center;gap:6px}
+  .inputs label span{min-width:2.6em}
+  .inputs input[type=text]{width:100%;min-width:0;max-width:8em}
+  .predict input[type=text]{width:6.5em}
+  .predict td,.predict th{padding:6px 4px}
+  .bad{border-color:var(--rose-d)!important;background:#fdf0f4!important}
+  .err{color:var(--rose-d);font-weight:600;min-height:1.2em}
+  .eq{overflow-wrap:anywhere}
+  .predict td:last-child{white-space:nowrap}
+  /* small screens: larger schematic text, tighter prediction tables */
+  @media (max-width:700px){
+    #bridgeSvg text,#origSvg text{font-size:15.5px}
+    #bridgeSvg,#origSvg{margin:0 -10px;max-width:calc(100% + 20px);width:calc(100% + 20px)}
+    .predict{font-size:13.5px}
+    .predict td,.predict th{padding:5px 2px;letter-spacing:0}
+    .predict input[type=text]{width:5.4em;padding:3px 5px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="../../index.html">← course hub</a></div>
+  <h1>Lab 2</h1>
+  <div class="sub">Multi-source and Thevenin equivalent circuits · Week 3 · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>At the bench you build a circuit driven by two direct current (DC) supplies, measure its node voltages, replace it by its Thevenin equivalent and compare the two under load, then use a voltage divider to find the input resistance of your voltmeter. The procedure and the data sheets are in the lab manual on Canvas (Lab 2). This page teaches the methods and lets you try each measurement in simulation.</p>
+    <ul class="toc">
+      <li><a href="#nodes">1 · Node voltages</a></li>
+      <li><a href="#solver">2 · Bridge solver</a></li>
+      <li><a href="#thevenin">3 · Thevenin equivalent</a></li>
+      <li><a href="#load">4 · Load comparison</a></li>
+      <li><a href="#real">5 · Real meters</a></li>
+      <li><a href="#rin">6 · Meter resistance</a></li>
+      <li><a href="#meterlab">7 · Meter bench</a></li>
+      <li><a href="#check">8 · Self-check</a></li>
+    </ul>
+  </section>
+
+  <section class="read" id="nodes">
+    <h2><span class="kind">Tutorial</span>1 · The node-voltage method with two sources</h2>
+    <p>A <strong>node</strong> is a set of points joined by wire, all at one voltage. Choose one node as the reference (ground, 0 V); every other node voltage is measured from it. Kirchhoff's current law (KCL), the currents at a node add to zero, then gives one equation per unknown node voltage.</p>
+    <ol class="steps">
+      <li>Mark the nodes and choose the reference, usually the node with the most connections.</li>
+      <li>Write down the voltages the sources already fix. A voltage source from ground to a node sets that node; a negative supply sets it to a negative number.</li>
+      <li>At each remaining node, write KCL as "sum of currents leaving = sum of currents pushed in". The current leaving node X through a resistor R to node Y is (V<sub>X</sub> − V<sub>Y</sub>) / R.</li>
+      <li>Solve the equations together.</li>
+      <li>Get each branch current from Ohm's law. A negative answer means the current flows against the direction you assumed.</li>
+    </ol>
+    <p>Example: a 12 V source and a 2 mA current source. Ω (capital omega) is the ohm.</p>
+    <div class="fig"><svg id="exSvg" class="sch" viewBox="0 0 470 250" role="img" aria-label="Example circuit: 12 volt source, resistor Ra to node X, Rb from X to ground, Rc from X to node Y, Rd from Y to ground, and a 2 milliampere current source into Y"></svg></div>
+    <p>The source fixes the left node at 12 V. The unknowns are V<sub>X</sub> and V<sub>Y</sub>:</p>
+    <div class="eq">node X: (V<sub>X</sub> − 12) / R<sub>a</sub> + V<sub>X</sub> / R<sub>b</sub> + (V<sub>X</sub> − V<sub>Y</sub>) / R<sub>c</sub> = 0</div>
+    <div class="eq">node Y: (V<sub>Y</sub> − V<sub>X</sub>) / R<sub>c</sub> + V<sub>Y</sub> / R<sub>d</sub> = 2 mA</div>
+    <p>Collect the terms. With resistances in kΩ and voltages in V, currents come out in mA:</p>
+    <div class="eq" id="exMatrix"></div>
+    <p id="exAnswer"></p>
+    <div class="def"><span class="tag">Pattern</span>In each node's equation, its own voltage is multiplied by the sum of 1/R over every resistor touching the node, and each neighbor's voltage is subtracted with 1/R of the resistor between them. It is a quick check of the algebra.</div>
+  </section>
+
+  <section class="tool" id="solver">
+    <h2><span class="kind">Tool</span>2 · Two-source bridge solver</h2>
+    <p>This is the topology of Lab 2.1 in the lab manual, with the lab's nominal resistors each off by up to 1%, as real parts are. Predict first: the voltages and currents on the schematic stay hidden until you check. You can type over any value, for instance with the ohmmeter readings of your own resistors.</p>
+    <div class="inputs" id="parts"></div>
+    <p><button id="randomize">Randomize within 1%</button></p>
+    <div class="err" id="partErr" role="status"></div>
+    <div class="row">
+      <div class="panel"><svg id="bridgeSvg" class="sch" viewBox="0 14 468 348" role="img" aria-label="Two-source bridge: source V1 feeds R1 to node A and R5 to node B; R2 joins A to ground, R3 joins A to B, R4 joins B to source V2"></svg></div>
+      <div class="panel">
+        <p style="margin-top:0"><strong>Predict</strong> (within 1%)</p>
+        <table class="predict" id="nodeTable"></table>
+        <p><button id="nodeCheck">Check</button></p>
+        <p id="nodeNote" class="dim">Currents are positive from A to B.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="read" id="thevenin">
+    <h2><span class="kind">Tutorial</span>3 · The Thevenin equivalent</h2>
+    <p>Seen from two terminals, any circuit of sources and resistors behaves exactly like one voltage source V<sub>Th</sub> in series with one resistance R<sub>Th</sub>. No load connected to those terminals can tell the difference.</p>
+    <div class="def"><span class="tag">Definitions</span>
+      V<sub>Th</sub> = V<sub>oc</sub>, the open-circuit voltage (nothing connected).<br>
+      I<sub>sc</sub> = the current through a wire joining the terminals (short circuit).<br>
+      R<sub>Th</sub> = V<sub>oc</sub> / I<sub>sc</sub>.</div>
+    <p>A second route to R<sub>Th</sub> is to <strong>turn off the sources</strong> and find the resistance between the terminals. A voltage source turned off is 0 V: replace it with a wire. A current source turned off is 0 A: remove it, leaving an open circuit. This route fails for circuits with dependent sources, which this lab does not use.</p>
+    <p>Take node Y of the example above as the output terminal, with ground as the other.</p>
+    <ul>
+      <li id="exVoc"></li>
+      <li id="exIsc"></li>
+      <li id="exRth"></li>
+      <li id="exOff"></li>
+    </ul>
+    <p>With a load R<sub>L</sub> on the equivalent, the circuit is a voltage divider: V<sub>L</sub> = V<sub>Th</sub> R<sub>L</sub> / (R<sub>Th</sub> + R<sub>L</sub>). Its current and voltage always lie on the <strong>load line</strong>, the straight line V<sub>L</sub> = V<sub>Th</sub> − R<sub>Th</sub> I<sub>L</sub> from (0 A, V<sub>oc</sub>) to (I<sub>sc</sub>, 0 V).</p>
+  </section>
+
+  <section class="tool" id="load">
+    <h2><span class="kind">Tool</span>4 · Original circuit and equivalent under the same load</h2>
+    <p>The circuit here is the one in the solver above, with node B as the output. Predict its equivalent, then check to build the equivalent and attach a load to both. Changing a part above hides the answers again.</p>
+    <table class="predict" id="thTable"></table>
+    <p><button id="thCheck">Check and build the equivalent</button></p>
+    <p id="thNote" class="dim" role="status"></p>
+    <div id="compare" hidden>
+      <div id="loadSlider"></div>
+      <div class="row">
+        <div class="panel"><h3 style="margin-top:0">Original circuit</h3>
+          <svg id="origSvg" class="sch" viewBox="0 14 548 348" role="img" aria-label="The two-source bridge with load resistor RL from node B to ground"></svg>
+          <dl class="readout" id="origOut"></dl></div>
+        <div class="panel"><h3 style="margin-top:0">Thevenin equivalent</h3>
+          <svg id="eqSvg" class="sch" viewBox="0 0 360 250" role="img" aria-label="Thevenin source in series with Thevenin resistance, feeding the load resistor RL"></svg>
+          <dl class="readout" id="eqOut"></dl></div>
+      </div>
+      <div class="panel fig wide"><svg id="loadPlot" viewBox="0 0 520 300" role="img" aria-label="Load line: load voltage against load current, with the present operating point"></svg></div>
+      <p class="dim">The voltmeter and ammeter are ideal in this comparison.</p>
+    </div>
+  </section>
+
+  <section class="read" id="real">
+    <h2><span class="kind">Tutorial</span>5 · What a real meter does to the circuit</h2>
+    <p>A digital multimeter (DMM) takes part in the circuit it measures. Model it as an ideal meter plus a resistance.</p>
+    <div class="row">
+      <div class="panel"><svg id="ammSvg" class="sch" viewBox="0 0 360 220" role="img" aria-label="Thevenin source shorted by an ammeter, drawn as an ideal ammeter in series with its resistance RA"></svg></div>
+      <div class="panel"><svg id="vmSvg" class="sch" viewBox="0 0 360 220" role="img" aria-label="Thevenin source measured by a voltmeter, drawn as an ideal voltmeter in parallel with its input resistance Rin"></svg></div>
+    </div>
+    <p><strong>Ammeter.</strong> It senses current as the voltage across a small internal resistor, so it has a resistance R<sub>A</sub> of its own (the voltage it drops is called the <strong>burden voltage</strong>). Used as a "short", it leaves R<sub>A</sub> between the terminals, and reads less than I<sub>sc</sub>:</p>
+    <div class="eq">I<sub>read</sub> = V<sub>Th</sub> / (R<sub>Th</sub> + R<sub>A</sub>)</div>
+    <p>R<sub>A</sub> depends on the meter and its range, from under an ohm to hundreds of ohms; the low-current ranges have the most. The error matters when R<sub>A</sub> is not small beside R<sub>Th</sub>.</p>
+    <p><strong>Voltmeter.</strong> It draws a little current through its input resistance R<sub>in</sub>, typically about 10 MΩ. That current drops voltage across R<sub>Th</sub>, so the reading is the divider</p>
+    <div class="eq">V<sub>read</sub> = V<sub>Th</sub> R<sub>in</sub> / (R<sub>Th</sub> + R<sub>in</sub>)</div>
+    <p id="exMeters"></p>
+    <div class="warn"><span class="tag">Caution</span>Short a circuit through an ammeter only when you have calculated I<sub>sc</sub> first and it is within the meter's range and the parts' ratings. On a supply or an unknown circuit a short can blow the meter's fuse or damage the circuit.</div>
+  </section>
+
+  <section class="read" id="rin">
+    <h2><span class="kind">Tutorial</span>6 · Measuring the voltmeter's own resistance</h2>
+    <p>Loading can be turned into a measurement. Put a known resistor R<sub>S</sub> between a known source V<sub>S</sub> and the voltmeter. The meter's R<sub>in</sub> is then the lower leg of a voltage divider:</p>
+    <div class="eq">V<sub>read</sub> = V<sub>S</sub> R<sub>in</sub> / (R<sub>S</sub> + R<sub>in</sub>)</div>
+    <p>V<sub>S</sub>, R<sub>S</sub> and V<sub>read</sub> are known, so R<sub>in</sub> is the only unknown. A two-resistor divider works the same way once you replace it by its Thevenin equivalent: V<sub>Th</sub> takes the place of V<sub>S</sub> and R<sub>Th</sub> the place of R<sub>S</sub>.</p>
+    <p>The method depends on the difference between V<sub>S</sub> and V<sub>read</sub>. A meter showing four significant digits cannot report a difference smaller than its last digit, and any small error in V<sub>S</sub> or V<sub>read</sub> is large compared with a small difference. Compare the three resistor pairs below.</p>
+  </section>
+
+  <section class="tool" id="meterlab">
+    <h2><span class="kind">Tool</span>7 · Voltmeter input resistance bench</h2>
+    <p>A simulated divider and meter. The meter's input resistance is hidden and near 10 MΩ. The supply and resistors are a little off nominal. Modeled: the meter's input resistance and four-digit display. Not modeled: noise, meter calibration error, leakage.</p>
+    <div class="controls" id="pairs"></div>
+    <div class="row">
+      <div class="panel"><svg id="rinSvg" class="sch" viewBox="0 0 380 280" role="img" aria-label="Supply Vin, divider R1 and R2, and a voltmeter with hidden input resistance across R2"></svg></div>
+      <div class="panel">
+        <p style="margin-top:0">Voltmeter across R<sub>2</sub>: <span class="meter" id="rinReading"></span></p>
+        <table id="rinGiven"></table>
+        <p><strong>Your calculation</strong> (four significant digits)</p>
+        <table class="predict" id="rinTable"></table>
+        <p><button id="rinCheck">Check</button> <button id="newMeter">New meter and resistors</button></p>
+        <p id="rinNote" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="check" id="check">
+    <h2><span class="kind">Self-check</span>8 · Before the lab</h2>
+    <p class="dim">Ungraded. Pick an answer to see whether it is right and why.</p>
+    <div id="quiz"></div>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+
+<script type="module" src="demo.js"></script>
+</body>
+</html>

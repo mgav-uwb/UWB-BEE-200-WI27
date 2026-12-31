@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 3: DC Bridge Circuits · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lib/lab.css">
+<style>
+  .fig{max-width:440px;margin:6px auto}
+  .fig.wide{max-width:640px}
+  .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 14px;margin:6px 0}
+  .fields input[type=text]{width:100%;display:block}
+  .bench input[type=text]{width:7em}
+  .scroll{overflow-x:auto}
+  .potsteps{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .potsteps button{font-family:ui-monospace,Menlo,monospace}
+  .needle{max-width:340px;margin:0 auto}
+  .big{font-size:22px}
+  #reveal[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="../../index.html">← course hub</a></div>
+  <h1>Lab 3: DC Bridge Circuits</h1>
+  <div class="sub">Bridge currents, delta-to-wye and the Wheatstone bridge · Week 4 · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>In this lab you calculate, simulate in LTspice and measure the currents of a direct current (DC) bridge circuit, then replace one resistor with a potentiometer and adjust it until the bridge carries no current. The procedure and the data tables are in the lab manual on Canvas (Lab 3.1A and Lab 3.1B). The examples here use values different from your kit's, so the pre-lab calculations remain yours to do.</p>
+    <ul class="toc">
+      <li><a href="#mesh">1 · The bridge and mesh currents</a></li>
+      <li><a href="#solver">2 · Bridge solver</a></li>
+      <li><a href="#dy">3 · Delta to wye</a></li>
+      <li><a href="#conv">4 · Converter</a></li>
+      <li><a href="#balance">5 · Balance</a></li>
+      <li><a href="#wheat">6 · Wheatstone bench</a></li>
+      <li><a href="#sens">7 · Sensitivity</a></li>
+      <li><a href="#check">8 · Self-check</a></li>
+    </ul>
+  </section>
+
+  <section class="read" id="mesh">
+    <h2><span class="kind">Tutorial</span>1 · The bridge, and why reduction stops</h2>
+    <p>A bridge has two voltage dividers across one source, R<sub>1</sub> over R<sub>3</sub> and R<sub>2</sub> over R<sub>4</sub>, and a fifth resistor R<sub>m</sub> joining their midpoints, nodes A and B. Resistances are in ohms (Ω, omega).</p>
+    <div class="fig"><svg id="meshSvg" class="sch" viewBox="0 0 420 350" role="img" aria-label="Bridge circuit with source V, resistors R1 to R4, bridge resistor Rm between nodes A and B, and three clockwise mesh currents i1, i2 and i3"></svg></div>
+    <p>Two resistors are in <strong>series</strong> when the same current must pass through both, and in <strong>parallel</strong> when both connect the same two nodes. No pair among these five does either: R<sub>m</sub> takes current away from A and B, and it keeps the ends of the neighboring resistors on different nodes. So the circuit cannot be collapsed step by step. It needs simultaneous equations (mesh currents or node voltages) or a transformation that changes its shape (section 3).</p>
+    <h3>Mesh currents on an example</h3>
+    <p>Take V = 12 V, R<sub>1</sub> = 1.00 kΩ, R<sub>2</sub> = 2.00 kΩ, R<sub>3</sub> = 3.01 kΩ, R<sub>4</sub> = 1.00 kΩ and R<sub>m</sub> = 2.00 kΩ. With resistances in kΩ, currents come out in mA.</p>
+    <ol class="steps">
+      <li>There are three windows in the drawing, so three mesh currents, all taken clockwise: i<sub>1</sub>, i<sub>2</sub>, i<sub>3</sub>.</li>
+      <li>A resistor shared by two meshes carries the <strong>difference</strong> of their currents. R<sub>1</sub> carries i<sub>1</sub> − i<sub>2</sub> downward.</li>
+      <li>Apply Kirchhoff's voltage law (KVL) around each mesh:
+        <div class="eq">1.00 (i<sub>1</sub> − i<sub>2</sub>) + 3.01 (i<sub>1</sub> − i<sub>3</sub>) = 12</div>
+        <div class="eq">2.00 i<sub>2</sub> + 2.00 (i<sub>2</sub> − i<sub>3</sub>) + 1.00 (i<sub>2</sub> − i<sub>1</sub>) = 0</div>
+        <div class="eq">2.00 (i<sub>3</sub> − i<sub>2</sub>) + 1.00 i<sub>3</sub> + 3.01 (i<sub>3</sub> − i<sub>1</sub>) = 0</div></li>
+      <li>Solve the three equations: <span id="exMesh" class="num"></span>.</li>
+      <li>Rebuild the branch quantities. From A to B, I<sub>m</sub> = i<sub>3</sub> − i<sub>2</sub> = <span id="exIm" class="num"></span>, and V<sub>AB</sub> = I<sub>m</sub> R<sub>m</sub> = <span id="exVab" class="num"></span>. Through R<sub>3</sub>, I<sub>3</sub> = i<sub>1</sub> − i<sub>3</sub> = <span id="exI3" class="num"></span>.</li>
+    </ol>
+    <div class="def"><span class="tag">Check</span>Kirchhoff's current law (KCL) at node A: the current arriving through R<sub>1</sub> equals the current leaving through R<sub>3</sub> plus the current leaving through R<sub>m</sub>. A negative result is not an error: the current flows opposite to the direction you assumed.</div>
+  </section>
+
+  <section class="tool" id="solver">
+    <h2><span class="kind">Tool</span>2 · Bridge solver</h2>
+    <p>Set any values, predict the results by hand, then check. The solver writes the three mesh equations and solves them numerically. Source and meters are ideal.</p>
+    <div class="fields" id="fields"></div>
+    <p><button id="rnd">Randomize within 1%</button> <button id="nominal">Back to nominal</button>
+      <label style="margin-left:12px;white-space:nowrap"><input type="checkbox" id="showVals"> show values on the schematic</label></p>
+    <p id="actual" class="dim"></p>
+    <p id="solverErr" class="no" role="alert"></p>
+    <div class="row">
+      <div class="panel"><svg id="solveSvg" class="sch" viewBox="0 0 420 350" role="img" aria-label="Bridge circuit showing branch currents and node voltages"></svg>
+        <p class="dim">Arrows point the way the current flows. Voltages are measured from the bottom node.</p></div>
+      <div class="panel">
+        <p style="margin-top:0"><strong>Predict, then check</strong> (within 1%)</p>
+        <div class="scroll"><table class="bench" id="pred"></table></div>
+        <p><button id="checkBtn">Check</button></p>
+        <p class="dim">Positive I<sub>m</sub> flows from A to B, and V<sub>AB</sub> = V<sub>A</sub> − V<sub>B</sub>. Enter a plain number in the unit shown.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="read" id="dy">
+    <h2><span class="kind">Tutorial</span>3 · Delta (Δ) to wye (Y)</h2>
+    <p>Three resistors joined end to end in a loop form a <strong>delta</strong>, written with the Greek letter Δ (capital delta); drawn differently it is called a pi network. Three resistors meeting at a common point form a <strong>wye</strong> (Y), also called a tee. Each has three terminals, a, b and c. The two are equivalent when the resistance between every pair of terminals is the same, and then no measurement at the terminals can tell them apart.</p>
+    <div class="row fig wide">
+      <div><svg id="figDelta" class="sch" viewBox="0 0 280 230" role="img" aria-label="Delta network: Rc between a and b, Ra between b and c, Rb between c and a"></svg></div>
+      <div><svg id="figWye" class="sch" viewBox="0 0 280 230" role="img" aria-label="Wye network: R1 from a, R2 from b and R3 from c to a common center node"></svg></div>
+    </div>
+    <div class="def"><span class="tag">Delta to wye</span>
+      <div class="eq">R<sub>1</sub> = R<sub>b</sub>R<sub>c</sub> / S &nbsp; R<sub>2</sub> = R<sub>c</sub>R<sub>a</sub> / S &nbsp; R<sub>3</sub> = R<sub>a</sub>R<sub>b</sub> / S</div>
+      with S = R<sub>a</sub> + R<sub>b</sub> + R<sub>c</sub>. Each wye resistor is the product of the two delta resistors that touch its terminal, divided by the sum of all three.</div>
+    <div class="def"><span class="tag">Wye to delta</span>
+      <div class="eq">R<sub>a</sub> = P / R<sub>1</sub> &nbsp; R<sub>b</sub> = P / R<sub>2</sub> &nbsp; R<sub>c</sub> = P / R<sub>3</sub></div>
+      with P = R<sub>1</sub>R<sub>2</sub> + R<sub>2</sub>R<sub>3</sub> + R<sub>3</sub>R<sub>1</sub>. Each delta resistor uses the wye resistor on the opposite terminal.</div>
+    <p>The names R<sub>1</sub>, R<sub>2</sub>, R<sub>3</sub> here follow the textbook's transformation figure. They are not the bridge resistors of the same names.</p>
+    <h3>Applied to the bridge</h3>
+    <p>In the example bridge, R<sub>1</sub>, R<sub>2</sub> and R<sub>m</sub> form a delta between the top node, A and B. Replace them with a wye around a new center node. What remains is one resistor from the source to the center, then two parallel paths to ground, each a wye resistor in series with R<sub>3</sub> or R<sub>4</sub>. That reduces by series and parallel rules.</p>
+    <p id="exDy" class="num"></p>
+    <p>The source current matches i<sub>1</sub> from the mesh equations. The wye keeps the terminal voltages and currents, but R<sub>m</sub> no longer exists in it: find V<sub>A</sub> and V<sub>B</sub> from the reduced circuit, then return to the original to get I<sub>m</sub> = (V<sub>A</sub> − V<sub>B</sub>) / R<sub>m</sub>.</p>
+  </section>
+
+  <section class="tool" id="conv">
+    <h2><span class="kind">Tool</span>4 · Delta and wye converter</h2>
+    <p class="controls"><button id="toWye" class="on">Delta to wye</button> <button id="toDelta">Wye to delta</button></p>
+    <div class="fields" id="convFields"></div>
+    <p id="convErr" class="no" role="alert"></p>
+    <div class="row fig wide">
+      <div><svg id="convDelta" class="sch" viewBox="0 0 280 230" role="img" aria-label="Delta network with values"></svg></div>
+      <div><svg id="convWye" class="sch" viewBox="0 0 280 230" role="img" aria-label="Wye network with values"></svg></div>
+    </div>
+    <dl class="readout" id="convOut"></dl>
+  </section>
+
+  <section class="read" id="balance">
+    <h2><span class="kind">Tutorial</span>5 · Balancing a bridge</h2>
+    <p>A bridge is <strong>balanced</strong> when no current flows in the path from A to B. With no current in that path there is no voltage across it, so V<sub>A</sub> = V<sub>B</sub>. It also takes nothing from either divider, so each divider behaves as if it stood alone.</p>
+    <p>That is enough to find the condition on R<sub>1</sub> to R<sub>4</sub>: write each midpoint voltage with the divider rule, set the two equal, and simplify. Do this on paper before the bench below. The lab asks you for the same derivation.</p>
+    <p>A <strong>Wheatstone bridge</strong> uses the condition to measure a resistance. Put the unknown in one arm and a variable resistor in another, adjust until a sensitive meter in the bridge reads zero (the <strong>null</strong>), and compute the unknown from the other three arms. The meter is only asked to tell zero from not zero, so its calibration does not enter the result.</p>
+    <div class="warn"><span class="tag">Caution</span>Measure the potentiometer with the ohmmeter only with the supply off and the potentiometer disconnected from the rest of the circuit. In circuit, the ohmmeter also reads the parallel path through the other resistors.</div>
+  </section>
+
+  <section class="tool" id="wheat">
+    <h2><span class="kind">Tool</span>6 · Wheatstone bench</h2>
+    <p>R<sub>x</sub> is hidden. Turn the potentiometer (1 kΩ nominal) until the meter reads zero, then read the potentiometer with the ohmmeter and compute R<sub>x</sub>. Modeled: 1% fixed resistors, a potentiometer whose total resistance is off nominal, an ammeter with internal resistance and a resolution of 0.1 µA (microamperes; µ is the Greek letter mu). Not modeled: noise, drift, the wiper's contact resistance.</p>
+    <p class="controls">Supply:
+      <span id="supplyBtns"></span></p>
+    <p class="controls">Bridge path:
+      <span id="meterBtns"></span></p>
+    <div class="row">
+      <div class="panel"><svg id="wheatSvg" class="sch" viewBox="0 0 420 350" role="img" aria-label="Wheatstone bridge with a potentiometer as R3, unknown resistor Rx as R4, and an ammeter between nodes A and B"></svg></div>
+      <div class="panel">
+        <p style="margin-top:0"><strong>Bridge current, A to B</strong></p>
+        <svg id="needle" class="needle" viewBox="0 0 300 150" role="img" aria-label="Center-zero meter"></svg>
+        <p style="text-align:center"><span class="meter big" id="reading" aria-live="polite"></span></p>
+        <div id="potBox"></div>
+        <div class="potsteps" id="potSteps"></div>
+        <p class="controls"><button id="ohm">Supply off, read the potentiometer</button> <span class="meter" id="potRead">· · ·</span></p>
+        <table>
+          <tr><th>Ohmmeter readings</th><th></th></tr>
+          <tr><td>R<sub>1</sub> (nominal 1.50 kΩ)</td><td class="num" id="m1"></td></tr>
+          <tr><td>R<sub>2</sub> (nominal 4.99 kΩ)</td><td class="num" id="m2"></td></tr>
+        </table>
+        <p class="controls"><label>R<sub>x</sub> = <input type="text" id="rxIn" placeholder="for example 1.234k"></label>
+          <button id="rxCheck">Check</button> <button id="newRx">New unknown</button></p>
+        <p id="rxOut" aria-live="polite"></p>
+      </div>
+    </div>
+    <p>Once you are near the null, change the supply, then change the bridge path. Note what happens to the reading, and where the null is. Then try to explain it from your derivation.</p>
+    <div class="def" id="reveal" hidden><span class="tag">Balance condition</span>
+      <div class="eq">R<sub>1</sub> / R<sub>3</sub> = R<sub>2</sub> / R<sub>4</sub>, so R<sub>x</sub> = R<sub>4</sub> = R<sub>3</sub> R<sub>2</sub> / R<sub>1</sub></div>
+      <p><strong>Supply.</strong> Each midpoint voltage is the supply voltage V times a resistance ratio. V multiplies both sides of V<sub>A</sub> = V<sub>B</sub> and cancels. A different supply changes how much current an imbalance drives, not where the null is.</p>
+      <p><strong>Meter.</strong> At the null the path carries no current, so the voltage across it is zero for any resistance in it. The resistance in the path does not appear in the condition. Away from the null it does: more resistance, less current.</p></div>
+  </section>
+
+  <section class="read" id="sens">
+    <h2><span class="kind">Tutorial</span>7 · How sharp is the null?</h2>
+    <p>Near balance, treat the bridge as seen by the meter as a Thevenin source. Its voltage is the difference V<sub>A</sub> − V<sub>B</sub> with the meter removed, and its resistance, with the supply replaced by a short, is R<sub>Th</sub> = (R<sub>1</sub> ∥ R<sub>3</sub>) + (R<sub>2</sub> ∥ R<sub>4</sub>), where ∥ means "in parallel with". A meter of resistance R<sub>meter</sub> then carries</p>
+    <div class="eq">I<sub>m</sub> = (V<sub>A</sub> − V<sub>B</sub>) / (R<sub>Th</sub> + R<sub>meter</sub>)</div>
+    <p>A small change ΔR<sub>3</sub> (Δ, delta, "change in") away from balance moves V<sub>A</sub> by about V R<sub>1</sub> ΔR<sub>3</sub> / (R<sub>1</sub> + R<sub>3</sub>)², so the current is proportional to the error: it passes through zero with a definite slope. If the smallest current the meter can show is δI (δ, lowercase delta), the smallest error you can see is</p>
+    <div class="def"><span class="tag">Null resolution</span>
+      <div class="eq">ΔR<sub>3</sub> ≈ δI (R<sub>Th</sub> + R<sub>meter</sub>) (R<sub>1</sub> + R<sub>3</sub>)² / (V R<sub>1</sub>)</div></div>
+    <div class="fig"><svg id="slope" viewBox="0 0 380 260" role="img" aria-label="Bridge current against potentiometer error for a 9 V and a 3 V supply: two straight lines of different slope that cross zero at the same setting"></svg></div>
+    <p>The graph and table use the bench's nominal ratio arms, an unknown of 1.50 kΩ and δI = 0.1 µA.</p>
+    <div class="scroll"><table id="resTable"></table></div>
+    <p>What limits the measurement in practice:</p>
+    <ul>
+      <li><strong>Meter resolution and zero offset.</strong> A current below the last digit looks like zero over a band of settings. Take the middle of the band.</li>
+      <li><strong>Supply voltage.</strong> More voltage gives more current per ohm of error, up to the point where the resistors warm and change value.</li>
+      <li><strong>The variable resistor.</strong> A single-turn potentiometer is hard to set closer than a few tenths of a percent of its travel, and the wiper contact can jump.</li>
+      <li><strong>The other arms.</strong> A sharp null fixes the <em>ratio</em> at balance. The computed unknown is only as accurate as your values of the three known resistors, so measure them; do not rely on the color bands.</li>
+    </ul>
+  </section>
+
+  <section class="check" id="check">
+    <h2><span class="kind">Self-check</span>8 · Before the lab</h2>
+    <p class="dim">Ungraded. Pick an answer to see whether it is right and why.</p>
+    <div id="quiz"></div>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+
+<script type="module" src="demo.js"></script>
+</body>
+</html>
