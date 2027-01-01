@@ -15,10 +15,12 @@ import { createDmm } from './instruments/dmm.js';
 import { createPsu } from './instruments/psu.js';
 import { CIRCUITS, circuitByKey } from './circuits.js';
 import { createGuidePanel } from './guides.js';
+import { toSpice } from './spice.js';
 import { buildCircuit, simulate, sampleAt, stats, currentStats, summarize, phasor, opampLimit } from './solve.js';
 import { formatEng, svgEl, $ } from '../lib/ui.js';
 
 const DRAWING_KEY = 'bee200.bench.drawing';
+const NAME_KEY = 'bee200.bench.name';                  // the name shown above the drawing
 const CLEAN_KEY = 'bee200.bench.clean';                // the drawing as last loaded or saved to a file
 const PANELS = ['scope', 'siggen', 'dmm', 'psu'];
 const PANEL_NAMES = { scope: 'Oscilloscope', siggen: 'Function generator', dmm: 'Multimeter', psu: 'Power supply' };
@@ -295,6 +297,18 @@ function showStatus(netlist) {
 
 /* ───────── the drawing: autosave, examples, files ───────── */
 
+// Show a name above the drawing and keep it in this browser.
+function setName(name) {
+  $('name').value = name;
+  try { localStorage.setItem(NAME_KEY, name); } catch { /* private window */ }
+}
+
+// The name above the drawing as a file name: lower case, words joined by hyphens.
+function fileName() {
+  const slug = $('name').value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return (slug || 'bench-drawing') + '.json';
+}
+
 // The drawing as text, to compare and to store.
 function drawingText() {
   return JSON.stringify(editor.save());
@@ -326,6 +340,7 @@ function loadCircuit(key, { ask = true, bare = false } = {}) {
   siggen.reset();
   scope.reset();
   editor.load(entry.drawing);
+  setName(entry.title);
   markClean();
   autosave();
   if (entry.gen && !bare) siggen.configure(entry.gen);
@@ -339,19 +354,59 @@ function loadCircuit(key, { ask = true, bare = false } = {}) {
 // Download the drawing as a file.
 function exportDrawing() {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(editor.save(), null, 1)], { type: 'application/json' }));
-  link.download = 'bench-drawing.json';
+  link.href = URL.createObjectURL(new Blob([JSON.stringify({ title: $('name').value, ...editor.save() }, null, 1)], { type: 'application/json' }));
+  link.download = fileName();
   link.click();
   URL.revokeObjectURL(link.href);
   markClean();
 }
 
+// Download the circuit, with the instruments as they are set, as an LTspice netlist. An output that is
+// off on the bench is exported switched on, at its settings: a netlist has no output key.
+function exportSpice() {
+  const netlist = editor.netlist();
+  if (!netlist.parts.length) {
+    $('note').textContent = 'Nothing to export: the drawing has no components.';
+    return;
+  }
+  const panels = panelSettings();
+  const notes = [];
+  if (panels.psu.channels.some((channel) => !channel.on) && ['psu1p', 'psu1n', 'psu2p', 'psu2n', 'psu3p', 'psu3n'].some((key) => netlist.probes[key] !== null)) {
+    notes.push('The supply output was off on the bench. It is exported on, at its set voltages.');
+  }
+  // parallel tracking reports CH2 as off on purpose: CH1 carries both
+  const parallel = panels.psu.links.length === 2;
+  panels.psu.channels.forEach((channel, k) => { if (!(parallel && k === 1)) channel.on = true; });
+  panels.gen.forEach((output, k) => {
+    if (!output.on && netlist.probes['gen' + (k + 1)] !== null) {
+      notes.push(`Generator CH${k + 1} output was off on the bench. It is exported on, at its settings.`);
+    }
+    output.on = true;
+  });
+  const problems = netlist.errors.filter((e) => e.severity === 'error');
+  if (problems.length) notes.push('The bench reported a problem with this drawing: ' + problems[0].message);
+  const text = toSpice(buildCircuit(netlist, panels), netlist.probes, { title: $('name').value || 'Bench circuit', notes });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  link.download = fileName().replace(/\.json$/, '.cir');
+  link.click();
+  URL.revokeObjectURL(link.href);
+  $('note').textContent = `Saved ${link.download}. Open it in LTspice and choose Run.`;
+}
+
 // Read a drawing file chosen by the student.
 async function importDrawing(file) {
   if (!file || !mayReplace()) return;
-  const result = editor.load(await file.text());
+  const text = await file.text();
+  const result = editor.load(text);
   $('note').textContent = result.ok ? `Opened ${file.name}.` : `${file.name} was not opened. ${result.error}`;
-  if (result.ok) markClean();
+  if (result.ok) {
+    // the name saved in the file, or the file's own name
+    let title = '';
+    try { title = JSON.parse(text).title || ''; } catch { title = ''; }
+    setName(String(title || file.name.replace(/\.json$/i, '')).slice(0, 80));
+    markClean();
+  }
   schedule();
 }
 
@@ -483,6 +538,7 @@ function start() {
   }
   $('overlay').addEventListener('change', () => { signature = ''; schedule(); });
   $('export').addEventListener('click', exportDrawing);
+  $('spice').addEventListener('click', exportSpice);
   $('import').addEventListener('click', () => $('file').click());
   $('file').addEventListener('change', () => {
     importDrawing($('file').files[0]);
@@ -492,6 +548,7 @@ function start() {
   $('fuse').addEventListener('click', () => dmm.replaceFuse());
   window.addEventListener('resize', fitPanels);
 
+  $('name').addEventListener('input', () => setName($('name').value));
   const query = new URLSearchParams(location.search);
   let saved = null;
   try {
@@ -503,6 +560,7 @@ function start() {
     // work from an earlier visit: keep it, and replace it only with the student's consent
     showPanels(['psu', 'dmm']);
     $('note').textContent = 'Your drawing from last time.';
+    try { $('name').value = localStorage.getItem(NAME_KEY) || ''; } catch { /* private window */ }
     if (wanted && circuitByKey(wanted)) loadCircuit(wanted);
   } else {
     loadCircuit(circuitByKey(wanted) ? wanted : 'divider', { ask: false });

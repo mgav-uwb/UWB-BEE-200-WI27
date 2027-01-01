@@ -91,44 +91,96 @@ const HIGHPASS = drawing([
   [[7, 0], [13, 0]],
 ]);
 
-// The two supply channels in series with the middle grounded, as in the amplifier samples.
-const DUAL_PARTS = [
-  part('psu1', 'PSU1', 2, 10), part('psu2', 'PSU2', 11, 10),
-  part('LBL1', 'LABEL', 2, 8, { name: '+VCC' }), part('LBL2', 'LABEL', 11, 12, { name: '-VEE', rot: 180 }),
-  part('GND2', 'GND', 7, 12),
+// Layout of every op amp example: the two supply channels stacked at the far left with the ground at
+// their middle and the rails named by net labels; the signal runs left to right, from the generator and
+// the CH1 probe to the CH2 probe; the feedback path goes over the top of the op amp.
+// dualParts(x) and dualWires(x) put the stack at column x (the input side of some circuits needs more room).
+function dualParts(x) {
+  return [
+    part('psu1', 'PSU1', x, -2), part('psu2', 'PSU2', x, 2),
+    part('LBL1', 'LABEL', x, -6, { name: '+VCC' }), part('LBL2', 'LABEL', x, 6, { name: '-VEE', rot: 180 }),
+    part('GND2', 'GND', x - 3, 0),
+  ];
+}
+function dualWires(x) {
+  return [[[x, -4], [x, -6]], [[x, 4], [x, 6]], [[x, 0], [x - 3, 0]]];
+}
+const DUAL_PARTS = dualParts(-3);
+const DUAL_WIRES = dualWires(-3);
+const DUAL_PARTS_WIDE = dualParts(-8);
+const DUAL_WIRES_WIDE = dualWires(-8);
+
+// The op amp at (12, 0) with its supply pins on short stubs to the rail labels, and the CH2 probe on the output.
+const OPAMP_PARTS = [
+  part('U1', 'OPAMP', 12, 0),
+  part('LBL3', 'LABEL', 12, -4, { name: '+VCC' }), part('LBL4', 'LABEL', 12, 4, { name: '-VEE', rot: 180 }),
+  part('scope2', 'SCOPE2', 20, 0),
 ];
-const DUAL_WIRES = [[[2, 12], [7, 12]], [[7, 12], [7, 8], [11, 8]]];
-const OPAMP_LABELS = [
-  part('LBL3', 'LABEL', 12, -3, { name: '+VCC' }), part('LBL4', 'LABEL', 12, 3, { name: '-VEE', rot: 180 }),
-];
+const OPAMP_WIRES = [[[12, -3], [12, -4]], [[12, 3], [12, 4]], [[15, 0], [20, 0]]];
+
+// The generator and the CH1 probe on the noninverting input.
+const PLUS_INPUT_PARTS = [part('gen1', 'GEN1', 7, 3), part('scope1', 'SCOPE1', 5, 1)];
+const PLUS_INPUT_WIRES = [[[5, 1], [7, 1]], [[7, 1], [9, 1]], [[7, 3], [7, 1]]];
+
+// The generator and the CH1 probe feeding R1 into the inverting input, with the noninverting input grounded.
+function minusInputParts(r1) {
+  return [
+    part('gen1', 'GEN1', 3, 1), part('scope1', 'SCOPE1', 1, -1),
+    part('R1', 'R', 6, -1, { value: r1 }),
+    part('GND1', 'GND', 9, 3),
+  ];
+}
+const MINUS_INPUT_WIRES = [[[1, -1], [3, -1]], [[3, -1], [4, -1]], [[3, 1], [3, -1]], [[8, -1], [9, -1]], [[9, 1], [9, 3]]];
+
+const INVERTING = drawing([
+  ...OPAMP_PARTS, ...minusInputParts(6800),
+  part('R2', 'R', 12, -7, { value: 33000 }),
+  ...DUAL_PARTS_WIDE,
+], [
+  ...OPAMP_WIRES, ...MINUS_INPUT_WIRES,
+  [[9, -1], [9, -7], [10, -7]],
+  [[14, -7], [17, -7], [17, 0]],
+  ...DUAL_WIRES_WIDE,
+]);
+
+const INTEGRATOR = drawing([
+  ...OPAMP_PARTS, ...minusInputParts(10000),
+  part('C1', 'C', 12, -8, { value: 1e-8 }),
+  part('R2', 'R', 12, -12, { value: 1000000 }),
+  ...DUAL_PARTS_WIDE,
+], [
+  ...OPAMP_WIRES, ...MINUS_INPUT_WIRES,
+  [[9, -1], [9, -8], [10, -8]],
+  [[9, -8], [9, -12], [10, -12]],
+  [[14, -8], [17, -8], [17, 0]],
+  [[14, -12], [17, -12], [17, -8]],
+  ...DUAL_WIRES_WIDE,
+]);
 
 const NONINVERTING = drawing([
-  part('U1', 'OPAMP', 12, 0),
-  part('R1', 'R', 6, -1, { value: 10000 }),
+  ...OPAMP_PARTS, ...PLUS_INPUT_PARTS,
+  part('R1', 'R', 5, -7, { value: 10000 }),
   part('R2', 'R', 12, -7, { value: 22000 }),
-  part('gen1', 'GEN1', 5, 3), part('scope1', 'SCOPE1', 7, 1), part('scope2', 'SCOPE2', 18, 0),
-  part('GND1', 'GND', 2, 1),
-  ...OPAMP_LABELS, ...DUAL_PARTS,
+  part('GND1', 'GND', 2, -6),
+  ...DUAL_PARTS,
 ], [
-  [[2, 1], [2, -1], [4, -1]],
-  [[8, -1], [9, -1]],
-  [[5, 3], [5, 1], [9, 1]],
-  [[9, -1], [9, -7], [10, -7]],
-  [[14, -7], [16, -7], [16, 0]],
-  [[15, 0], [18, 0]],
+  ...OPAMP_WIRES, ...PLUS_INPUT_WIRES,
+  [[9, -1], [8, -1], [8, -7]],
+  [[7, -7], [8, -7]],
+  [[8, -7], [10, -7]],
+  [[3, -7], [2, -7], [2, -6]],
+  [[14, -7], [17, -7], [17, 0]],
   ...DUAL_WIRES,
 ]);
 
 const FOLLOWER = drawing([
-  part('U1', 'OPAMP', 12, 0),
+  ...OPAMP_PARTS, ...PLUS_INPUT_PARTS,
   part('R1', 'R', 17, 2, { rot: 90, value: 330 }),
-  part('gen1', 'GEN1', 5, 3), part('scope1', 'SCOPE1', 7, 1), part('scope2', 'SCOPE2', 20, 0),
   part('GND1', 'GND', 17, 4),
-  ...OPAMP_LABELS, ...DUAL_PARTS,
+  ...DUAL_PARTS,
 ], [
-  [[5, 3], [5, 1], [9, 1]],
-  [[9, -1], [9, -5], [16, -5], [16, 0]],
-  [[15, 0], [20, 0]],
+  ...OPAMP_WIRES, ...PLUS_INPUT_WIRES,
+  [[9, -1], [7, -1], [7, -6], [17, -6], [17, 0]],
   ...DUAL_WIRES,
 ]);
 
@@ -206,7 +258,7 @@ export const CIRCUITS = [
   {
     key: 'inverting', group: 'Op amps', title: 'Inverting amplifier', show: ['psu', 'scope'],
     note: 'Set supply series tracking to 8 V and turn the output on before looking at the signal.',
-    drawing: sample('inverting', { R1: 6800, R2: 33000 }),
+    drawing: INVERTING,
     gen: gen('sine', 750, 0.6), scope: view(2e-4, 0.2, 1),
   },
   {
@@ -224,7 +276,7 @@ export const CIRCUITS = [
   {
     key: 'integrator', group: 'Op amps', title: 'Integrator', show: ['psu', 'scope'],
     note: 'A square wave in gives a triangle wave out. R2 keeps the output from drifting to a rail.',
-    drawing: sample('integrator'),
+    drawing: INTEGRATOR,
     gen: gen('square', 1500, 2), scope: view(2e-4, 1, 1),
   },
   {

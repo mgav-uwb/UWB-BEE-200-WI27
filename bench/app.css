@@ -114,3 +114,8 @@ body.guided .bench-note{display:none}
   .guide-body{max-height:none}
   .tabs{position:static}
 }
+
+/* the name of the circuit on the drawing: the example's title, or the student's own */
+.bench-name{display:flex;align-items:center;gap:8px;margin:6px 0 4px;font:600 13px "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.8px;color:var(--dim)}
+.bench-name input{flex:1;width:auto;min-width:0;font:600 17px "Outfit",sans-serif;text-transform:none;letter-spacing:0;color:var(--ink);border:1px solid transparent;border-bottom:1px dashed #cfc9bc;border-radius:6px;background:transparent;padding:3px 6px}
+.bench-name input:hover, .bench-name input:focus{border-color:#cfc9bc;background:#fff}

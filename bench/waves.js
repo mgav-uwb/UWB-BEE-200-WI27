@@ -32,7 +32,7 @@ function cyclePosition(wave, t) {
 }
 
 // Returns the duty (or symmetry) of a wave as a fraction from 0 to 1.
-function dutyFraction(wave) {
+export function dutyFraction(wave) {
   let fallback = 50;
   if (wave.kind === 'pulse') fallback = 20;
   if (wave.kind === 'ramp') fallback = 100;

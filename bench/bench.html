@@ -23,6 +23,7 @@
     <label>Examples <select id="examples"><option value="">Choose…</option></select></label>
     <button type="button" id="import">Open file…</button>
     <button type="button" id="export">Save file</button>
+    <button type="button" id="spice" title="Save the circuit as a netlist that LTspice opens and runs">Export to LTspice</button>
     <input type="file" id="file" accept=".json,application/json" hidden>
     <label><input type="checkbox" id="overlay" checked> DC values</label>
     <button type="button" id="arrange">Stack instruments below</button>
@@ -37,6 +38,7 @@
   <div class="bench-left">
     <div id="guide" class="guide"></div>
     <p id="note" class="bench-note" role="status"></p>
+    <label class="bench-name">Circuit <input type="text" id="name" maxlength="80" placeholder="name your circuit" aria-label="Name of the circuit"></label>
     <div id="editor"></div>
     <p class="dim bench-hint">PSU: power supply unit. DMM: digital multimeter. Gen: function generator. CH: channel. Direct current (DC) values on the drawing are node voltages and branch currents with every generator at its offset. Scope ground clips and generator shields are earth ground.</p>
   </div>
