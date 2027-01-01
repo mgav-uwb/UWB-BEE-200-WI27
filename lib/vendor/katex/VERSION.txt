@@ -1,0 +1,1 @@
+KaTeX 0.16.11 (MIT), from the npm package: katex.min.js, katex.min.css, contrib/auto-render.min.js and the woff2 fonts. Served locally so pages load no script from another host.

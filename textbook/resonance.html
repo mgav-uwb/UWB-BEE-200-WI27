@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resonance · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+<style>
+  .book svg.sch{width:100%;max-width:440px;margin:0 auto}
+  .book svg.sch.wide{max-width:600px}
+  figure .plotsvg{width:100%}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14.5px;margin:4px 0}
+  .legend i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
+  .tw table{min-width:440px}
+  /* keeps KaTeX's hidden MathML copy inside the scrolling equation box on a narrow screen */
+  .katex-display{position:relative}
+</style>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>Resonance</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>A circuit with both inductance and capacitance has a frequency at which the two reactances cancel. Near that frequency, currents and voltages can be many times larger than the source alone would suggest. This chapter covers series and parallel resonant circuits, how sharp their response is, and how far real parts move it.</p>
+    <p><b>Before this chapter:</b> <a href="capacitors-and-inductors.html">Capacitors and Inductors</a>, <a href="phasors-and-impedance.html">Phasors and Impedance</a>, <a href="frequency-response-and-filters.html">Frequency Response and Passive Filters</a>.</p>
+    <p><b>After this chapter you can:</b></p>
+    <ul>
+      <li>compute the resonant frequency of an inductor and capacitor, and choose parts for a given frequency;</li>
+      <li>find the current and element voltages of a series resistor, inductor and capacitor (RLC) circuit at, below and above resonance;</li>
+      <li>relate the quality factor, the bandwidth and the half-power frequencies;</li>
+      <li>use the series circuit as a band-pass or a band-reject filter, and analyze the parallel circuit as its dual;</li>
+      <li>include the winding resistance of a real inductor;</li>
+      <li>predict how far part tolerances can move a measured resonance.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <!-- ───────── 1 ───────── -->
+  <section id="energy">
+    <h2>Energy Exchange and the Resonant Frequency</h2>
+    <p>Charge a capacitor C to a voltage \(V_0\), then connect it across an inductor L. With no resistance anywhere, nothing can remove energy from the pair. The capacitor starts to discharge, the current through the inductor grows, and the energy moves from the electric field of the capacitor to the magnetic field of the inductor:</p>
+    \[ w_C = \tfrac12 C v^2, \qquad w_L = \tfrac12 L i^2 . \]
+    <figure>
+      <svg id="figLoop" class="sch" viewBox="0 0 360 170" role="img" aria-label="A capacitor and an inductor connected in a loop, with the capacitor voltage v and the loop current i"></svg>
+      <figcaption>The ideal LC loop. The current i is taken as leaving the positive plate of the capacitor.</figcaption>
+    </figure>
+    <p>When the capacitor voltage reaches zero, the inductor carries its largest current and holds all the energy. An inductor current cannot stop instantly, so it continues and charges the capacitor with the opposite polarity. The exchange then runs backward, and the cycle repeats.</p>
+    <p>Kirchhoff's voltage law (KVL) around the loop, with \(i = -C\,dv/dt\) and \(v = L\,di/dt\), gives</p>
+    \[ LC\,\frac{d^2 v}{dt^2} + v = 0 . \]
+    <p>The solution that starts at \(v(0)=V_0\) with no current is</p>
+    \[ v(t) = V_0 \cos \omega_0 t, \qquad i(t) = V_0\sqrt{\frac{C}{L}}\, \sin \omega_0 t, \qquad \omega_0 = \frac{1}{\sqrt{LC}} . \]
+    <p>Here \(\omega\) (omega) is an angular frequency in radians per second (rad/s), and \(\omega_0\) is the <b>resonant frequency</b> of the pair. In hertz (Hz), \(f_0 = \omega_0/2\pi\), where \(\pi\) (pi) is 3.14159. The sum of the two energies is constant, because \(\cos^2 + \sin^2 = 1\):</p>
+    \[ w_C + w_L = \tfrac12 C V_0^2 \cos^2\omega_0 t + \tfrac12 L V_0^2 \frac{C}{L}\sin^2\omega_0 t = \tfrac12 C V_0^2 . \]
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="enSliders"></div>
+      <svg id="enWave" class="plotsvg" viewBox="0 0 480 230" role="img" aria-label="Capacitor voltage and inductor current against time"></svg>
+      <svg id="enEnergy" class="plotsvg" viewBox="0 0 480 230" role="img" aria-label="Energy in the capacitor and in the inductor against time"></svg>
+      <dl class="readout" id="enOut"></dl>
+      <figcaption>The LC loop started with 5 V on the capacitor. Drag the time through one cycle and watch the energy move. Then raise C: the period gets longer and the stored energy grows, while a larger L lowers the peak current.</figcaption>
+    </figure>
+
+    <p>The same frequency appears in the sinusoidal steady state. The impedances of the two elements are</p>
+    \[ Z_L = j\omega L, \qquad Z_C = \frac{1}{j\omega C} = -\frac{j}{\omega C} , \]
+    <p>so their reactances have opposite signs. They have equal magnitude when \(\omega L = 1/(\omega C)\), which gives \(\omega^2 = 1/(LC)\) again. At that frequency each reactance has the magnitude</p>
+    \[ \omega_0 L = \frac{1}{\omega_0 C} = \sqrt{\frac{L}{C}} , \]
+    <p>called the <b>characteristic impedance</b> of the pair. It has units of ohms (\(\Omega\), capital omega), and it sets the ratio of voltage amplitude to current amplitude in the loop above.</p>
+    <div class="def"><span class="tag">Resonant frequency</span>
+      \[ \omega_0 = \frac{1}{\sqrt{LC}}, \qquad f_0 = \frac{1}{2\pi\sqrt{LC}} \]
+    </div>
+
+    <div class="example">
+      <h3>An LC loop with an initial charge</h3>
+      <p>A 22 nF capacitor charged to 5.00 V is connected across a 3.3 mH inductor. Find \(f_0\), the period, the characteristic impedance, the energy in the circuit and the peak current. Neglect resistance.</p>
+      <div class="sol">
+        <p>\(\omega_0 = 1/\sqrt{(3.3\times10^{-3})(22\times10^{-9})} = 117.4\) krad/s, so \(f_0 = 18.68\) kHz and \(T = 1/f_0 = 53.54\,\mu\text{s}\) (\(\mu\), mu, means micro).</p>
+        <p>\(\sqrt{L/C} = \sqrt{3.3\times10^{-3}/22\times10^{-9}} = 387.3\,\Omega\).</p>
+        <p>\(w = \tfrac12 C V_0^2 = \tfrac12 (22\,\text{nF})(5\,\text{V})^2 = 275\) nJ.</p>
+        <p>\(I_{\max} = V_0/\sqrt{L/C} = 5/387.3 = 12.91\) mA.</p>
+        <p>Check: \(\tfrac12 L I_{\max}^2 = \tfrac12 (3.3\,\text{mH})(12.91\,\text{mA})^2 = 275\) nJ, the same energy.</p>
+      </div>
+    </div>
+    <details class="try"><summary>Both L and C are doubled. What happens to the resonant frequency and to the characteristic impedance?</summary>
+      <p>The product LC is four times larger, so \(\omega_0\) is halved. The ratio L/C is unchanged, so the characteristic impedance stays the same.</p></details>
+  </section>
+
+  <!-- ───────── 2 ───────── -->
+  <section id="series">
+    <h2>The Series RLC Circuit</h2>
+    <p>Real circuits have resistance, and a source is needed to keep the oscillation going. Put R, L and C in series with a sinusoidal source of phasor voltage \(\mathbf{V}_s\). R is the total resistance of the loop: the resistor, the source resistance and the inductor's wire.</p>
+    <figure>
+      <svg id="figSeries" class="sch" viewBox="0 0 380 210" role="img" aria-label="Series circuit: sinusoidal source, resistor, inductor and capacitor in one loop"></svg>
+      <figcaption>The series RLC circuit, with the voltage of each element marked.</figcaption>
+    </figure>
+    <p>The impedance seen by the source is the sum</p>
+    \[ Z(j\omega) = R + j\left(\omega L - \frac{1}{\omega C}\right), \]
+    \[ |Z| = \sqrt{R^2 + \left(\omega L - \frac{1}{\omega C}\right)^2}, \qquad \theta_Z = \tan^{-1}\frac{\omega L - 1/(\omega C)}{R}, \]
+    <p>where \(\theta\) (theta) is the angle of the impedance. The current is \(\mathbf{I} = \mathbf{V}_s/Z\).</p>
+    <div class="tw"><table>
+      <tr><th>Frequency</th><th>Reactance</th><th>Circuit looks</th><th>Current, relative to \(\mathbf{V}_s\)</th></tr>
+      <tr><td>\(\omega &lt; \omega_0\)</td><td>negative, \(1/(\omega C)\) dominates</td><td>capacitive</td><td>leads</td></tr>
+      <tr><td>\(\omega = \omega_0\)</td><td>zero</td><td>resistive, \(Z = R\)</td><td>in phase, largest: \(I = V_s/R\)</td></tr>
+      <tr><td>\(\omega &gt; \omega_0\)</td><td>positive, \(\omega L\) dominates</td><td>inductive</td><td>lags</td></tr>
+    </table></div>
+    <p>The resonant frequency does not depend on R. The resistance sets how large the current is at resonance and how quickly it falls away on either side.</p>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="seSliders"></div>
+      <svg id="seMag" class="plotsvg" viewBox="0 0 480 260" role="img" aria-label="Current amplitude against frequency with the resonant and half-power frequencies marked"></svg>
+      <svg id="sePhase" class="plotsvg" viewBox="0 0 480 220" role="img" aria-label="Phase of the current relative to the source voltage against frequency"></svg>
+      <dl class="readout" id="seOut"></dl>
+      <figcaption>Current in the series circuit with a 1 V RMS (root mean square) source. Change R and see that the peak height and width change while its position does not. Change L or C and the whole curve moves. The dots are the half-power points, defined in the next section.</figcaption>
+    </figure>
+
+    <h3>Voltages across L and C</h3>
+    <p>At resonance the current is \(\mathbf{V}_s/R\), and this current flows through L and C:</p>
+    \[ \mathbf{V}_L = j\omega_0 L\,\frac{\mathbf{V}_s}{R} = jQ\,\mathbf{V}_s, \qquad \mathbf{V}_C = -\frac{j}{\omega_0 C}\frac{\mathbf{V}_s}{R} = -jQ\,\mathbf{V}_s, \qquad Q = \frac{\omega_0 L}{R} = \frac1R\sqrt{\frac{L}{C}} . \]
+    <p>The two voltages have equal magnitude, Q times the source voltage, and opposite phase. Their sum is zero, so the whole source voltage appears across R. The number Q is the <b>quality factor</b>. When \(Q &gt; 1\), the inductor and the capacitor each carry a voltage larger than the source voltage. KVL still holds, because it adds phasors, not magnitudes.</p>
+    <p>A <b>phasor diagram</b> shows this. Draw the current along the real axis. The resistor voltage is in phase with it, \(\mathbf{V}_L\) points up (90° ahead), \(\mathbf{V}_C\) points down (90° behind), and placing the three head to tail ends at \(\mathbf{V}_s\).</p>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="phSliders"></div>
+      <div class="legend">
+        <span><i style="background:#217a4e"></i>V<sub>R</sub></span>
+        <span><i style="background:#6446b9"></i>V<sub>L</sub></span>
+        <span><i style="background:#b8521c"></i>V<sub>C</sub></span>
+        <span><i style="background:#26252e"></i>V<sub>s</sub> = sum</span>
+        <span class="dim">current: along the dashed axis</span>
+      </div>
+      <svg id="phasor" class="plotsvg" viewBox="0 0 480 340" role="img" aria-label="Phasor diagram of the resistor, inductor and capacitor voltages and the source voltage"></svg>
+      <dl class="readout" id="phOut"></dl>
+      <figcaption>Element voltages for a 1 V source; V<sub>C</sub> is drawn slightly to the right of V<sub>L</sub> so both stay visible. Set the frequency to 1.00 times \(\omega_0\): V<sub>L</sub> and V<sub>C</sub> cancel and V<sub>s</sub> lies on V<sub>R</sub>. Move below and above resonance and watch V<sub>s</sub> swing to the other side of the current. The picture rescales to fit the longest arrow.</figcaption>
+    </figure>
+
+    <div class="warn"><span class="tag">Voltage rating</span>A part in a resonant circuit must withstand Q times the source voltage or more. A 10 V source driving a circuit with Q = 30 puts 300 V across the capacitor.</div>
+    <div class="warn"><span class="tag">Where each peak is</span>The current and \(v_R\) peak exactly at \(\omega_0\). The capacitor voltage alone peaks slightly below it, at \(\omega_0\sqrt{1 - 1/(2Q^2)}\), and the inductor voltage slightly above. For Q = 10 the difference is 0.25%; for Q below about 0.707 there is no peak in either.</div>
+
+    <div class="example">
+      <h3>A series circuit at and below resonance</h3>
+      <p>A 1.00 V RMS source drives 15 mH and 10 nF in series with a total resistance of 121 Ω. Find \(f_0\), Q and the current and capacitor voltage at \(f_0\). Then find the current at 11.0 kHz.</p>
+      <svg id="figEx2" class="sch" viewBox="0 0 380 190" role="img" aria-label="Series circuit with a 1 volt RMS source, 121 ohms, 15 millihenries and 10 nanofarads"></svg>
+      <div class="sol">
+        <p>\(\omega_0 = 1/\sqrt{(15\,\text{mH})(10\,\text{nF})} = 81.65\) krad/s, \(f_0 = 12.99\) kHz. The characteristic impedance is \(\sqrt{L/C} = 1225\,\Omega\), so \(Q = 1225/121 = 10.12\).</p>
+        <p>At \(f_0\): \(I = 1.00/121 = 8.264\) mA RMS and \(V_C = QV_s = 10.12\) V RMS.</p>
+        <p>At 11.0 kHz: \(\omega L = 2\pi(11000)(0.015) = 1037\,\Omega\) and \(1/(\omega C) = 1447\,\Omega\). The net reactance is \(-410\,\Omega\).</p>
+        <p>\(Z = 121 - j410 = 427.6\,\Omega\), angle \(-73.6°\). So \(I = 2.339\) mA RMS, leading the source by \(73.6°\).</p>
+        <p>Check: \(V_R = 0.283\) V, \(V_L = 2.424\) V, \(V_C = 3.384\) V, and \(\sqrt{0.283^2 + (2.424 - 3.384)^2} = 1.00\) V.</p>
+      </div>
+    </div>
+    <div class="bench"><span class="tag">Bench note</span>The resistor voltage is proportional to the current, so resonance can be found on an oscilloscope without measuring any current: put the source on channel 1 and the resistor on channel 2, then adjust the frequency until the two traces are in phase. The phase crosses zero steeply, while the amplitude peak is flat, so the phase gives a sharper reading. A handheld digital multimeter (DMM) measures alternating-current (AC) voltage accurately only up to a limit that ranges from about 1 kHz to 100 kHz between models; check its data sheet before trusting a reading near resonance. See <a href="../labs/L4-impedance/index.html">Lab 4</a> for measuring current with a series resistor.</div>
+    <details class="try"><summary>At resonance, what would a voltmeter read across the inductor and capacitor together (ideal parts)?</summary>
+      <p>Zero. The two voltages are equal and opposite at every instant. With a real inductor, the reading is the drop across the winding resistance.</p></details>
+  </section>
+
+  <!-- ───────── 3 ───────── -->
+  <section id="quality">
+    <h2>Quality Factor and Bandwidth</h2>
+    <h3>Q from energy</h3>
+    <p>The quality factor has one definition that applies to any resonant system, electrical or not:</p>
+    <div class="def"><span class="tag">Quality factor</span>
+      \[ Q = 2\pi\,\frac{\text{peak energy stored}}{\text{energy lost in one cycle}} \qquad \text{at resonance} \]
+    </div>
+    <p>For the series circuit, let \(i = I_m\cos\omega_0 t\). The capacitor and inductor exchange energy as in the ideal loop, and their total stays at \(\tfrac12 L I_m^2\). The resistor takes an average power \(\tfrac12 I_m^2 R\), so in one period \(T = 2\pi/\omega_0\) it removes \(\tfrac12 I_m^2 R T\). Therefore</p>
+    \[ Q = 2\pi\,\frac{\tfrac12 L I_m^2}{\tfrac12 I_m^2 R\,(2\pi/\omega_0)} = \frac{\omega_0 L}{R}, \]
+    <p>the same Q that multiplied the source voltage.</p>
+
+    <h3>Half-power frequencies</h3>
+    <p>The average power in R is \(\tfrac12 |\mathbf{I}|^2 R\) (peak phasors). It falls to half its maximum when \(|\mathbf{I}|\) falls to \(1/\sqrt2 = 0.707\) of \(V_s/R\), that is, when \(|Z| = \sqrt2\,R\). This happens when the net reactance equals \(\pm R\):</p>
+    \[ \omega L - \frac{1}{\omega C} = \pm R \quad\Longrightarrow\quad \omega^2 \mp \frac{R}{L}\,\omega - \frac{1}{LC} = 0 . \]
+    <p>Each sign gives one positive root of the quadratic:</p>
+    \[ \omega_1 = -\frac{R}{2L} + \sqrt{\left(\frac{R}{2L}\right)^2 + \frac{1}{LC}}, \qquad \omega_2 = +\frac{R}{2L} + \sqrt{\left(\frac{R}{2L}\right)^2 + \frac{1}{LC}} . \]
+    <p>The <b>bandwidth</b> \(\beta\) (beta) is the distance between them. The square roots cancel in the difference, and the product is a difference of squares:</p>
+    \[ \beta = \omega_2 - \omega_1 = \frac{R}{L}, \qquad \omega_1\,\omega_2 = \frac{1}{LC} = \omega_0^2 . \]
+    <p>So \(\omega_0\) is the <b>geometric mean</b> of the half-power frequencies, not their average, and</p>
+    \[ Q = \frac{\omega_0}{\beta} = \frac{f_0}{f_2 - f_1} . \]
+    <p>In terms of Q alone,</p>
+    \[ \omega_{1,2} = \omega_0\left[\sqrt{1 + \frac{1}{4Q^2}} \mp \frac{1}{2Q}\right] . \]
+    <p>When Q is large, \(1/(4Q^2)\) is negligible beside 1, and the half-power frequencies sit almost symmetrically about resonance:</p>
+    \[ \omega_1 \approx \omega_0 - \frac{\beta}{2}, \qquad \omega_2 \approx \omega_0 + \frac{\beta}{2} \qquad (Q \gtrsim 10). \]
+
+    <h3>The shape of the curve</h3>
+    <p>Divide the current by its value at resonance and express everything through Q and \(\omega/\omega_0\):</p>
+    \[ \frac{|\mathbf{I}|}{V_s/R} = \frac{1}{\sqrt{1 + Q^2\left(\dfrac{\omega}{\omega_0} - \dfrac{\omega_0}{\omega}\right)^{2}}} . \]
+    <p>Every series resonant circuit with the same Q has this curve, whatever its L and C. It is symmetric on a logarithmic frequency axis, because replacing \(\omega/\omega_0\) by its reciprocal leaves it unchanged.</p>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="qSliders"></div>
+      <svg id="qPlot" class="plotsvg" viewBox="0 0 480 290" role="img" aria-label="Normalized current curves for several values of Q"></svg>
+      <dl class="readout" id="qOut"></dl>
+      <figcaption>Normalized response for Q of 1, 3, 10 and 30 (gray) and for the value you choose (blue). The dashed line is 0.707. Compare the exact half-power ratios with the high-Q approximation at Q = 1, then at Q = 10.</figcaption>
+    </figure>
+
+    <h3>Q and the step response</h3>
+    <p>The same R, L and C, driven by a voltage step instead of a sinusoid, obey a differential equation whose characteristic equation is \(s^2 + (R/L)s + 1/(LC) = 0\). The neper frequency is \(\alpha\) (alpha) \(= R/2L\), and the damping ratio is \(\zeta\) (zeta) \(= \alpha/\omega_0\). Comparing with \(\beta = R/L\):</p>
+    <div class="def"><span class="tag">Resonance and damping</span>
+      \[ \beta = 2\alpha, \qquad \zeta = \frac{\alpha}{\omega_0} = \frac{1}{2Q} \]
+      Underdamped (the step response rings) when \(Q &gt; \tfrac12\); critically damped at \(Q = \tfrac12\); overdamped when \(Q &lt; \tfrac12\).
+    </div>
+    <p>A circuit with a narrow resonance rings for a long time. The ringing frequency is \(\omega_d = \omega_0\sqrt{1 - 1/(4Q^2)}\), and its envelope \(e^{-\alpha t}\) falls to about \(e^{-\pi}\), 4% of its starting value, after roughly Q cycles. <a href="second-order-circuits.html">Second-Order Circuits</a> derives these responses, and <a href="../labs/L8-rlc/index.html">Lab 8</a> measures them.</p>
+
+    <div class="example">
+      <h3>Designing for a frequency and a bandwidth</h3>
+      <p>Using a 33 mH inductor with 40 Ω of winding resistance and a generator with 50 Ω output resistance, design a series circuit with \(f_0\) near 20 kHz and a bandwidth near 2 kHz.</p>
+      <div class="sol">
+        <p>Capacitor: \(C = 1/(\omega_0^2 L) = 1/\left[(2\pi\cdot 20000)^2(0.033)\right] = 1.92\) nF. Use the standard value 1.8 nF, which gives \(f_0 = 20.65\) kHz.</p>
+        <p>Loop resistance: \(R = \beta L = 2\pi(2000)(0.033) = 415\,\Omega\).</p>
+        <p>The source and winding already supply \(90\,\Omega\), so the resistor is \(415 - 90 = 325\,\Omega\). Use 324 Ω.</p>
+        <p>Check with \(R = 414\,\Omega\): \(\beta/2\pi = R/2\pi L = 1.997\) kHz and \(Q = 20.65/1.997 = 10.34\). The exact half-power frequencies are \(f_1 = 19.68\) kHz and \(f_2 = 21.67\) kHz.</p>
+        <p>Only the voltage across the 324 Ω resistor can be probed, not the rest of the loop resistance. The peak band-pass gain relative to the generator's open-circuit voltage is therefore \(324/414 = 0.783\), not 1.</p>
+      </div>
+    </div>
+    <details class="try"><summary>The resistance of a series circuit is halved. What happens to \(f_0\), \(\beta\), Q and the capacitor voltage at resonance?</summary>
+      <p>\(f_0\) is unchanged, \(\beta\) is halved, Q doubles, and the capacitor voltage doubles.</p></details>
+  </section>
+
+  <!-- ───────── 4 ───────── -->
+  <section id="filters">
+    <h2>Band-Pass and Band-Reject Filters</h2>
+    <p>The series circuit is a voltage divider, and which part of it you call the output decides what kind of filter it is.</p>
+    <figure>
+      <svg id="figFilter" class="sch" viewBox="0 0 400 220" role="img" aria-label="Series circuit with the inductor and capacitor on top and the resistor to ground; the voltage across the resistor and the voltage across the inductor and capacitor together are marked"></svg>
+      <figcaption>One circuit, two outputs. \(v_R\) is the band-pass output; \(v_{LC}\), across L and C together, is the band-reject output.</figcaption>
+    </figure>
+    <p>Across R, the divider rule gives the <b>band-pass</b> transfer function</p>
+    \[ H_{bp}(j\omega) = \frac{\mathbf{V}_R}{\mathbf{V}_s} = \frac{R}{R + j(\omega L - 1/\omega C)} = \frac{j\omega\,\beta}{\omega_0^2 - \omega^2 + j\omega\,\beta} . \]
+    <p>Its magnitude is 1 at \(\omega_0\), \(1/\sqrt2\) (that is, \(-3.01\) decibels, dB) at \(\omega_1\) and \(\omega_2\), and it falls toward zero at both ends: at low frequency the capacitor blocks, at high frequency the inductor does.</p>
+    <p>Across L and C together, the output is the rest of the source voltage, \(\mathbf{V}_s - \mathbf{V}_R\), which gives the <b>band-reject</b> (notch) transfer function</p>
+    \[ H_{br}(j\omega) = 1 - H_{bp} = \frac{\omega_0^2 - \omega^2}{\omega_0^2 - \omega^2 + j\omega\,\beta} . \]
+    <p>It is zero at \(\omega_0\), approaches 1 far from it, and has the same half-power frequencies and bandwidth. Because \(H_{bp}\) is all resistive drop and \(H_{br}\) all reactive drop, the two are 90° apart and \(|H_{bp}|^2 + |H_{br}|^2 = 1\).</p>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="fSliders"></div>
+      <div class="legend">
+        <span><i style="background:#f5d547"></i>v<sub>s</sub> source</span>
+        <span><i style="background:#4fd1e8"></i>v<sub>R</sub> band-pass</span>
+        <span><i style="background:#f58bd0"></i>v<sub>LC</sub> band-reject</span>
+      </div>
+      <svg id="fScope" class="plotsvg" viewBox="0 0 500 340" role="img" aria-label="Oscilloscope screen with the source voltage and the band-pass and band-reject outputs"></svg>
+      <svg id="fPlot" class="plotsvg" viewBox="0 0 480 260" role="img" aria-label="Band-pass and band-reject gain against frequency"></svg>
+      <dl class="readout" id="fOut"></dl>
+      <figcaption>Ideal parts, L = 2.2 mH and C = 4.7 nF, 1 V amplitude. Sweep the frequency through resonance: one output grows as the other shrinks, and their sum is the yellow trace at every instant. The amplitudes do not add to 1 V, because the two outputs are 90° apart. Then change R to widen or narrow both bands.</figcaption>
+    </figure>
+
+    <p>A source resistance \(R_s\) and a winding resistance \(R_w\) change both filters. With \(R_{tot} = R + R_s + R_w\), the bandwidth is \(R_{tot}/L\), the band-pass peak drops to \(R/R_{tot}\), and the notch, measured across the capacitor and the real inductor, bottoms out at \(R_w/R_{tot}\) instead of zero.</p>
+
+    <div class="example">
+      <h3>Filter figures with real resistances</h3>
+      <p>The circuit has L = 2.2 mH with \(R_w = 12\,\Omega\), C = 4.7 nF, R = 221 Ω and a source with \(R_s = 50\,\Omega\). Find \(f_0\), Q, the bandwidth, the band-pass peak gain and the notch depth, both relative to the source voltage.</p>
+      <svg id="figEx4" class="sch wide" viewBox="0 0 520 190" role="img" aria-label="Source with 50 ohm resistance, inductor with 12 ohm winding resistance, capacitor and 221 ohm resistor in series"></svg>
+      <div class="sol">
+        <p>\(f_0 = 1/\left(2\pi\sqrt{(2.2\,\text{mH})(4.7\,\text{nF})}\right) = 49.49\) kHz.</p>
+        <p>\(R_{tot} = 221 + 50 + 12 = 283\,\Omega\). \(Q = \omega_0 L/R_{tot} = 2.418\). Bandwidth \(= f_0/Q = 20.47\) kHz.</p>
+        <p>Band-pass peak: \(221/283 = 0.781\), which is \(-2.15\) dB.</p>
+        <p>Notch, across capacitor plus winding: \(12/283 = 0.0424\), which is \(-27.5\) dB. The source resistance is not inside the output, but it still adds to the bandwidth.</p>
+        <p>Check: at \(f_0\) the two outputs are in phase (both resistive), and \(0.781 + 0.042 = 0.823 = 1 - 50/283\). The remaining \(0.177\) is across \(R_s\).</p>
+      </div>
+    </div>
+    <div class="bench"><span class="tag">Bench note</span>One lead of the function generator and the ground clips of the oscilloscope are all connected to earth ground. With R at the ground end, \(v_R\) can be probed directly, and \(v_{LC}\) is the difference of two channels (CH1 − CH2, with the math function). To probe the notch directly, swap the positions so the LC pair is at the ground end. The <a href="../projects/P2-ac.html">Design Project II page</a> has an LC response explorer that includes source and winding resistance, and <a href="active-filters.html">Op Amp Circuits with Capacitors</a> covers filters that use no inductor.</div>
+    <details class="try"><summary>Which output would you use to remove one interfering tone from a signal, and what limits how completely it is removed?</summary>
+      <p>The band-reject output, across L and C. The winding resistance limits it: the gain at \(f_0\) is \(R_w/R_{tot}\), not zero.</p></details>
+  </section>
+
+  <!-- ───────── 5 ───────── -->
+  <section id="parallel">
+    <h2>The Parallel RLC Circuit</h2>
+    <p>Put R, L and C in parallel and drive them with a sinusoidal current source \(\mathbf{I}_s\). All three share one voltage, so admittances add:</p>
+    <figure>
+      <svg id="figPar" class="sch" viewBox="0 0 440 190" role="img" aria-label="Current source driving a resistor, an inductor and a capacitor in parallel"></svg>
+      <figcaption>The parallel RLC circuit and its branch currents.</figcaption>
+    </figure>
+    \[ Y(j\omega) = \frac1R + j\left(\omega C - \frac{1}{\omega L}\right), \qquad \mathbf{V} = \frac{\mathbf{I}_s}{Y} . \]
+    <p>The imaginary part vanishes at the same \(\omega_0 = 1/\sqrt{LC}\). There \(|Y|\) is smallest, so the impedance is <b>largest</b> and equal to R, and the voltage is \(I_sR\). The branch currents are</p>
+    \[ \mathbf{I}_C = j\omega_0 C\,R\,\mathbf{I}_s = jQ\,\mathbf{I}_s, \qquad \mathbf{I}_L = \frac{R\,\mathbf{I}_s}{j\omega_0 L} = -jQ\,\mathbf{I}_s, \qquad Q = \omega_0 RC = \frac{R}{\omega_0 L} = R\sqrt{\frac{C}{L}} . \]
+    <p>Each reactive branch carries Q times the source current. The two currents are opposite, so they circulate between L and C and do not pass through the source. Below resonance the inductor carries the larger current and the circuit is inductive; above it the capacitor does.</p>
+    <p>The energy definition gives the same Q: the stored energy is \(\tfrac12 C V_m^2\) and the loss per cycle is \(\tfrac12 (V_m^2/R)\,T\). Note that here a <b>large</b> resistance means a high Q, because a large parallel resistor takes little current and dissipates little.</p>
+    <p>The half-power derivation repeats with \(Y\) in place of \(Z\): \(|\mathbf{V}|\) is \(1/\sqrt2\) of its maximum when \(\omega C - 1/(\omega L) = \pm 1/R\). Therefore \(\beta = 1/(RC)\), \(\omega_1\omega_2 = \omega_0^2\) and \(Q = \omega_0/\beta\).</p>
+
+    <p>The two circuits are <b>duals</b>: every statement about one becomes a statement about the other when voltage and current, series and parallel, L and C, and R and \(1/R\) are exchanged.</p>
+    <div class="tw"><table>
+      <tr><th></th><th>Series RLC</th><th>Parallel RLC</th></tr>
+      <tr><td>Resonant frequency \(\omega_0\)</td><td>\(1/\sqrt{LC}\)</td><td>\(1/\sqrt{LC}\)</td></tr>
+      <tr><td>Impedance at \(\omega_0\)</td><td>smallest, R</td><td>largest, R</td></tr>
+      <tr><td>Quantity larger than the source</td><td>\(V_L = V_C = QV_s\)</td><td>\(I_L = I_C = QI_s\)</td></tr>
+      <tr><td>Quality factor Q</td><td>\(\omega_0 L/R\)</td><td>\(R/(\omega_0 L)\)</td></tr>
+      <tr><td>Bandwidth \(\beta\)</td><td>\(R/L\)</td><td>\(1/(RC)\)</td></tr>
+      <tr><td>\(\alpha\), step response</td><td>\(R/(2L)\)</td><td>\(1/(2RC)\)</td></tr>
+    </table></div>
+
+    <div class="example">
+      <h3>A parallel circuit at resonance</h3>
+      <p>A current source of amplitude 0.500 mA drives 22.1 kΩ, 1.0 mH and 1.0 nF in parallel. Find \(f_0\), Q, the bandwidth, the voltage and the inductor current at resonance.</p>
+      <svg id="figEx5" class="sch" viewBox="0 0 440 180" role="img" aria-label="Current source of 0.5 milliamperes with 22.1 kilohms, 1 millihenry and 1 nanofarad in parallel"></svg>
+      <div class="sol">
+        <p>\(f_0 = 1/\left(2\pi\sqrt{(1\,\text{mH})(1\,\text{nF})}\right) = 159.2\) kHz, and \(\sqrt{L/C} = 1000\,\Omega\).</p>
+        <p>\(Q = R\sqrt{C/L} = 22100/1000 = 22.1\). Bandwidth \(= f_0/Q = 7.202\) kHz.</p>
+        <p>\(V = I_sR = (0.500\,\text{mA})(22.1\,\text{k}\Omega) = 11.05\) V amplitude.</p>
+        <p>\(I_L = QI_s = 11.05\) mA amplitude, 22 times the source current.</p>
+        <p>Check: \(V/(\omega_0 L) = 11.05/1000 = 11.05\) mA.</p>
+      </div>
+    </div>
+    <div class="bench"><span class="tag">Bench note</span>A bench function generator is a voltage source with 50 Ω in series. A large resistor in series with it, much larger than the parallel circuit's impedance, approximates a current source. Without that resistor the 50 Ω source resistance is effectively in parallel with the circuit and lowers Q to almost nothing. The probe matters too: a 10× probe adds about 10 MΩ and 10 to 20 pF across whatever it touches. <a href="../labs/L5-ac-power/index.html">Lab 5</a> has a parallel RLC explorer with branch current phasors.</div>
+    <details class="try"><summary>What resistance gives the highest Q in the parallel circuit, and in the series circuit?</summary>
+      <p>Parallel: the largest (an open circuit in place of R). Series: the smallest (a short circuit in place of R). Both remove the loss.</p></details>
+  </section>
+
+  <!-- ───────── 6 ───────── -->
+  <section id="practical">
+    <h2>A Real Inductor in a Parallel Circuit</h2>
+    <p>An inductor is a coil of wire, and the wire has resistance \(R_w\) in <b>series</b> with its inductance. A capacitor across a real inductor (a "tank" circuit) therefore is not quite the parallel RLC circuit.</p>
+    <figure>
+      <svg id="figTank" class="sch wide" viewBox="0 0 520 190" role="img" aria-label="Left: a capacitor across a series combination of winding resistance and inductance. Right: the equivalent parallel resistor, inductor and capacitor"></svg>
+      <figcaption>Left, the practical circuit. Right, a parallel circuit with the same admittance at one frequency.</figcaption>
+    </figure>
+    <h3>Series to parallel conversion</h3>
+    <p>The admittance of the inductor branch is found by multiplying top and bottom by the complex conjugate:</p>
+    \[ \frac{1}{R_w + j\omega L} = \frac{R_w}{R_w^2 + \omega^2L^2} - j\,\frac{\omega L}{R_w^2 + \omega^2L^2} . \]
+    <p>The real part is the conductance of a resistor \(R_p\) and the imaginary part the susceptance of an inductor \(L_p\), both in parallel. With \(Q_s = \omega L/R_w\), the quality factor of the coil alone at that frequency,</p>
+    <div class="def"><span class="tag">Series to parallel, at one frequency</span>
+      \[ R_p = \frac{R_w^2 + \omega^2L^2}{R_w} = R_w\,(1 + Q_s^2), \qquad L_p = L\left(1 + \frac{1}{Q_s^2}\right) \]
+      When \(Q_s \ge 10\): \(R_p \approx Q_s^2R_w\) and \(L_p \approx L\).
+    </div>
+    <p>A few ohms in series is therefore equivalent to a large resistance in parallel: 5 Ω of winding resistance with \(Q_s = 40\) acts like 8 kΩ across the capacitor. The values of \(R_p\) and \(L_p\) change with frequency, so the conversion is exact only at the frequency where it is evaluated.</p>
+
+    <h3>The shifted resonant frequency</h3>
+    <p>Define resonance as the frequency where the impedance is purely resistive. The total susceptance is zero when</p>
+    \[ \omega C = \frac{\omega L}{R_w^2 + \omega^2L^2} \quad\Longrightarrow\quad R_w^2 + \omega^2 L^2 = \frac{L}{C}, \]
+    \[ \omega_r = \sqrt{\frac{1}{LC} - \left(\frac{R_w}{L}\right)^2} = \omega_0\sqrt{1 - \frac{1}{Q_0^2}}, \qquad Q_0 = \frac{\omega_0 L}{R_w} . \]
+    <p>The resonance is lower than the ideal \(\omega_0\), and for \(Q_0 \le 1\) there is none. The impedance there follows from the same condition:</p>
+    \[ Z(\omega_r) = R_p = \frac{R_w^2 + \omega_r^2L^2}{R_w} = \frac{L}{R_wC} = Q_0^2 R_w . \]
+    <div class="warn"><span class="tag">Two frequencies</span>In this circuit the frequency of largest \(|Z|\) is not exactly the frequency of zero phase. The peak lies at \(\omega_m^2 = \dfrac{1}{LC}\sqrt{1 + \dfrac{2R_w^2C}{L}} - \left(\dfrac{R_w}{L}\right)^2\), between \(\omega_r\) and \(\omega_0\) and very close to \(\omega_0\). State which one you measured. When \(Q_0 \ge 10\) all three agree to within about 0.5%.</div>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="tkSliders"></div>
+      <div class="legend">
+        <span><i style="background:#2a62a8"></i>practical circuit</span>
+        <span><i style="background:#b8521c"></i>parallel RLC with fixed R<sub>p</sub> = L/(R<sub>w</sub>C)</span>
+        <span class="dim">dashed lines: f<sub>0</sub> ideal, f<sub>r</sub> zero phase; dot: largest |Z|</span>
+      </div>
+      <svg id="tkMag" class="plotsvg" viewBox="0 0 480 270" role="img" aria-label="Impedance magnitude of the practical parallel circuit against frequency"></svg>
+      <svg id="tkPhase" class="plotsvg" viewBox="0 0 480 220" role="img" aria-label="Impedance angle of the practical parallel circuit against frequency"></svg>
+      <dl class="readout" id="tkOut"></dl>
+      <figcaption>A 1 mH inductor with adjustable winding resistance across a capacitor. At small R<sub>w</sub> the two curves coincide. Raise R<sub>w</sub> until the zero-phase frequency separates from the ideal one, and note that the peak moves much less. At low frequency the practical circuit tends to R<sub>w</sub>, not to zero.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>A tank with a low-Q coil</h3>
+      <p>A 100 nF capacitor is across a 1.0 mH inductor with \(R_w = 33\,\Omega\). Find \(f_0\), \(Q_0\), the zero-phase resonant frequency and the impedance there.</p>
+      <svg id="figEx6" class="sch" viewBox="0 0 320 190" role="img" aria-label="100 nanofarads across 33 ohms in series with 1 millihenry"></svg>
+      <div class="sol">
+        <p>\(f_0 = 1/\left(2\pi\sqrt{(1\,\text{mH})(100\,\text{nF})}\right) = 15.92\) kHz. \(Q_0 = \sqrt{L/C}/R_w = 100/33 = 3.030\).</p>
+        <p>\(f_r = f_0\sqrt{1 - 1/3.030^2} = 15.02\) kHz, 5.6% below \(f_0\).</p>
+        <p>\(Z(f_r) = L/(R_wC) = 0.001/(33 \times 10^{-7}) = 303.0\,\Omega\).</p>
+        <p>Check with the conversion: \(Q_s = 2\pi f_r L/R_w = 2.861\), so \(R_p = 33(1 + 2.861^2) = 303.0\,\Omega\).</p>
+        <p>The largest \(|Z|\) is 319 Ω, at 15.87 kHz.</p>
+      </div>
+    </div>
+    <p>With another resistor \(R\) across the tank, the total parallel resistance near resonance is \(R \parallel R_p\), and \(Q = (R\parallel R_p)/(\omega L_p)\). The coil's resistance sets a ceiling on Q that no external resistor can raise.</p>
+    <div class="bench"><span class="tag">Bench note</span>A DMM on the ohms range reads the direct-current (DC) winding resistance with the inductor out of the circuit. At high frequency the effective resistance is larger, because current crowds toward the surface of the wire (the skin effect) and a magnetic core has losses of its own, so a measured Q is often below \(\omega L/R_w\).</div>
+  </section>
+
+  <!-- ───────── 7 ───────── -->
+  <section id="practice">
+    <h2>Tolerance and Resonance in Practice</h2>
+    <h3>How far can the measured frequency be?</h3>
+    <p>A capacitor marked 10 nF ±5% may be anywhere from 9.5 to 10.5 nF, and inductors are often only ±10% or ±20%. Since \(f_0 \propto (LC)^{-1/2}\), taking the differential of \(\ln f_0\), with \(\Delta\) (capital delta) denoting a small change, gives</p>
+    \[ \frac{\Delta f_0}{f_0} \approx -\frac12\left(\frac{\Delta L}{L} + \frac{\Delta C}{C}\right). \]
+    <p>A part 10% high lowers the frequency by about 5%. The worst cases come from both parts being high or both low:</p>
+    \[ f_{\min} = \frac{f_0}{\sqrt{(1+t_L)(1+t_C)}}, \qquad f_{\max} = \frac{f_0}{\sqrt{(1-t_L)(1-t_C)}}, \]
+    <p>where \(t_L\) and \(t_C\) are the tolerances as fractions. With a high Q, this range can be much wider than the bandwidth: a circuit with Q = 30 has a bandwidth of 3.3% of \(f_0\), and parts 5% off move it out of its own passband. Find the resonance on the bench by sweeping; do not assume the calculated frequency.</p>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="tolSliders"></div>
+      <div class="controls"><button id="tolBuild">Build one from random parts</button></div>
+      <svg id="tolPlot" class="plotsvg" viewBox="0 0 480 280" role="img" aria-label="Resonance curves with the range of resonant frequencies allowed by the part tolerances shaded"></svg>
+      <dl class="readout" id="tolOut"></dl>
+      <figcaption>Nominal 15 mH and 10 nF. The shaded band holds every resonant frequency the tolerances allow; the gray curves are the two extremes. Raise Q and the curves narrow while the band does not, so the nominal curve no longer predicts the gain at \(f_0\). Press the button to draw one particular pair of parts.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>Is this reading within tolerance?</h3>
+      <p>A circuit built with 15 mH ±10% and 10 nF ±5% resonates at 13.62 kHz. Is that consistent with the parts? If the capacitor measures 9.78 nF, what is the inductance?</p>
+      <svg id="figEx7" class="sch" viewBox="0 0 380 190" role="img" aria-label="Series circuit with nominal 15 millihenries and 10 nanofarads"></svg>
+      <div class="sol">
+        <p>Nominal \(f_0 = 12.99\) kHz. \(f_{\min} = f_0/\sqrt{(1.10)(1.05)} = 12.09\) kHz and \(f_{\max} = f_0/\sqrt{(0.90)(0.95)} = 14.05\) kHz. The reading, 4.8% above nominal, is inside the range.</p>
+        <p>\(L = \dfrac{1}{(2\pi f)^2 C} = \dfrac{1}{(2\pi\cdot 13620)^2(9.78\times10^{-9})} = 13.96\) mH, which is 6.9% below 15 mH and within the inductor's tolerance.</p>
+        <p>Check: \(-\tfrac12(-6.9\% - 2.2\%) = +4.6\%\), close to the observed +4.8%.</p>
+      </div>
+    </div>
+
+    <h3>Where resonance shows up</h3>
+    <p><b>Radio tuning.</b> A receiver selects one station with a resonant circuit whose capacitance is varied. The amplitude-modulation (AM) broadcast band in North America runs from 530 to 1700 kHz. Since \(f_0 \propto 1/\sqrt{C}\), covering a frequency ratio of 3.2 takes a capacitance ratio of \(3.2^2 = 10.3\): with a 240 µH antenna coil, about 37 to 376 pF.</p>
+    <p><b>Ringing on a probe.</b> The ground lead of an oscilloscope probe is a loop with inductance, roughly 1 nH per millimeter, and it is in series with the probe's input capacitance. A 150 mm lead (about 150 nH) with 12 pF resonates near 119 MHz. A fast edge excites this resonance, and the screen shows ringing that belongs to the probe, not to the circuit. A ground spring of about 15 nH moves the resonance to about 375 MHz. See <a href="inside-the-instruments.html">Inside the Instruments</a>.</p>
+    <p><b>Power-factor correction.</b> A motor is an inductive load. A capacitor across it, chosen so that its current cancels the reactive part of the load current, makes the combination resonant at the line frequency of 60 Hz. The line current is then smallest for the same power delivered. <a href="ac-power.html">Power in AC Circuits</a> has the calculation. Resonance can also be unwanted in power systems: capacitor banks and transformer inductance can resonate at a harmonic of the line frequency and produce large currents.</p>
+    <p><b>Supply bypassing.</b> A real capacitor has a little series inductance, so it is a series RLC circuit with its own resonant frequency, above which it behaves as an inductor.</p>
+    <details class="try"><summary>An inductor is 8% high and the capacitor is 8% low. Roughly where is the resonance?</summary>
+      <p>Very near nominal: the two errors nearly cancel in the product LC (1.08 × 0.92 = 0.994), so \(f_0\) is about 0.3% high. The characteristic impedance, which depends on L/C, is about 8% high.</p></details>
+  </section>
+
+  <section class="summary nonum" id="summary">
+    <h2>Summary</h2>
+    <div class="tw"><table>
+      <tr><th>Quantity</th><th>Formula or definition</th></tr>
+      <tr><td>Resonant frequency</td><td>\(\omega_0 = 1/\sqrt{LC}\), \(f_0 = \omega_0/2\pi\)</td></tr>
+      <tr><td>Characteristic impedance</td><td>\(\sqrt{L/C} = \omega_0L = 1/(\omega_0C)\)</td></tr>
+      <tr><td>Quality factor, definition</td><td>\(2\pi \times\) peak energy stored / energy lost per cycle</td></tr>
+      <tr><td>Series circuit</td><td>\(Z = R + j(\omega L - 1/\omega C)\), \(Q = \omega_0L/R\), \(\beta = R/L\), \(V_L = V_C = QV_s\) at \(\omega_0\)</td></tr>
+      <tr><td>Parallel circuit</td><td>\(Y = 1/R + j(\omega C - 1/\omega L)\), \(Q = R/(\omega_0L)\), \(\beta = 1/(RC)\), \(I_L = I_C = QI_s\) at \(\omega_0\)</td></tr>
+      <tr><td>Bandwidth and half-power frequencies</td><td>\(\beta = \omega_2 - \omega_1 = \omega_0/Q\), \(\omega_1\omega_2 = \omega_0^2\)</td></tr>
+      <tr><td>Half-power frequencies</td><td>\(\omega_{1,2} = \omega_0\left[\sqrt{1 + 1/4Q^2} \mp 1/2Q\right] \approx \omega_0 \mp \beta/2\) for high Q</td></tr>
+      <tr><td>Damping ratio</td><td>\(\zeta = 1/(2Q)\), \(\alpha = \beta/2\)</td></tr>
+      <tr><td>Band-pass, band-reject</td><td>\(H_{bp} = j\omega\beta/(\omega_0^2 - \omega^2 + j\omega\beta)\), \(H_{br} = 1 - H_{bp}\)</td></tr>
+      <tr><td>Series to parallel</td><td>\(R_p = R_w(1 + Q_s^2)\), \(L_p = L(1 + 1/Q_s^2)\), \(Q_s = \omega L/R_w\)</td></tr>
+      <tr><td>Capacitor across a real inductor</td><td>\(\omega_r = \omega_0\sqrt{1 - 1/Q_0^2}\), \(Z(\omega_r) = L/(R_wC)\), \(Q_0 = \omega_0L/R_w\)</td></tr>
+      <tr><td>Tolerance, small errors</td><td>\(\Delta f_0/f_0 \approx -\tfrac12(\Delta L/L + \Delta C/C)\)</td></tr>
+    </table></div>
+  </section>
+
+  <section class="nonum" id="exercises">
+    <h2>Exercises</h2>
+    <ol class="exercises">
+      <li>Find \(f_0\) and the characteristic impedance of 680 µH with 470 pF.
+        <details><summary>Answer</summary><p>\(f_0 = 1/(2\pi\sqrt{LC}) = 281.5\) kHz; \(\sqrt{L/C} = 1203\,\Omega\).</p></details></li>
+      <li>What capacitance resonates with 100 µH at 455 kHz? What is the nearest E12 value, and what frequency does it give?
+        <details><summary>Answer</summary><p>\(C = 1/\left[(2\pi f_0)^2L\right] = 1.224\) nF. The nearest E12 value is 1.2 nF, giving 459.4 kHz.</p></details></li>
+      <li>A series circuit has L = 1.5 mH, C = 680 pF and a total resistance of 30 Ω. Find \(f_0\), Q, the bandwidth in hertz and the capacitor voltage at resonance for a 0.200 V amplitude source.
+        <details><summary>Answer</summary><p>\(f_0 = 157.6\) kHz. \(Q = \sqrt{L/C}/R = 1485/30 = 49.51\). Bandwidth \(= R/(2\pi L) = 3.183\) kHz. \(V_C = QV_s = 9.90\) V amplitude.</p></details></li>
+      <li>A series resonant circuit has measured half-power frequencies of 46.0 kHz and 54.0 kHz and L = 2.2 mH. Find \(f_0\), Q, the total resistance and C.
+        <details><summary>Answer</summary><p>\(f_0 = \sqrt{f_1f_2} = 49.84\) kHz (not 50.0). Bandwidth = 8.0 kHz, \(Q = 6.230\). \(R = 2\pi(8000)L = 110.6\,\Omega\). \(C = 1/\left[(2\pi f_0)^2L\right] = 4.635\) nF.</p></details></li>
+      <li>On the bench, the generator and resistor loop totals 150 Ω, with L = 6.8 mH and C = 3.3 nF, driven at resonance by 2.00 V peak-to-peak measured as the generator's open-circuit voltage. What peak-to-peak voltage appears across the capacitor, and what vertical scale would show it on an 8-division screen?
+        <details><summary>Answer</summary><p>\(f_0 = 33.60\) kHz and \(Q = \sqrt{L/C}/R = 1435/150 = 9.570\). \(V_C = 9.570 \times 2.00 = 19.14\) V peak-to-peak. At 5 V/div it fills 3.8 divisions. 2 V/div would need 9.6 divisions, which does not fit.</p></details></li>
+      <li>A series circuit has R = 270 Ω. At 18.0 kHz the oscilloscope shows the resistor voltage leading the source voltage by 35.0°. Is this above or below resonance, and what is the net reactance?
+        <details><summary>Answer</summary><p>The current leads the source, so the circuit is capacitive: 18.0 kHz is below resonance. \(X = -R\tan 35° = -189.1\,\Omega\).</p></details></li>
+      <li>A series circuit with \(f_0 = 40.0\) kHz and Q = 8.0 is driven by a square wave of very low frequency. Find the damping ratio, the ringing frequency after each edge and the percent overshoot of the capacitor voltage.
+        <details><summary>Answer</summary><p>\(\zeta = 1/(2Q) = 0.0625\). \(f_d = f_0\sqrt{1 - \zeta^2} = 39.92\) kHz. Overshoot \(= 100\,e^{-\pi\zeta/\sqrt{1-\zeta^2}} = 82.1\%\).</p></details></li>
+      <li>A notch circuit uses R = 1.00 kΩ, a source with 50 Ω output resistance and an inductor with \(R_w = 25\,\Omega\). By how many decibels, relative to the source, is the output across L and C down at resonance?
+        <details><summary>Answer</summary><p>\(|H| = R_w/(R + R_s + R_w) = 25/1075 = 0.02326\), so \(20\log_{10}|H| = -32.67\) dB.</p></details></li>
+      <li>A current source of 1.00 mA amplitude drives 10.0 kΩ, 330 µH and 330 pF in parallel. Find \(f_0\), Q, the bandwidth and the voltage and capacitor current at resonance.
+        <details><summary>Answer</summary><p>\(\sqrt{L/C} = 1000\,\Omega\) and \(f_0 = 482.3\) kHz. \(Q = 10.0\), bandwidth 48.23 kHz. \(V = 10.0\) V, \(I_C = QI_s = 10.0\) mA amplitude.</p></details></li>
+      <li>A tank has L = 470 µH with \(R_w = 6.0\,\Omega\) and C = 1.0 nF. Find \(f_0\), \(Q_0\) and \(R_p\). Then find Q when a 100 kΩ resistor is placed across the tank.
+        <details><summary>Answer</summary><p>\(f_0 = 232.2\) kHz, \(Q_0 = 685.6/6.0 = 114.3\), so \(f_r \approx f_0\) and \(L_p \approx L\). \(R_p = L/(R_wC) = 78.33\) kΩ. With 100 kΩ across it, \(R = 78.33 \parallel 100 = 43.93\) kΩ and \(Q = R/\sqrt{L/C} = 64.07\).</p></details></li>
+      <li>An LC circuit uses parts of ±5% each. Give the worst-case range of \(f_0\) relative to nominal. If instead the measured resonance is 3.0% low and the inductor is known to be exact, how far is the capacitor from nominal?
+        <details><summary>Answer</summary><p>From \(1/1.05 = 0.9524\) to \(1/0.95 = 1.0526\): 4.8% low to 5.3% high. A 3.0% low frequency means \(C/C_{nom} = 1/0.97^2 = 1.063\): 6.3% high, outside a ±5% part.</p></details></li>
+      <li>A 120 V RMS, 60 Hz motor draws 600 W at a power factor of 0.72 lagging. What capacitance in parallel makes the line current smallest, and what are the line currents before and after?
+        <details><summary>Answer</summary><p>Reactive power \(Q_{load} = P\tan(\cos^{-1}0.72) = 578.3\) VAR (volt-amperes reactive). \(C = Q_{load}/(\omega V^2) = 578.3/(376.99 \times 14400) = 106.5\) µF. Line current falls from \(600/(120 \times 0.72) = 6.944\) A to \(600/120 = 5.000\) A.</p></details></li>
+      <li>You want to locate the resonance of a series circuit with Q = 20 and \(f_0\) near 25 kHz. By how much does the resistor voltage amplitude change if the generator is off resonance by 0.25%, and by how much does its phase change? Which would you watch?
+        <details><summary>Answer</summary><p>With \(x = Q(\omega/\omega_0 - \omega_0/\omega) \approx 2Q(0.0025) = 0.100\): the amplitude is \(1/\sqrt{1+x^2} = 0.995\), a 0.5% change that is hard to see on a screen. The phase is \(\tan^{-1}x = 5.7°\), a time shift of 0.63 µs, which is visible at 1 µs/div. Watch the phase.</p></details></li>
+    </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="resonance.js"></script>
+</body>
+</html>

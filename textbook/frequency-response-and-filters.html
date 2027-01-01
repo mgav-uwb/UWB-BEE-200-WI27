@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frequency Response and Passive Filters · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+<style>
+  .sch{width:100%;max-width:460px}
+  .sch.small{max-width:400px}
+  .graph{width:100%}
+  figure.live .row{gap:12px}
+  figure.live .row > *{flex-basis:280px}
+  /* positioned, so that KaTeX's hidden MathML stays inside the scroll box */
+  .scroll{overflow-x:auto;position:relative}
+  .scroll table{min-width:470px}
+</style>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>Frequency Response and Passive Filters</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>A circuit with capacitors or inductors treats sinusoids of different frequencies differently: it changes both the amplitude and the phase of each by an amount that depends on the frequency. A circuit built to use this dependence is a filter, and the simplest filters are voltage dividers made of one resistor (R) and one capacitor (C) or inductor (L).</p>
+    <p><strong>Before this chapter:</strong> <a href="sinusoids-and-signals.html">Sinusoids and Periodic Signals</a>, <a href="capacitors-and-inductors.html">Capacitors and Inductors</a>, and <a href="phasors-and-impedance.html">Phasors and Impedance</a>.</p>
+    <p><strong>After this chapter you can:</strong></p>
+    <ul>
+      <li>write the transfer function of a first-order RC or RL circuit and evaluate its magnitude and phase at any frequency;</li>
+      <li>say from the circuit alone whether it is low-pass or high-pass, and find its cutoff frequency;</li>
+      <li>choose part values for a required cutoff frequency;</li>
+      <li>sketch a Bode plot with straight lines and state how far the lines are from the exact curve;</li>
+      <li>predict what a source resistance, a load or a second filter section does to the response;</li>
+      <li>measure a frequency response with a function generator and an oscilloscope.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <section id="transfer-function">
+    <h2>The Transfer Function</h2>
+    <p>Drive a linear circuit with a sinusoid of angular frequency \(\omega\) (omega, in radians per second) and wait for the transient to die out. Every voltage and current is then a sinusoid of that same frequency. Only the amplitudes and phase angles differ from place to place, so one complex number, the ratio of two phasors, describes what the circuit does to that sinusoid.</p>
+    <div class="def"><span class="tag">Definition</span>
+      The <strong>transfer function</strong> is the output phasor divided by the input phasor, at each frequency:
+      \[ H(j\omega) = \frac{\mathbf{V}_o}{\mathbf{V}_i} = |H(j\omega)|\, e^{j\theta(\omega)} \]
+      The <strong>magnitude</strong> \(|H(j\omega)|\), also called the <strong>gain</strong>, is the ratio of the amplitudes. The <strong>phase angle</strong> \(\theta(\omega)\) (theta) is the phase of the output minus the phase of the input. Frequency in hertz (Hz) is \(f = \omega / 2\pi\), with \(\pi\) (pi) \(\approx 3.1416\).
+    </div>
+    <p>If the input is \(v_i(t) = V_m \cos(\omega t + \phi)\), with \(V_m\) the peak amplitude and \(\phi\) (phi) the input's own phase angle, the steady output is</p>
+    <p>\[ v_o(t) = |H(j\omega)|\,V_m \cos\big(\omega t + \phi + \theta(\omega)\big). \]</p>
+    <p>\(H(j\omega)\) is a property of the circuit: it does not depend on \(V_m\) or \(\phi\). The set of its values over all frequencies is the circuit's <strong>frequency response</strong>.</p>
+    <h3>Magnitude and phase on the oscilloscope</h3>
+    <p>With channel 1 (CH1) on the input and channel 2 (CH2) on the output, the magnitude is the ratio of the two peak-to-peak readings. The phase appears as a shift along the time axis. Let \(\Delta t\) (delta t) be the time of a rising zero crossing of the output minus the time of the nearest rising zero crossing of the input. One period is \(360^\circ\), so</p>
+    <p>\[ \theta = -360^\circ \cdot f\, \Delta t . \]</p>
+    <p>A positive \(\Delta t\) means the output crosses later: it <strong>lags</strong>, and \(\theta\) is negative. A negative \(\Delta t\) means the output <strong>leads</strong>.</p>
+    <div class="example">
+      <h3>A transfer function from two readings</h3>
+      <p>A filter is driven at 5.00 kHz. The oscilloscope reads 3.00 V peak to peak at the input and 1.86 V peak to peak at the output, and the output crosses zero 21.0 µs after the input. Find \(H(j\omega)\) at this frequency, then the output for an input of \(1.25\cos(\omega t)\) V at the same frequency.</p>
+      <figure>
+        <svg id="figEx1" class="sch small" viewBox="0 0 360 180" role="img" aria-label="A source driving a box labelled filter, with CH1 across the input terminals and CH2 across the output terminals"></svg>
+        <figcaption>The filter as a box between two pairs of terminals.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Magnitude: \(|H| = 1.86 / 3.00 = 0.620\).</p>
+        <p>Phase: \(\theta = -360^\circ \times 5000\,\text{Hz} \times 21.0\times10^{-6}\,\text{s} = -37.8^\circ\).</p>
+        <p>As a complex number, \(H = 0.620\,(\cos 37.8^\circ - j \sin 37.8^\circ) = 0.490 - j0.380\).</p>
+        <p>Output: \(v_o(t) = 0.620 \times 1.25 \cos(\omega t - 37.8^\circ) = 0.775\cos(\omega t - 37.8^\circ)\) V.</p>
+        <p>Check: the period is 200 µs, and 21.0 µs is a little over one tenth of it, consistent with an angle a little over \(36^\circ\).</p>
+      </div>
+    </div>
+    <details class="try"><summary>Quick question: the input amplitude is doubled. What happens to \(|H|\) and \(\theta\)?</summary>
+      <p>Nothing. Both phasors double in size only at the input and at the output, so their ratio is unchanged, as long as the circuit stays linear.</p>
+    </details>
+    <details class="try"><summary>Quick question: the output crosses zero a quarter period before the input does. What is \(\theta\)?</summary>
+      <p>\(+90^\circ\): the output is earlier, so it leads, and a quarter of \(360^\circ\) is \(90^\circ\).</p>
+    </details>
+  </section>
+
+  <section id="filter-shapes">
+    <h2>Filter Shapes</h2>
+    <p>A <strong>filter</strong> passes sinusoids in some range of frequencies and attenuates (reduces in amplitude) the others. The range it passes is the <strong>passband</strong>; the range it suppresses is the <strong>stopband</strong>. Four arrangements of the two have names. An ideal filter has a gain of exactly 1 in the passband, exactly 0 in the stopband, and an abrupt step between them at the <strong>cutoff frequency</strong>.</p>
+    <figure>
+      <svg id="figShapes" class="graph" viewBox="0 0 560 320" role="img" aria-label="Ideal magnitude against frequency for low-pass, high-pass, band-pass and band-reject filters"></svg>
+      <figcaption>Ideal magnitude responses. The shaded region is the passband; \(\omega_c\) marks a cutoff frequency.</figcaption>
+    </figure>
+    <div class="scroll"><table>
+      <tr><th>Filter</th><th>Passes</th><th>A use</th></tr>
+      <tr><td>Low-pass</td><td>\(\omega\) below \(\omega_c\)</td><td>removing high-frequency noise from a slow sensor signal</td></tr>
+      <tr><td>High-pass</td><td>\(\omega\) above \(\omega_c\)</td><td>removing a constant (DC, direct current) offset from an audio signal</td></tr>
+      <tr><td>Band-pass</td><td>\(\omega_{c1}\) to \(\omega_{c2}\)</td><td>selecting one radio station</td></tr>
+      <tr><td>Band-reject (band-stop)</td><td>everything except \(\omega_{c1}\) to \(\omega_{c2}\)</td><td>removing 60 Hz hum from a measurement</td></tr>
+    </table></div>
+    <p>No circuit with a finite number of parts has the ideal step. A real magnitude curve changes gradually, through a <strong>transition region</strong>, so where the passband ends has to be fixed by agreement.</p>
+    <div class="def"><span class="tag">Convention</span>
+      The <strong>cutoff frequency</strong> \(\omega_c\), or \(f_c = \omega_c/2\pi\), is where the magnitude has fallen to \(1/\sqrt2 \approx 0.707\) of its largest passband value:
+      \[ |H(j\omega_c)| = \frac{1}{\sqrt2}\, H_{\max} \]
+    </div>
+    <p>The choice of \(1/\sqrt2\) comes from power. A sinusoidal voltage of peak value \(V_m\) across a resistance \(R_o\) delivers the average power \(P = V_m^2 / 2R_o\). Reducing the amplitude by \(1/\sqrt2\) halves \(V_m^2\), so the power delivered to the same resistance is half of what it was in the passband. The cutoff frequency is therefore also called the <strong>half-power frequency</strong>.</p>
+    <details class="try"><summary>Quick question: a filter's passband gain is 0.80. What output amplitude marks its cutoff, for a 2.00 V input?</summary>
+      <p>The gain at cutoff is \(0.80/\sqrt2 = 0.566\), so the output is 1.13 V. The factor \(1/\sqrt2\) applies to the passband value the filter actually has, not to 1.</p>
+    </details>
+    <p>Band-pass and band-reject responses with a narrow band are made with an inductor and a capacitor together, and belong to <a href="resonance.html">Resonance</a>.</p>
+  </section>
+
+  <section id="rc-low-pass">
+    <h2>The RC Low-Pass Filter</h2>
+    <p>Place a resistor in series and a capacitor to ground, and take the output across the capacitor.</p>
+    <figure>
+      <svg id="figLp" class="sch" viewBox="0 0 360 180" role="img" aria-label="RC low-pass filter: series resistor R, then capacitor C to ground, output across C"></svg>
+      <figcaption>RC low-pass filter. The load draws no current.</figcaption>
+    </figure>
+    <p>Before any algebra, look at the two ends of the frequency axis. The capacitor's impedance is \(Z_C = 1/(j\omega C)\). As \(\omega \to 0\) it grows without limit: the capacitor is an open circuit, no current flows through \(R\), and the output equals the input. As \(\omega \to \infty\) it goes to zero: the capacitor shorts the output. Low frequencies pass and high frequencies do not.</p>
+    <p>Between the ends, the voltage-divider rule holds for impedances:</p>
+    <p>\[ H(j\omega) = \frac{Z_C}{R + Z_C} = \frac{1/(j\omega C)}{R + 1/(j\omega C)} = \frac{1}{1 + j\omega RC}. \]</p>
+    <p>The denominator is a complex number with real part 1 and imaginary part \(\omega RC\). The magnitude of a quotient is the quotient of the magnitudes, and its angle is the difference of the angles:</p>
+    <p>\[ |H(j\omega)| = \frac{1}{\sqrt{1 + (\omega RC)^2}}, \qquad \theta(\omega) = -\tan^{-1}(\omega RC). \]</p>
+    <p>The magnitude equals \(1/\sqrt2\) when \(\omega RC = 1\). At that frequency the resistance and the capacitive reactance \(1/\omega C\) are equal, and the angle is \(-\tan^{-1} 1 = -45^\circ\).</p>
+    <div class="def"><span class="tag">RC low-pass</span>
+      \[ \omega_c = \frac{1}{RC}, \qquad f_c = \frac{1}{2\pi RC}, \qquad H(j\omega) = \frac{1}{1 + j\,\omega/\omega_c} = \frac{1}{1 + j\,f/f_c} \]
+      At \(f_c\): \(|H| = 0.707\) and \(\theta = -45^\circ\).
+    </div>
+    <p>The second form shows that only the ratio \(f/f_c\) matters. Every RC low-pass filter has the same curve, moved along the frequency axis by its value of \(RC\).</p>
+    <details class="try"><summary>Quick question: can the output of this filter ever be larger than its input, or lead it?</summary>
+      <p>No to both. \(\sqrt{1+(\omega RC)^2} \ge 1\), so \(|H| \le 1\), and \(-\tan^{-1}(\omega RC)\) is never positive.</p>
+    </details>
+    <h3>The path of \(H(j\omega)\) in the complex plane</h3>
+    <p>Write \(x = f/f_c\). As \(x\) goes from 0 to \(\infty\), the complex number \(H = 1/(1+jx)\) moves from 1 to 0. Its distance from the point \(1/2\) does not change:</p>
+    <p>\[ H - \tfrac12 = \frac{2 - (1 + jx)}{2(1+jx)} = \frac{1 - jx}{2(1+jx)}, \qquad \left|H - \tfrac12\right| = \frac12 , \]</p>
+    <p>because \(1 - jx\) and \(1 + jx\) have the same magnitude. The path is a semicircle of radius \(1/2\), below the real axis since the phase is negative.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="cpSlider"></div>
+      <div class="row">
+        <svg id="cpPlane" class="graph" viewBox="0 0 400 280" role="img" aria-label="Complex plane with the semicircular path of H and an arrow to its value at the chosen frequency"></svg>
+        <div>
+          <svg id="cpMag" class="graph" viewBox="0 0 400 200" role="img" aria-label="Magnitude of H against frequency ratio with a marker"></svg>
+          <svg id="cpPhase" class="graph" viewBox="0 0 400 200" role="img" aria-label="Phase of H against frequency ratio with a marker"></svg>
+        </div>
+      </div>
+      <dl class="readout" id="cpOut"></dl>
+      <figcaption>One complex number, three views. Move \(f/f_c\) from 0.01 to 100: the length of the arrow is the magnitude graph and its angle is the phase graph. Notice that the arrow's tip spends two decades of frequency near each end of the semicircle and crosses most of it between \(0.1 f_c\) and \(10 f_c\).</figcaption>
+    </figure>
+    <div class="example">
+      <h3>Choosing parts for a cutoff frequency</h3>
+      <p>A sensor signal with content up to 200 Hz carries interference at 20 kHz. Design an RC low-pass filter with a cutoff near 1.0 kHz using a 33 nF capacitor, and find what it does to each of the two frequencies.</p>
+      <figure>
+        <svg id="figEx2" class="sch" viewBox="0 0 360 180" role="img" aria-label="RC low-pass filter with a 4.87 kilohm resistor and a 33 nanofarad capacitor"></svg>
+        <figcaption>The sensor filter.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Solve \(f_c = 1/(2\pi RC)\) for the resistance:</p>
+        <p>\[ R = \frac{1}{2\pi f_c C} = \frac{1}{2\pi (1000\,\text{Hz})(33\times10^{-9}\,\text{F})} = 4.82\,\text{k}\Omega. \]</p>
+        <p>The nearest 1% value (E96 series, \(\Omega\) is omega, the ohm) is 4.87 kΩ, giving \(f_c = 990\) Hz.</p>
+        <p>At 200 Hz, \(x = 200/990 = 0.202\): \(|H| = 1/\sqrt{1 + 0.202^2} = 0.980\) and \(\theta = -11.4^\circ\).</p>
+        <p>At 20 kHz, \(x = 20.2\): \(|H| = 0.0495\) and \(\theta = -87.2^\circ\).</p>
+        <p>The signal loses 2% of its amplitude and the interference is reduced to about one twentieth. Check: far above cutoff \(|H| \approx f_c/f = 990/20000 = 0.0495\).</p>
+      </div>
+    </div>
+    <h3>Waveforms at a single frequency</h3>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="wvSliders"></div>
+      <div class="row">
+        <svg id="wvTime" class="graph" viewBox="0 0 400 260" role="img" aria-label="Input and output voltage over two periods"></svg>
+        <svg id="wvBode" class="graph" viewBox="0 0 400 260" role="img" aria-label="Magnitude in volts per volt against frequency on a logarithmic axis, with a marker at the chosen frequency"></svg>
+      </div>
+      <dl class="readout" id="wvOut"></dl>
+      <figcaption>Input and output of an RC low-pass with a 1 V peak input. The time axis always spans two periods. Set the frequency to \(f_c\) and check the amplitude 0.707 V and the delay of one eighth of a period. Then raise it a decade: the output is small and lags by nearly a quarter period.</figcaption>
+    </figure>
+    <h3>The same circuit in time</h3>
+    <p>The product \(RC\) is the <strong>time constant</strong> \(\tau\) (tau) of the circuit, the quantity that sets how fast the capacitor charges after a step (<a href="first-order-circuits.html">First-Order Circuits</a>). So</p>
+    <p>\[ \omega_c = \frac{1}{\tau}. \]</p>
+    <p>A filter that cuts off at a low frequency is a circuit that responds slowly. After a step the capacitor voltage is \(V(1 - e^{-t/\tau})\), and the time it takes to climb from 10% to 90% of \(V\), the <strong>rise time</strong> \(t_r\), is</p>
+    <p>\[ t_r = \tau \ln 9 = 2.197\,\tau = \frac{2.197}{2\pi f_c} \approx \frac{0.35}{f_c}. \]</p>
+    <details class="try"><summary>Quick question: \(R\) is doubled and \(C\) is halved. What changes?</summary>
+      <p>Not the response from \(\mathbf{V}_i\) to \(\mathbf{V}_o\): \(RC\) is the same. The impedance seen by the source doubles, and the filter becomes more sensitive to a load, as shown under loading.</p>
+    </details>
+  </section>
+
+  <section id="high-pass-and-rl">
+    <h2>High-Pass and RL Filters</h2>
+    <h3>RC high-pass</h3>
+    <p>Exchange the two parts: capacitor in series, resistor to ground, output across the resistor. At low frequency the capacitor is open and nothing reaches the output; at high frequency it is a short and the whole input does. The divider rule gives</p>
+    <p>\[ H(j\omega) = \frac{R}{R + 1/(j\omega C)} = \frac{j\omega RC}{1 + j\omega RC}, \]</p>
+    <p>\[ |H| = \frac{\omega RC}{\sqrt{1 + (\omega RC)^2}}, \qquad \theta = 90^\circ - \tan^{-1}(\omega RC). \]</p>
+    <p>The cutoff is again \(\omega_c = 1/RC\), and the output now <em>leads</em> by \(45^\circ\) there. Because the two elements carry the same current and their voltages add to the input, the high-pass output is what the low-pass leaves behind:</p>
+    <p>\[ H_{\text{HP}} = \frac{jx}{1+jx} = 1 - \frac{1}{1+jx} = 1 - H_{\text{LP}}. \]</p>
+    <details class="try"><summary>Quick question: an RC high-pass filter is driven far below its cutoff, at \(f_c/20\). Roughly what are \(|H|\) and \(\theta\)?</summary>
+      <p>\(|H| \approx f/f_c = 0.05\), and \(\theta\) is near \(+90^\circ\) (\(87^\circ\)).</p>
+    </details>
+    <h3>RL filters</h3>
+    <p>An inductor's impedance, \(Z_L = j\omega L\), behaves the opposite way to a capacitor's: short at low frequency, open at high. So an inductor in series with a resistor to ground is a low-pass filter, and a resistor in series with an inductor to ground is a high-pass filter. For the low-pass,</p>
+    <p>\[ H(j\omega) = \frac{R}{R + j\omega L} = \frac{1}{1 + j\omega L/R}. \]</p>
+    <p>This is the RC low-pass expression with \(L/R\), the time constant of an RL circuit, in place of \(RC\). The two circuits are <strong>duals</strong> in this sense: same response, with \(\tau = L/R\).</p>
+    <figure>
+      <svg id="figFour" class="graph" viewBox="0 0 640 340" role="img" aria-label="The four first-order filters: RC low-pass, RL low-pass, RC high-pass and RL high-pass"></svg>
+      <figcaption>The four first-order filters. The top row is low-pass and the bottom row high-pass. The output is across the shunt element, on the right of each.</figcaption>
+    </figure>
+    <div class="scroll"><table>
+      <tr><th>Circuit</th><th>Series, shunt</th><th>\(H\), with \(x = f/f_c\)</th><th>\(\omega_c\)</th><th>\(\theta\) at \(f_c\)</th></tr>
+      <tr><td>RC low-pass</td><td>R, C</td><td>\(1/(1+jx)\)</td><td>\(1/RC\)</td><td>\(-45^\circ\)</td></tr>
+      <tr><td>RL low-pass</td><td>L, R</td><td>\(1/(1+jx)\)</td><td>\(R/L\)</td><td>\(-45^\circ\)</td></tr>
+      <tr><td>RC high-pass</td><td>C, R</td><td>\(jx/(1+jx)\)</td><td>\(1/RC\)</td><td>\(+45^\circ\)</td></tr>
+      <tr><td>RL high-pass</td><td>R, L</td><td>\(jx/(1+jx)\)</td><td>\(R/L\)</td><td>\(+45^\circ\)</td></tr>
+    </table></div>
+    <div class="warn"><span class="tag">Caution</span>A real inductor has a <strong>winding resistance</strong> \(R_w\), the resistance of its wire, in series with \(L\). In an RL low-pass it forms a divider with \(R\) even at DC, so the passband gain is \(R/(R+R_w)\) instead of 1, and \(\omega_c = (R+R_w)/L\). In an RL high-pass the output never falls to zero: its gain at DC is \(R_w/(R+R_w)\).</div>
+    <div class="example">
+      <h3>An RL high-pass filter</h3>
+      <p>An 825 Ω resistor and a 15 mH inductor form a high-pass filter. Find \(f_c\), and the magnitude and phase at 3.00 kHz. The inductor's winding resistance is 35 Ω: what is the gain at DC?</p>
+      <figure>
+        <svg id="figEx3" class="sch" viewBox="0 0 360 180" role="img" aria-label="RL high-pass filter: 825 ohm series resistor, 15 millihenry inductor to ground"></svg>
+        <figcaption>RL high-pass filter.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\(\omega_c = R/L = 825/0.015 = 55\,000\) rad/s, so \(f_c = 8.75\) kHz.</p>
+        <p>At 3.00 kHz, \(x = 3.00/8.75 = 0.343\):</p>
+        <p>\[ |H| = \frac{x}{\sqrt{1+x^2}} = 0.324, \qquad \theta = 90^\circ - \tan^{-1} 0.343 = 71.1^\circ. \]</p>
+        <p>With winding resistance, at DC the inductor is just \(R_w\): the gain is \(35/(825+35) = 0.041\), not zero. Check: the ideal phase lies between \(45^\circ\) and \(90^\circ\), as it must below the cutoff of a high-pass filter.</p>
+      </div>
+    </div>
+    <details class="try"><summary>Quick question: in an RL low-pass filter, which change raises the cutoff frequency: a larger \(L\) or a larger \(R\)?</summary>
+      <p>A larger \(R\): \(\omega_c = R/L\). This is the opposite of an RC filter, where a larger \(R\) lowers the cutoff.</p>
+    </details>
+    <h3>A square wave through a filter</h3>
+    <p>A square wave of amplitude \(A\) and fundamental frequency \(f\) is a sum of sinusoids, its <strong>harmonics</strong>, at the odd multiples of \(f\):</p>
+    <p>\[ v_i(t) = \frac{4A}{\pi}\left( \sin 2\pi f t + \tfrac13 \sin 2\pi (3f) t + \tfrac15 \sin 2\pi (5f) t + \cdots \right). \]</p>
+    <p>The circuit is linear, so each harmonic passes through on its own, multiplied by \(H\) at its own frequency, and the results add. A low-pass filter reduces the high harmonics, which are what make the edges sharp, and the corners round off. A high-pass filter reduces the low harmonics, which carry the flat tops, and the tops sag while the jumps survive.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div class="controls"><label>Filter <select id="sqKind"><option value="lp">low-pass</option><option value="hp">high-pass</option></select></label></div>
+      <div id="sqSlider"></div>
+      <svg id="sqPlot" class="graph" viewBox="0 0 640 280" role="img" aria-label="Square wave input and filtered output over two periods"></svg>
+      <dl class="readout" id="sqOut"></dl>
+      <div class="scroll"><table id="sqTable"></table></div>
+      <figcaption>A square wave of \(\pm 1\) V through a first-order filter, in the steady state. The slider sets \(f_c\) relative to the square wave's frequency. With the low-pass, compare \(f_c/f = 30\) (rounded corners only) with \(f_c/f = 0.1\) (a triangle). With the high-pass, notice that the output jumps by the full 2 V at every edge whatever \(f_c\) is.</figcaption>
+    </figure>
+    <div class="bench"><span class="tag">On the bench</span>The AC (alternating current) coupling of an oscilloscope channel is a high-pass filter inside the instrument, with a cutoff of a few hertz. A 20 Hz square wave viewed with AC coupling shows sloping tops that the circuit under test did not produce. See <a href="inside-the-instruments.html">Inside the Instruments</a>.</div>
+  </section>
+
+  <section id="bode-plots">
+    <h2>Decibels and Bode Plots</h2>
+    <p>Filter gains range over factors of thousands, and the frequencies of interest over several powers of ten. Both axes are therefore made logarithmic. Gain is quoted in <strong>decibels</strong> (dB):</p>
+    <div class="def"><span class="tag">Decibels</span>
+      \[ A_{\text{dB}} = 20 \log_{10} |H(j\omega)| \]
+      A <strong>decade</strong> is a factor of 10 in frequency; an <strong>octave</strong> is a factor of 2.
+    </div>
+    <div class="scroll"><table>
+      <tr><th>\(|H|\)</th><th>10</th><th>2</th><th>1</th><th>\(1/\sqrt2\)</th><th>0.5</th><th>0.1</th><th>0.01</th></tr>
+      <tr><td>dB</td><td>+20</td><td>+6.02</td><td>0</td><td>−3.01</td><td>−6.02</td><td>−20</td><td>−40</td></tr>
+    </table></div>
+    <p>The factor is 20 rather than 10 because decibels measure a power ratio, \(10\log_{10}(P_2/P_1)\), and power into a given resistance goes as voltage squared. The cutoff frequency is the "3 dB point". Magnitudes that multiply become decibel values that add.</p>
+    <p>A <strong>Bode plot</strong> (after Hendrik Bode, of Bell Telephone Laboratories) is a pair of graphs against frequency on a logarithmic axis: magnitude in decibels, and phase in degrees.</p>
+    <details class="try"><summary>Quick question: a voltage gain changes by \(-26\) dB. What is the ratio?</summary>
+      <p>\(-26 = -20 - 6\), so \(0.1 \times 0.5 = 0.05\).</p>
+    </details>
+    <h3>Straight-line approximations</h3>
+    <p>For the low-pass filter, \(A_{\text{dB}} = -10\log_{10}(1 + x^2)\) with \(x = f/f_c\). Each extreme is a straight line on these axes.</p>
+    <ul>
+      <li>For \(x \ll 1\) the 1 dominates: \(A_{\text{dB}} \approx 0\). A flat line.</li>
+      <li>For \(x \gg 1\) the \(x^2\) dominates: \(A_{\text{dB}} \approx -20\log_{10} x\). A line falling <strong>20 dB per decade</strong>. Per octave the fall is \(20\log_{10}2 = 6.02\) dB, so "6 dB per octave" names the same slope.</li>
+    </ul>
+    <p>The two lines, the <strong>asymptotes</strong>, meet at \(x = 1\). For this reason \(f_c\) is also called the <strong>corner</strong> or <strong>break frequency</strong>. The exact curve is farthest from the lines at the corner:</p>
+    <div class="scroll"><table>
+      <tr><th>Frequency</th><th>\(f_c/10\)</th><th>\(f_c/2\)</th><th>\(f_c\)</th><th>\(2f_c\)</th><th>\(10 f_c\)</th></tr>
+      <tr><td>Exact minus straight line</td><td>−0.04 dB</td><td>−0.97 dB</td><td>−3.01 dB</td><td>−0.97 dB</td><td>−0.04 dB</td></tr>
+    </table></div>
+    <p>The high-pass plot is the mirror image: rising 20 dB per decade below \(f_c\), flat above it.</p>
+    <p>For the phase, the usual approximation is flat up to \(f_c/10\), then a straight line of \(-45^\circ\) per decade through the exact value \(-45^\circ\) at \(f_c\), then flat from \(10 f_c\). It is wrong by at most \(5.7^\circ\). The phase starts to change a full decade before the magnitude has moved noticeably.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div class="controls">
+        <label>Type <select id="bdKind"><option value="lp">low-pass</option><option value="hp">high-pass</option></select></label>
+        <label>Corners <select id="bdCount"><option value="1">one</option><option value="2">two</option></select></label>
+      </div>
+      <div id="bdSliders"></div>
+      <div class="row">
+        <svg id="bdMag" class="graph" viewBox="0 0 400 280" role="img" aria-label="Exact and straight-line magnitude in decibels"></svg>
+        <svg id="bdPhase" class="graph" viewBox="0 0 400 280" role="img" aria-label="Exact and straight-line phase in degrees"></svg>
+      </div>
+      <dl class="readout" id="bdOut"></dl>
+      <figcaption>Bode asymptote builder. A constant gain \(K\) moves the whole magnitude plot up or down by \(20\log_{10}K\) and leaves the phase alone. With two corners the transfer functions multiply, so the straight lines add: the slope beyond both corners is 40 dB per decade. Bring the two corners together and watch the error at the corner double.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>Sketching a Bode plot from straight lines</h3>
+      <p>An amplifier of gain 5.00 is followed by a high-pass filter made of a 47 nF capacitor and a 21.5 kΩ resistor. The filter draws its current from the amplifier's output, which behaves as an ideal voltage source. Sketch the magnitude and find the frequency at which the overall gain is 1.</p>
+      <figure>
+        <svg id="figEx4" class="sch" viewBox="0 0 420 180" role="img" aria-label="Amplifier of gain 5 followed by a 47 nanofarad series capacitor and 21.5 kilohm shunt resistor"></svg>
+        <figcaption>Gain followed by a high-pass filter.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Corner: \(f_c = 1/(2\pi \times 21\,500 \times 47\times10^{-9}) = 158\) Hz. Passband level: \(20\log_{10}5.00 = 13.98\) dB.</p>
+        <p>The sketch is flat at 14 dB above 158 Hz and falls 20 dB per decade below it: −6 dB at 15.8 Hz.</p>
+        <p>Gain 1 is 0 dB, 13.98 dB below the passband. On the sloped line that is a factor of 5.00 below the corner: \(158/5 = 31.5\) Hz.</p>
+        <p>Check with the exact expression: \(5x/\sqrt{1+x^2} = 1\) gives \(x = 1/\sqrt{24}\), so \(f = 32.1\) Hz. The straight-line answer is 2% low.</p>
+      </div>
+    </div>
+    <p>A <a href="../labs/L6-filters/index.html#plotter">Bode plotter for measured data</a> is on the Lab 6 page. The same asymptotes, applied to any ratio of polynomials in \(s\), are developed in <a href="s-domain.html">The s Domain and Transfer Functions</a>.</p>
+    <details class="try"><summary>Quick question: a first-order low-pass reads −26 dB at 40 kHz, far above cutoff. What does it read at 160 kHz?</summary>
+      <p>160 kHz is two octaves above 40 kHz, so the gain is \(2 \times 6 = 12\) dB lower: about −38 dB.</p>
+    </details>
+  </section>
+
+  <section id="loading-and-cascading">
+    <h2>Loading and Cascading</h2>
+    <p>The transfer functions so far assume an ideal voltage source at the input and nothing connected to the output. A real source has an output resistance \(R_s\) (50 Ω for a typical function generator), and whatever receives the output has a resistance \(R_L\).</p>
+    <figure>
+      <svg id="figLoad" class="sch small" viewBox="0 0 380 180" role="img" aria-label="Source with series resistance Rs driving an RC low-pass with a load resistor across the capacitor"></svg>
+      <figcaption>Low-pass filter with source resistance and load.</figcaption>
+    </figure>
+    <p>For the low-pass filter, replace the source, \(R_s\), \(R\) and \(R_L\), which is everything around the capacitor, with their <a href="thevenin-and-norton.html">Thevenin equivalent</a>. Its voltage is \(\mathbf{V}_s R_L/(R_s + R + R_L)\) and its resistance is \((R_s + R)\parallel R_L\), where \(\parallel\) means "in parallel with". What remains is a plain RC low-pass:</p>
+    <div class="def"><span class="tag">Loaded RC low-pass</span>
+      \[ \frac{\mathbf{V}_o}{\mathbf{V}_s} = \frac{K}{1 + j\omega R_{\text{Th}} C}, \qquad K = \frac{R_L}{R_s + R + R_L}, \qquad R_{\text{Th}} = (R_s + R)\parallel R_L \]
+      Passband gain \(K\), cutoff \(f_c = 1/(2\pi R_{\text{Th}} C)\).
+    </div>
+    <p>A load lowers the passband gain and raises the cutoff frequency. A source resistance lowers both. For the high-pass filter (\(C\) in series, then \(R\) with \(R_L\) across it), writing \(R_p = R \parallel R_L\), the passband gain is \(R_p/(R_s + R_p)\) and the cutoff is \(f_c = 1/\big(2\pi (R_s + R_p) C\big)\): a load raises the cutoff here too.</p>
+    <p>If the input voltage is measured at the filter's own input terminals instead of at the source, \(R_s\) drops out of these expressions (set it to zero). The two definitions of "input" give different curves, so state which one a measurement uses.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div class="controls"><label>Filter <select id="ldKind"><option value="lp">low-pass</option><option value="hp">high-pass</option></select></label></div>
+      <div id="ldSliders"></div>
+      <svg id="ldPlot" class="graph" viewBox="0 0 640 300" role="img" aria-label="Magnitude of the ideal and the loaded filter against frequency"></svg>
+      <dl class="readout" id="ldOut"></dl>
+      <figcaption>A filter with \(R = 10\) kΩ and \(C = 1.5\) nF, driven through \(R_s\) and loaded by \(R_L\). Reduce \(R_L\) until it equals \(R\) and read the passband gain and cutoff. A common rule keeps \(R_L\) at least 10 times \(R\) and \(R_s\) at most a tenth of \(R\); set those and see what error remains.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>A loaded low-pass filter</h3>
+      <p>A filter made of 6.81 kΩ and 4.7 nF drives a circuit with an input resistance of 22 kΩ. The source resistance is negligible. Find the passband gain and cutoff with and without the load.</p>
+      <figure>
+        <svg id="figEx5" class="sch small" viewBox="0 0 380 180" role="img" aria-label="RC low-pass with 6.81 kilohm and 4.7 nanofarad, loaded by 22 kilohm"></svg>
+        <figcaption>The loaded filter.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Unloaded: gain 1, \(f_c = 1/(2\pi \times 6810 \times 4.7\times10^{-9}) = 4.97\) kHz.</p>
+        <p>Loaded: \(K = 22/(6.81+22) = 0.764\), which is −2.34 dB.</p>
+        <p>\(R_{\text{Th}} = 6.81 \parallel 22 = 5.20\) kΩ, so \(f_c = 1/(2\pi \times 5200 \times 4.7\times10^{-9}) = 6.51\) kHz.</p>
+        <p>Check: far above cutoff both filters have the gain \(1/(2\pi f R C)\), since \(K/R_{\text{Th}} = 1/R\). The load changes the passband and the corner, not the stopband.</p>
+      </div>
+    </div>
+    <details class="try"><summary>Quick question: a load is added to a low-pass filter and the gain well above cutoff is measured again. Does it change?</summary>
+      <p>Hardly. There the capacitor's impedance is far smaller than \(R_L\), so nearly all the current still goes through the capacitor. The load changes the passband gain and the cutoff.</p>
+    </details>
+    <h3>Two sections in a row</h3>
+    <p>To <strong>cascade</strong> two filters is to feed the output of the first into the input of the second. Put a buffer (an <a href="operational-amplifiers.html">operational amplifier</a>, or op amp, connected for a gain of 1) between them. It draws no current from section 1 and drives section 2 as an ideal source, so each section behaves as it does alone:</p>
+    <p>\[ H(j\omega) = H_1(j\omega)\, H_2(j\omega). \]</p>
+    <p>Decibel values add, phase angles add, and beyond both corners two low-pass sections fall 40 dB per decade. Without the buffer, section 2 is a load on section 1: it takes current through \(R_1\) and sits in parallel with \(C_1\). Section 1 no longer has the transfer function \(H_1\), and <strong>the product \(H_1 H_2\) is not the transfer function of the pair</strong>. The load here is not a resistor, so its effect changes with frequency.</p>
+    <figure>
+      <svg id="figCasc" class="sch" viewBox="0 0 440 340" role="img" aria-label="Two RC low-pass sections, first with a buffer between them, then connected directly"></svg>
+      <figcaption>Two low-pass sections with a buffer (top) and connected directly (bottom).</figcaption>
+    </figure>
+    <div class="example">
+      <h3>Buffered and unbuffered, in numbers</h3>
+      <p>Section 1 is 2.21 kΩ and 47 nF, section 2 is 2.21 kΩ and 10 nF. Find the gain at 3.00 kHz with and without a buffer.</p>
+      <figure>
+        <svg id="figEx6" class="sch" viewBox="0 0 440 180" role="img" aria-label="Two directly connected RC sections: 2.21 kilohm with 47 nanofarad, then 2.21 kilohm with 10 nanofarad"></svg>
+        <figcaption>The two sections connected directly.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Cutoffs of the sections alone: 1.53 kHz and 7.20 kHz. At 3.00 kHz the reactances are \(1/\omega C_1 = 1129\,\Omega\) and \(1/\omega C_2 = 5305\,\Omega\).</p>
+        <p><strong>Buffered.</strong> \(|H_1| = 0.4549\) and \(|H_2| = 0.9231\), so \(|H_1 H_2| = 0.420\) (−7.54 dB).</p>
+        <p><strong>Direct.</strong> Section 2 is the impedance \(2210 - j5305\,\Omega\), in parallel with \(C_1\)'s \(-j1129\,\Omega\). The parallel combination is \(60.8 - j952\,\Omega\). The voltage at the middle node, as a fraction of the input, is</p>
+        <p>\[ \left| \frac{60.8 - j952}{2210 + 60.8 - j952} \right| = 0.387, \]</p>
+        <p>not the 0.455 that section 1 gives alone. Multiplying by section 2's own divider, 0.923, gives \(0.358\) (−8.93 dB).</p>
+        <p>Check: the direct connection gives 1.4 dB less gain than the buffered one. A load takes voltage away from the middle node, so the sign is right.</p>
+      </div>
+    </div>
+    <p>The product becomes a good approximation when section 2's impedance is much larger than the impedance it is connected across. Giving section 2 a resistance \(k\) times larger and a capacitance \(k\) times smaller keeps its cutoff and reduces the load it places on section 1.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="csSliders"></div>
+      <svg id="csPlot" class="graph" viewBox="0 0 640 320" role="img" aria-label="Magnitude of the buffered pair and the directly connected pair against frequency"></svg>
+      <dl class="readout" id="csOut"></dl>
+      <figcaption>Section 1 is 2.21 kΩ and 47 nF. The sliders set section 2's cutoff and its resistance as a multiple \(k\) of section 1's. At \(k = 1\) and the starting cutoff the curves differ by up to 1.4 dB; lower section 2's cutoff and the gap grows. Raise \(k\) and they merge. The Lab 6 page has a <a href="../labs/L6-filters/index.html#cascade">comparison that includes a single section</a>.</figcaption>
+    </figure>
+    <details class="try"><summary>Quick question: two buffered low-pass sections each have \(|H| = 0.707\) at their common corner. Is that the cutoff of the pair?</summary>
+      <p>No. The pair has \(0.707^2 = 0.5\) there, −6 dB. Its cutoff, where the gain is 0.707, is at a lower frequency.</p>
+    </details>
+    <p>Filters built around an op amp can provide gain and avoid loading: see <a href="active-filters.html">Op Amp Circuits with Capacitors</a>.</p>
+  </section>
+
+  <section id="measuring">
+    <h2>Measuring a Frequency Response</h2>
+    <p>A measured frequency response is a table: at each of a set of frequencies, the input amplitude, the output amplitude and the time shift.</p>
+    <h3>Which frequencies</h3>
+    <p>The response changes with the <em>ratio</em> \(f/f_c\), so space the frequencies by a constant ratio. \(N\) points from \(f_1\) to \(f_N\) are</p>
+    <p>\[ f_k = f_1 \left(\frac{f_N}{f_1}\right)^{(k-1)/(N-1)}, \qquad k = 1, \dots, N. \]</p>
+    <p>The 1, 2, 5, 10, 20, 50 sequence is a convenient approximation. Cover at least a decade on each side of the expected corner, which shows the flat part and the slope, and add points near \(f_c\) where the curve bends. Evenly spaced steps in hertz would put almost all the points in the top decade.</p>
+    <details class="try"><summary>Quick question: you have 7 points from 200 Hz to 200 kHz. By what ratio do neighbors differ?</summary>
+      <p>\(1000^{1/6} = 3.16\), or two points per decade: 200, 632, 2000, and so on.</p>
+    </details>
+    <h3>At each point</h3>
+    <ol>
+      <li>Set the frequency and trigger on the input channel.</li>
+      <li>Read <strong>both</strong> amplitudes. The generator's output resistance and the filter's input impedance form a divider, and the filter's impedance depends on frequency, so the input amplitude changes although the generator setting does not.</li>
+      <li>Rescale each channel so that its trace fills most of the screen. A trace one division high is read badly.</li>
+      <li>Set the time base to show one to three periods and read \(\Delta t\) between matching zero crossings, with the sign.</li>
+    </ol>
+    <p>To locate the cutoff directly, measure the gain well inside the passband, multiply it by 0.707, and adjust the frequency until \(V_o/V_i\) matches. The phase, \(45^\circ\) in magnitude at \(f_c\) for a first-order filter without winding resistance, is an independent check.</p>
+    <details class="try"><summary>Quick question: the input reads 5.00 V at 100 Hz and 4.20 V at 100 kHz with the generator untouched. Which value goes into the gain at 100 kHz?</summary>
+      <p>4.20 V, the amplitude actually present at the filter's input at that frequency.</p>
+    </details>
+    <div class="example">
+      <h3>Planning a sweep</h3>
+      <p>The sensor filter built above (4.87 kΩ, 33 nF, \(f_c = 990\) Hz) is to be measured at 9 points from 100 Hz to 10 kHz, with a 4.00 V peak-to-peak input at the filter terminals. List the frequencies and the expected output.</p>
+      <figure>
+        <svg id="figEx7" class="sch" viewBox="0 0 360 180" role="img" aria-label="Function generator driving the 4.87 kilohm, 33 nanofarad low-pass filter, with CH1 at the input and CH2 at the output"></svg>
+        <figcaption>Measurement connections: CH1 across the input, CH2 across the output.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>The ratio between neighbors is \(100^{1/8} = 1.778\). The outputs are \(4.00/\sqrt{1+(f/990)^2}\) volts.</p>
+        <div class="scroll"><table>
+          <tr><th>\(f\) (Hz)</th><td>100</td><td>178</td><td>316</td><td>562</td><td>1000</td><td>1778</td><td>3162</td><td>5623</td><td>10000</td></tr>
+          <tr><th>\(V_o\) (V pp)</th><td>3.98</td><td>3.94</td><td>3.81</td><td>3.48</td><td>2.81</td><td>1.95</td><td>1.20</td><td>0.694</td><td>0.394</td></tr>
+        </table></div>
+        <p>Check: a decade above the corner the output is close to one tenth of the input. "V pp" means volts peak to peak.</p>
+      </div>
+    </div>
+    <div class="warn"><span class="tag">Caution</span>The handheld digital multimeter (DMM) reads AC voltage correctly only up to a limited frequency, often a few hundred hertz to a few kilohertz. Beyond it the readings fall, which looks like a low-pass filter. Check the meter's specification or use the oscilloscope.</div>
+    <div class="bench"><span class="tag">On the bench</span>A probe loads the node it touches. A 10× probe is about 10 MΩ in parallel with 10 to 20 pF (picofarads); a 1× probe or a plain coaxial cable adds roughly 100 pF. With a 100 kΩ filter resistor, 100 pF alone makes a low-pass with a cutoff near 16 kHz. The <a href="../labs/L6-filters/index.html#sweep">sweep bench on the Lab 6 page</a> lets you practice the procedure, and the <a href="../labs/L6-filters/index.html#explorer">filter explorer</a> there shows any of the four filters on a simulated screen.</div>
+  </section>
+
+  <section class="summary nonum" id="summary">
+    <h2>Summary</h2>
+    <div class="scroll"><table>
+      <tr><th>Quantity</th><th>Relation</th></tr>
+      <tr><td>Transfer function</td><td>\(H(j\omega) = \mathbf{V}_o/\mathbf{V}_i = |H|e^{j\theta}\)</td></tr>
+      <tr><td>Phase from a time shift</td><td>\(\theta = -360^\circ f\,\Delta t\)</td></tr>
+      <tr><td>Cutoff (half-power) frequency</td><td>\(|H(j\omega_c)| = H_{\max}/\sqrt2\)</td></tr>
+      <tr><td>Low-pass, \(x = f/f_c\)</td><td>\(H = 1/(1+jx)\), \(\theta = -\tan^{-1}x\)</td></tr>
+      <tr><td>High-pass</td><td>\(H = jx/(1+jx)\), \(\theta = 90^\circ - \tan^{-1}x\)</td></tr>
+      <tr><td>Cutoff of an RC and an RL filter</td><td>\(\omega_c = 1/RC\), \(\omega_c = R/L\); that is, \(1/\tau\)</td></tr>
+      <tr><td>Decibels</td><td>\(A_{\text{dB}} = 20\log_{10}|H|\)</td></tr>
+      <tr><td>First-order slope</td><td>20 dB per decade, 6 dB per octave</td></tr>
+      <tr><td>Straight-line error</td><td>3.01 dB at the corner; \(5.7^\circ\) at most in phase</td></tr>
+      <tr><td>Rise time of a low-pass</td><td>\(t_r \approx 0.35/f_c\)</td></tr>
+      <tr><td>Loaded low-pass</td><td>\(K = R_L/(R_s+R+R_L)\), \(f_c = 1/\big(2\pi C\,[(R_s+R)\parallel R_L]\big)\)</td></tr>
+      <tr><td>Cascade with a buffer</td><td>\(H = H_1H_2\); not true for sections connected directly</td></tr>
+    </table></div>
+  </section>
+
+  <section class="nonum" id="exercises">
+    <h2>Exercises</h2>
+    <ol class="exercises">
+      <li>A circuit has \(H = 0.300 - j0.400\) at 8.00 kHz. The input is 5.00 V peak to peak. Find the output amplitude, \(\theta\), and \(\Delta t\).
+        <details><summary>Answer</summary><p>\(|H| = 0.500\), so 2.50 V peak to peak. \(\theta = -53.1^\circ\). \(\Delta t = -\theta/(360^\circ f) = 53.13/(360 \times 8000) = 18.4\) µs, output later.</p></details></li>
+      <li>An RC low-pass filter has \(R = 4.75\) kΩ and \(C = 10\) nF. Find \(f_c\), and the magnitude (also in dB) and phase at 10.0 kHz.
+        <details><summary>Answer</summary><p>\(f_c = 3.35\) kHz. \(x = 2.985\): \(|H| = 0.318\), \(-9.96\) dB, \(\theta = -71.5^\circ\).</p></details></li>
+      <li>Design an RC high-pass filter with \(f_c = 200\) Hz using a 47 nF capacitor and a 1% resistor. How much does it attenuate 60 Hz?
+        <details><summary>Answer</summary><p>\(R = 1/(2\pi \times 200 \times 47\times10^{-9}) = 16.93\) kΩ; use 16.9 kΩ, \(f_c = 200\) Hz. At 60 Hz, \(x = 0.300\): \(|H| = x/\sqrt{1+x^2} = 0.287\), \(-10.8\) dB.</p></details></li>
+      <li>A 10 mH inductor and one resistor form a low-pass filter with a cutoff near 15 kHz. Draw the circuit, choose a 1% resistor, and give the resulting \(f_c\) (neglect \(R_w\)).
+        <details><summary>Answer</summary><p>Inductor in series, resistor to ground. \(R = 2\pi f_c L = 942\,\Omega\); use 953 Ω, \(f_c = R/2\pi L = 15.2\) kHz.</p></details></li>
+      <li>A low-pass filter delivers 0.800 W to a resistive load deep in its passband. The input amplitude stays fixed. What power does the load receive at \(f_c\), at \(2f_c\) and at \(10 f_c\)? The load is part of the filter's design.
+        <details><summary>Answer</summary><p>Power goes as \(|H|^2 = 1/(1+x^2)\): 0.400 W, 0.160 W and 7.92 mW.</p></details></li>
+      <li>A low-pass filter has a passband gain of 0 dB and \(f_c = 800\) Hz. Use the straight-line plot to estimate the gain in dB and the output for a 2.00 V input at 25.0 kHz.
+        <details><summary>Answer</summary><p>\(-20\log_{10}(25000/800) = -29.9\) dB, a ratio of \(800/25000 = 0.032\): 64 mV. The exact value differs by less than 0.01 dB this far from the corner.</p></details></li>
+      <li>At what multiple of \(f_c\) is the phase of a low-pass filter \(-30^\circ\), and what is the magnitude there?
+        <details><summary>Answer</summary><p>\(x = \tan 30^\circ = 0.577\). \(|H| = 1/\sqrt{1+x^2} = \cos 30^\circ = 0.866\).</p></details></li>
+      <li>On an unknown RC low-pass filter, at 2.00 kHz the output crosses zero 31.0 µs after the input. Find \(f_c\). What amplitude ratio should the screen show as a check?
+        <details><summary>Answer</summary><p>\(\theta = -360 \times 2000 \times 31.0\times10^{-6} = -22.3^\circ\). \(x = \tan 22.3^\circ = 0.411\), so \(f_c = 2.00/0.411 = 4.87\) kHz. The ratio should be \(\cos 22.3^\circ = 0.925\).</p></details></li>
+      <li>A low-pass filter with \(f_c = 3.00\) kHz has a 4.00 V peak-to-peak, 30.0 kHz input. Choose the volts per division for each channel and the time per division on an oscilloscope with 8 vertical and 10 horizontal divisions and a 1-2-5 sequence of settings.
+        <details><summary>Answer</summary><p>Output: \(4.00/\sqrt{101} = 0.398\) V peak to peak. CH1 at 1 V/div (4 divisions) or 500 mV/div (8 divisions, filling the screen); CH2 at 100 mV/div (4 divisions) or 50 mV/div (8 divisions). The period is 33.3 µs: 5 µs/div shows 1.5 periods. The output lags by \(\tan^{-1}10 = 84.3^\circ\), 7.8 µs or about 1.6 divisions.</p></details></li>
+      <li>A square wave applied to a low-pass filter emerges with a 10% to 90% rise time of 3.30 µs. The half period is much longer than this. Estimate \(f_c\), and the capacitance if \(R = 1.00\) kΩ.
+        <details><summary>Answer</summary><p>\(f_c \approx 0.35/t_r = 106\) kHz. \(\tau = t_r/2.197 = 1.50\) µs, so \(C = \tau/R = 1.50\) nF.</p></details></li>
+      <li>A high-pass filter has \(C = 33\) nF and \(R = 12.1\) kΩ and is driven by an ideal source. Find \(f_c\) unloaded, then with a 47 kΩ load.
+        <details><summary>Answer</summary><p>Unloaded \(f_c = 399\) Hz. \(R_p = 12.1 \parallel 47 = 9.62\) kΩ, so \(f_c = 501\) Hz. The passband gain stays 1 because \(R_s = 0\).</p></details></li>
+      <li>Two low-pass sections with cutoffs 1.00 kHz and 4.00 kHz are cascaded with a buffer between them. Find the cutoff of the pair.
+        <details><summary>Answer</summary><p>With \(x = f/1\,\text{kHz}\), \((1+x^2)(1+x^2/16) = 2\). Let \(u = x^2\): \(u^2 + 17u - 16 = 0\), \(u = 0.894\), \(f = 946\) Hz. It is slightly below the lower of the two cutoffs.</p></details></li>
+      <li>Two RC low-pass sections, \(R_1, C_1\) and \(R_2, C_2\), are connected directly, with no buffer. Derive \(\mathbf{V}_o/\mathbf{V}_i\) as a function of \(j\omega\). Then compare your result with \(H_1 H_2\): which term differs, and under what condition is it negligible?
+        <details><summary>Answer</summary><p>No worked solution is given: a lab asks for this derivation. Test your result three ways. It must go to 1 as \(\omega \to 0\) and to 0 as \(\omega \to \infty\). With the values of the buffered and unbuffered example above, its magnitude at 3.00 kHz must be 0.358. As \(R_2 \to \infty\) with \(R_2 C_2\) held fixed, it must become \(H_1 H_2\).</p></details></li>
+      <li>A student sweeps a low-pass filter and computes every gain as \(V_o\) divided by the 5.00 V set on a 50 Ω generator, without measuring the input. The filter is 220 Ω in series and 82 nF to ground. What does the measured curve give as \(f_c\), and what is the \(f_c\) of the filter itself?
+        <details><summary>Answer</summary><p>The curve includes \(R_s\): \(f_c = 1/(2\pi \times 270 \times 82\times10^{-9}) = 7.19\) kHz. The filter alone, from its own input to its output, has \(f_c = 1/(2\pi \times 220 \times 82\times10^{-9}) = 8.82\) kHz.</p></details></li>
+    </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="frequency-response-and-filters.js"></script>
+</body>
+</html>

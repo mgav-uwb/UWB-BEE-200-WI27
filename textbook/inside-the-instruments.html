@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside the Instruments · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+<style>
+  figure svg{width:100%}
+  svg.sch{max-width:520px}
+  svg.graph{max-width:620px}
+  svg.screen{max-width:600px}
+  figure .controls label{display:inline-flex;gap:6px;align-items:center}
+  figure select{width:auto}
+  .summary td{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>Inside the Instruments</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>Four instruments sit on the bench: a digital multimeter (DMM), a power supply, a function generator and an oscilloscope. Each is a circuit, with its own resistances, capacitances and limits, and it becomes part of any circuit it is connected to. This chapter describes how each one works and which measurement errors follow from its design. The numbers given are typical; the manual of each instrument states the real ones.</p>
+    <p><strong>Before this chapter:</strong> <a href="circuit-variables.html">voltage, current, power and resistance</a>, <a href="kirchhoffs-laws.html">Kirchhoff's laws and dividers</a>, and <a href="sinusoids-and-signals.html">sinusoids and periodic signals</a>. Parts of the later sections use <a href="capacitors-and-inductors.html">capacitors</a>, <a href="phasors-and-impedance.html">impedance</a> and the ideal rules of the <a href="operational-amplifiers.html">operational amplifier</a> (op amp).</p>
+    <p><strong>After this chapter you can:</strong></p>
+    <ul>
+      <li>explain how a multimeter turns a voltage into digits, and why its integration time matters;</li>
+      <li>estimate the error that a meter's input resistance, burden voltage or AC (alternating current) converter causes;</li>
+      <li>predict whether a power supply is holding its voltage or limiting its current;</li>
+      <li>compute what a function generator delivers to a load under either load setting;</li>
+      <li>choose oscilloscope settings that avoid aliasing and coarse quantization;</li>
+      <li>choose and compensate a probe, and place its ground clip without changing the circuit.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <!-- ═════════ 1 ═════════ -->
+  <section id="converter">
+    <h2>The Converter Inside a Multimeter</h2>
+    <p>Every reading on a DMM starts as a direct current (DC) voltage presented to an <strong>analog-to-digital converter</strong> (ADC): a circuit that takes a voltage and produces an integer. Volts, amperes, ohms and AC readings differ only in what is placed in front of it. Bench meters and many handheld meters use an <strong>integrating</strong> converter, either the dual-slope form described here, a multi-slope refinement of it, or a sigma-delta converter, which also works by averaging the input over time.</p>
+
+    <h3>Dual-slope integration</h3>
+    <p>The dual-slope converter measures a voltage by measuring a time. An op amp with a capacitor in its feedback path forms an <strong>integrator</strong>: its output voltage changes at a rate proportional to its input voltage. A comparator detects when the output returns to zero, and a counter counts the pulses of a clock.</p>
+    <figure>
+      <svg id="schDual" class="sch" viewBox="0 0 470 230" role="img" aria-label="Dual-slope converter: a switch selects the input voltage or the negative reference; resistor R feeds an op amp integrator with capacitor C; the integrator drives a comparator whose output stops a counter"></svg>
+      <figcaption>A dual-slope converter. The switch connects the input for a fixed time, then the negative reference until the integrator output is back at zero.</figcaption>
+    </figure>
+    <p>The ideal op amp holds its inverting input at 0 V, so the resistor carries \(v/R\), where \(v\) is whatever the switch selects, and all of that current flows into the capacitor. With the capacitor empty at \(t = 0\), the integrator output is</p>
+    \[ v_o(t) = -\frac{1}{RC}\int_0^t v\,dt . \]
+    <p><strong>Charge, for a fixed time \(T_1\).</strong> The switch selects the input, \(V_\text{in}\), taken as constant and positive. The output ramps down and ends at</p>
+    \[ v_o(T_1) = -\frac{V_\text{in}\,T_1}{RC}. \]
+    <p><strong>Discharge, for a measured time \(T_2\).</strong> The switch now selects \(-V_\text{ref}\), a precise negative reference voltage. The output ramps back up at the constant rate \(V_\text{ref}/RC\) and reaches zero when</p>
+    \[ -\frac{V_\text{in}T_1}{RC} + \frac{V_\text{ref}T_2}{RC} = 0 \quad\Longrightarrow\quad V_\text{in} = V_\text{ref}\,\frac{T_2}{T_1}. \]
+    <p>The counter measures both times with the same clock: \(N_1\) counts for \(T_1\) and \(N_2\) counts for \(T_2\). Therefore</p>
+    <div class="def"><span class="tag">Dual-slope conversion</span>
+      \[ V_\text{in} = V_\text{ref}\,\frac{N_2}{N_1} \]
+      Resistance, capacitance and clock frequency cancel, provided they stay constant during one conversion. The accuracy rests on the reference voltage.
+    </div>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="dsSliders"></div>
+      <div class="controls"><button id="dsRun">Run one conversion</button></div>
+      <svg id="dsPlot" class="graph" viewBox="0 0 460 260" role="img" aria-label="Integrator output against time: a ramp over the fixed time T1, then a ramp back to zero over the time T2"></svg>
+      <dl class="readout" id="dsOut"></dl>
+      <figcaption>The plot shows \(-v_o\), so the charge ramp goes up. Move the input voltage: the slope of the first ramp and the length of the second change, while the slope of the discharge stays the same. Then change the error of the product \(RC\): the height of the peak moves, but \(N_2\) does not. Here \(T_1 = 100\,\text{ms}\), the clock is \(1\,\text{MHz}\) and \(V_\text{ref} = 5\,\text{V}\).</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>A reading from two counts</h3>
+      <p>A converter with \(V_\text{ref} = 2.5\,\text{V}\) runs a \(2\,\text{MHz}\) clock and integrates the input for \(50\,\text{ms}\). The discharge takes \(73\,640\) counts. Find the input voltage and the smallest voltage step the converter can report.</p>
+      <div class="sol">
+        <p>The charge phase lasts \(N_1 = (2\times10^6\,\text{s}^{-1})(0.050\,\text{s}) = 100\,000\) counts. Then</p>
+        \[ V_\text{in} = 2.5\,\text{V}\times\frac{73\,640}{100\,000} = 1.8410\,\text{V}. \]
+        <p>One count of \(N_2\) corresponds to \(V_\text{ref}/N_1 = 2.5\,\text{V}/100\,000 = 25\,\mu\text{V}\) (\(\mu\), mu, is micro, \(10^{-6}\)). Check: \(T_2 = 73\,640/(2\,\text{MHz}) = 36.82\,\text{ms}\), shorter than \(T_1\), as it must be for \(V_\text{in} \lt V_\text{ref}\).</p>
+      </div>
+    </div>
+
+    <h3>Why the integration time is chosen to match the power line</h3>
+    <p>Test leads and circuits pick up a sinusoidal voltage from the power wiring, at \(60\,\text{Hz}\) in North America and \(50\,\text{Hz}\) in much of the world. The converter sees \(V_\text{in} + V_n\sin(2\pi f t + \varphi)\), with \(\pi\) (pi) the circle constant and \(\varphi\) (phi) the phase of the interference at the moment the charge phase starts. The charge phase integrates that sum, so the reading is the <strong>average</strong> over \(T_1\). The interference contributes</p>
+    \[ \begin{aligned} \text{error} &= \frac{1}{T_1}\int_0^{T_1} V_n\sin(2\pi f t+\varphi)\,dt \\ &= V_n\,\frac{\sin(\pi f T_1)}{\pi f T_1}\,\sin(\pi f T_1 + \varphi). \end{aligned} \]
+    <p>When \(T_1\) holds a whole number of periods, \(fT_1\) is an integer, \(\sin(\pi fT_1) = 0\), and the error is zero for every phase. This is why meters offer integration times stated in <strong>power line cycles</strong>. One cycle at \(60\,\text{Hz}\) lasts \(16.67\,\text{ms}\). A time of \(100\,\text{ms}\) holds 6 cycles of \(60\,\text{Hz}\) and 5 of \(50\,\text{Hz}\), so it rejects both.</p>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="nrSliders"></div>
+      <svg id="nrPlot" class="graph" viewBox="0 0 460 260" role="img" aria-label="Largest fraction of a sinusoidal interference that reaches the reading, against its frequency"></svg>
+      <dl class="readout" id="nrOut"></dl>
+      <figcaption>The curve is the largest fraction of the interference that survives the averaging, \(|\sin(\pi fT_1)/(\pi fT_1)|\). Set \(T_1\) to \(16.7\,\text{ms}\), then to \(100\,\text{ms}\), and watch the zeros move. Try a time just off a whole number of cycles, and a very short one.</figcaption>
+    </figure>
+    <p>The price of rejection is speed: a meter integrating for 10 power line cycles cannot take more than 6 readings per second at \(60\,\text{Hz}\). A "fast" rate setting shortens \(T_1\) and gives up some digits and some noise rejection.</p>
+
+    <h3>Counts and digits</h3>
+    <p>The <strong>counts</strong> of a meter say how many different magnitudes it can display on one range. A "5½ digit" meter has five digits that run from 0 to 9 and a leading digit limited (in the simplest case) to 0 or 1, for \(200\,000\) counts, \(0\) to \(199\,999\). A "3½ digit" handheld meter has \(2000\) counts. Manufacturers stretch the leading digit differently, so the count figure says more than the digit figure. The <strong>resolution</strong> is the value of one count:</p>
+    <div class="def"><span class="tag">Resolution</span>
+      \[ \text{resolution} = \frac{\text{range}}{\text{counts}} \]
+    </div>
+    <p>A \(20\,\text{V}\) range with \(200\,000\) counts resolves \(100\,\mu\text{V}\); the same meter on its \(200\,\text{V}\) range resolves \(1\,\text{mV}\). Use the lowest range that does not overload. Resolution is not accuracy: how far the last digits can be trusted is set by the accuracy specification, treated in <a href="measurement-and-uncertainty.html">Measurement and Uncertainty</a>.</p>
+    <details class="try"><summary>Question: a noisy reading at 60 Hz</summary>
+      <p>The integration time is set to 20 ms. Is 60 Hz interference rejected?</p>
+      <p>No. \(fT_1 = 60 \times 0.020 = 1.2\), not an integer. 20 ms is one cycle of 50 Hz.</p>
+    </details>
+  </section>
+
+  <!-- ═════════ 2 ═════════ -->
+  <section id="functions">
+    <h2>One Voltmeter, Three Measurements</h2>
+    <p>The ADC accepts voltages up to one fixed full-scale value, often a few hundred millivolts to a few volts. A circuit in front of it converts each measured quantity into a voltage in that window.</p>
+
+    <h3>Volts: an input divider</h3>
+    <p>A large voltage is scaled down by a resistive divider. In a common arrangement the string totals \(10\,\text{M}\Omega\) (megohms; \(\Omega\), capital omega, is the ohm) and the range switch selects the tap that feeds the converter.</p>
+    <figure>
+      <svg id="schRange" class="sch" viewBox="0 0 400 330" role="img" aria-label="Input divider of 9 megohms, 900 kilohms, 90 kilohms, 9 kilohms and 1 kilohm in series, with a selector that taps one junction and feeds the converter"></svg>
+      <figcaption>Range divider for a converter with a \(200\,\text{mV}\) full scale. The tap sets the range from \(200\,\text{mV}\) to \(2000\,\text{V}\); the resistance between the input jacks stays \(10\,\text{M}\Omega\). The insulation and protection of a real meter limit the top range to about \(1000\,\text{V}\).</figcaption>
+    </figure>
+    <p>That \(10\,\text{M}\Omega\) is in parallel with whatever is being measured. Some bench meters can disconnect the divider on their lowest ranges, giving an input resistance of \(10\,\text{G}\Omega\) (gigohms) or more. The loading error it causes, and how it grows with the resistance of the circuit, is in the <a href="../labs/L1-resistance-dividers/index.html#loading">meter loading explorer of Lab 1</a>.</p>
+
+    <h3>Amps: a shunt resistor</h3>
+    <p>To measure a current, the meter passes it through a small resistor, the <strong>shunt</strong>, and measures the voltage across it: \(I = V_\text{shunt}/R_\text{shunt}\). The meter is therefore part of the current path and must be inserted in series. The voltage it drops between its jacks is the <strong>burden voltage</strong>. It includes the shunt, the fuse, the range switch and the jacks, typically a few ohms in total on milliampere ranges and a tenth of an ohm or less on ampere ranges.</p>
+    <figure>
+      <svg id="schAmps" class="sch" viewBox="0 0 440 200" role="img" aria-label="A source and load with the ammeter in series: inside the meter a fuse and a shunt resistor, with a voltmeter across the shunt"></svg>
+      <figcaption>The current mode. The dashed box is the meter. The fuse, the first part the current meets, is there because the resistance between these jacks is close to a short circuit.</figcaption>
+    </figure>
+    <div class="warn"><span class="tag">Caution</span>Placed across a source, the current jacks connect the shunt directly between its terminals. The current is limited only by the source resistance and a few ohms. The fuse opens, or on a poorly protected meter something worse happens. After measuring a current, move the lead back to the voltage jack.</div>
+
+    <div class="example">
+      <h3>The current changes when it is measured</h3>
+      <p>A \(3.3\,\text{V}\) supply drives a \(150\,\Omega\) resistor. A meter with \(5\,\Omega\) total resistance on its current range is inserted in series. What does it read, and what was the current before?</p>
+      <figure>
+        <svg id="schBurden" class="sch" viewBox="0 0 320 170" role="img" aria-label="3.3 volt source, 5 ohm ammeter and 150 ohm resistor in series"></svg>
+        <figcaption>The ammeter modeled as a resistance in series with the load.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Without the meter, \(I = 3.3/150 = 22.00\,\text{mA}\). With it, \(I = 3.3/(150+5) = 21.29\,\text{mA}\), which is the reading. The burden voltage is \((21.29\,\text{mA})(5\,\Omega) = 106\,\text{mV}\).</p>
+        <p>The error is \((21.29 - 22.00)/22.00 = -3.23\%\), far larger than the accuracy specification of a bench meter. Check with the resistance ratio: \(-5/155 = -3.23\%\).</p>
+      </div>
+    </div>
+    <p>A way around the burden is to measure the voltage across a known resistor that is already in the circuit and divide.</p>
+
+    <h3>Ohms: a test current</h3>
+    <p>For resistance, a current source inside the meter drives a known current \(I_t\) through the unknown, and the converter measures the voltage: \(R = V/I_t\). The test current depends on the range, from about \(1\,\text{mA}\) on low ranges to under \(1\,\mu\text{A}\) on megohm ranges.</p>
+    <figure>
+      <svg id="schOhms" class="sch" viewBox="0 0 360 170" role="img" aria-label="Ohmmeter: a current source drives the unknown resistor and a voltmeter measures the voltage across it"></svg>
+      <figcaption>The resistance mode: a current source and a voltmeter share the two input jacks.</figcaption>
+    </figure>
+    <p>The meter has no way to separate its own test current from anything else. So resistance is measured with the circuit <strong>unpowered</strong>: a voltage already present adds to or subtracts from \(V\) and produces a meaningless number, possibly a negative one, and a large one can damage the meter. Charged capacitors count as power. The part should also be disconnected at one end, or parallel paths through the rest of the circuit carry part of \(I_t\) and the reading is low.</p>
+    <p>In the <strong>two-wire</strong> connection the same leads carry the test current and sense the voltage, so the reading includes the lead and contact resistances. The <strong>four-wire</strong> (Kelvin) connection uses one pair for the current and a second pair, which carries almost no current, to sense the voltage right at the part. The <a href="../labs/L1-resistance-dividers/index.html#fourwire">Lab 1 page</a> compares the two on a simulated bench.</p>
+
+    <div class="example">
+      <h3>Milliohms matter on a small resistor</h3>
+      <p>A meter sends \(1.000\,\text{mA}\) through a \(6.81\,\Omega\) resistor. Each lead, with its contacts, has \(0.18\,\Omega\). What voltage does the converter see in each connection, and what is displayed?</p>
+      <div class="sol">
+        <p>Two-wire: the sensed voltage spans both leads and the resistor, \((1.000\,\text{mA})(6.81 + 2\times0.18)\,\Omega = 7.17\,\text{mV}\). The display reads \(7.17\,\Omega\), high by \(0.36/6.81 = 5.3\%\).</p>
+        <p>Four-wire: the sense leads connect at the resistor and carry negligible current, so they drop negligible voltage. The converter sees \((1.000\,\text{mA})(6.81\,\Omega) = 6.81\,\text{mV}\) and displays \(6.81\,\Omega\).</p>
+      </div>
+    </div>
+    <div class="bench"><span class="tag">Bench</span>The three connections, across, in series and across an unpowered part, are practiced on the <a href="../labs/E1-equipment/index.html#meter">Equipment Exercise I page</a>.</div>
+    <details class="try"><summary>Question: an ohmmeter in a powered circuit</summary>
+      <p>An ohmmeter with a 1 mA test current is connected across a 1 kΩ resistor that still has 0.4 V across it from the circuit, in the same polarity as the test voltage. What might it show?</p>
+      <p>About 1.4 kΩ: the converter sees 1 V from its own current plus 0.4 V, and divides by 1 mA. The real figure also depends on how the rest of the circuit shares the test current.</p>
+    </details>
+  </section>
+
+  <!-- ═════════ 3 ═════════ -->
+  <section id="ac">
+    <h2>AC Readings: Average-Responding and True RMS</h2>
+    <p>The converter needs a DC voltage, so an AC input is converted first. The quantity wanted is the <strong>root mean square</strong> (RMS) value, the DC voltage that would deliver the same average power to a resistor:</p>
+    \[ V_\text{rms} = \sqrt{\frac{1}{T}\int_0^T v^2(t)\,dt}. \]
+    <p>A <strong>true RMS</strong> converter computes this, with an analog computing circuit, a thermal sensor or by calculating from samples. An <strong>average-responding</strong> converter does something cheaper: it rectifies the signal (takes its absolute value), averages it, and multiplies by the factor that is correct for a sine wave. For a sine of peak value \(V_p\) the rectified average is \(2V_p/\pi\) and the RMS value is \(V_p/\sqrt2\), so the factor is</p>
+    \[ \frac{V_p/\sqrt2}{2V_p/\pi} = \frac{\pi}{2\sqrt2} = 1.111. \]
+    <div class="def"><span class="tag">Average-responding reading</span>
+      \[ \text{reading} = 1.111 \times \overline{|v|} \]
+      Correct for a sine wave only. The bar means the average over a period.
+    </div>
+    <p>Most AC ranges are <strong>AC coupled</strong>: a series capacitor removes the DC part before the converter. A meter of either kind then reports on the alternating part alone. The RMS value of the whole signal combines the two readings as \(V_\text{rms} = \sqrt{V_\text{DC}^2 + V_\text{AC}^2}\).</p>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div class="controls">
+        <label>Waveform <select id="acShape"><option value="sine">Sine</option><option value="square">Square</option><option value="triangle">Triangle</option><option value="pulse">Pulse, 10 % duty</option></select></label>
+      </div>
+      <div id="acSliders"></div>
+      <svg id="acPlot" class="graph" viewBox="0 0 460 260" role="img" aria-label="The input waveform and its rectified form after AC coupling, over two periods"></svg>
+      <dl class="readout" id="acOut"></dl>
+      <figcaption>Both meters are AC coupled. Compare them on the four shapes: they agree on the sine only. Then raise the DC offset: neither AC reading moves, while the RMS value of the whole signal grows.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>A square wave and a triangle wave on a cheap meter</h3>
+      <p>Square and triangle waves of \(3\,\text{V}\) peak and zero mean are measured with an average-responding meter. Find each reading and its error.</p>
+      <div class="sol">
+        <p>Square: \(|v| = 3\,\text{V}\) at all times, so the reading is \(1.111\times3 = 3.33\,\text{V}\). The RMS value is \(3\,\text{V}\). Error \(+11.1\%\).</p>
+        <p>Triangle: \(|v|\) averages half the peak, \(1.5\,\text{V}\), so the reading is \(1.111\times1.5 = 1.67\,\text{V}\). The RMS value is \(V_p/\sqrt3 = 1.73\,\text{V}\). Error \(-3.8\%\).</p>
+      </div>
+    </div>
+
+    <h3>Bandwidth</h3>
+    <p>Both converter types work only over a limited frequency range. Above it the reading falls off, without any warning on the display. Typical handheld meters are specified for AC up to somewhere between a few hundred hertz and a few kilohertz; typical bench meters up to about \(100\,\text{kHz}\) to \(300\,\text{kHz}\), with accuracy that worsens toward the ends of the range. A square wave also contains harmonics far above its fundamental frequency, so its reading suffers earlier than a sine's.</p>
+    <div class="warn"><span class="tag">Caution</span>A DMM on an AC range reports RMS, an oscilloscope usually shows peak-to-peak, and a function generator is usually set in peak-to-peak. For a sine wave, \(V_\text{rms} = V_\text{pp}/(2\sqrt2)\). Compare like with like; see <a href="sinusoids-and-signals.html">Sinusoids and Periodic Signals</a>.</div>
+    <details class="try"><summary>Question: a 1 MHz sine on the bench meter</summary>
+      <p>The meter is specified for AC up to 300 kHz. Which instrument gives the amplitude?</p>
+      <p>The oscilloscope. The meter still shows digits at 1 MHz, but they may be far too low.</p>
+    </details>
+  </section>
+
+  <!-- ═════════ 4 ═════════ -->
+  <section id="supply">
+    <h2>The Bench Power Supply</h2>
+    <h3>A regulator is a feedback loop</h3>
+    <p>A bench supply keeps its output voltage at the set value while the load current and the power line vary. It does so by measuring its own output and correcting it. In the simplest <strong>linear regulator</strong> a transistor in series with the output acts as an adjustable valve. An <strong>error amplifier</strong>, an op amp, compares a fraction of the output voltage with a reference voltage and drives the transistor until the two are equal.</p>
+    <figure>
+      <svg id="schReg" class="sch" viewBox="0 0 470 250" role="img" aria-label="Linear regulator: unregulated input, series pass element, output, a feedback divider Ra over Rb, and an error amplifier comparing the divider tap with the reference voltage"></svg>
+      <figcaption>A voltage regulator. Turning the voltage knob changes the reference (or the divider).</figcaption>
+    </figure>
+    <p>If the loop is working, the ideal op amp rule says the two inputs are at the same voltage, \(V_\text{ref}\). The divider draws its current from the output and none into the amplifier, so the divider rule gives \(V_\text{ref} = V_o R_b/(R_a+R_b)\), or</p>
+    \[ V_o = V_\text{ref}\left(1+\frac{R_a}{R_b}\right). \]
+    <p>The load resistance does not appear. When the load draws more current, \(V_o\) starts to sag, the amplifier sees the difference and opens the valve further. Seen from its terminals the supply behaves almost like an ideal voltage source, with an output resistance of milliohms, up to the limits of the loop. Many supplies add a switching stage ahead of the linear one to waste less power, which leaves a small high-frequency ripple on the output.</p>
+
+    <h3>Constant voltage and constant current</h3>
+    <p>A second loop watches the output current through a sense resistor and compares it with the current setting. Whichever loop demands the <em>lower</em> output takes control. In <strong>constant voltage</strong> (CV) mode the supply holds the set voltage \(V_s\) and the load decides the current. In <strong>constant current</strong> (CC) mode it holds the set current \(I_s\) and the load decides the voltage. For a resistive load \(R_L\) the boundary is where both settings are met at once.</p>
+    <div class="def"><span class="tag">Crossover resistance</span>
+      \[ R_x = \frac{V_s}{I_s}\qquad
+      \begin{cases} R_L \gt R_x: & \text{CV},\; V = V_s,\; I = V_s/R_L \\ R_L \lt R_x: & \text{CC},\; I = I_s,\; V = I_sR_L \end{cases} \]
+    </div>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="cvSliders"></div>
+      <svg id="cvPlot" class="graph" viewBox="0 0 460 280" role="img" aria-label="Output voltage against output current: the supply boundary, the load line and the operating point"></svg>
+      <dl class="readout" id="cvOut"></dl>
+      <figcaption>The solid boundary is everything the supply can deliver: flat at the set voltage, vertical at the current limit. The load is the dashed line \(v = iR_L\), and the operating point is where they cross. Lower \(R_L\) from the top of its range and watch the point slide along the flat part, turn the corner and move down. An open circuit and a short circuit are the two ends.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>Which mode?</h3>
+      <p>A supply is set to \(9\,\text{V}\) with a \(50\,\text{mA}\) current limit. Find the output for loads of \(470\,\Omega\) and \(121\,\Omega\).</p>
+      <div class="sol">
+        <p>The crossover is \(R_x = 9\,\text{V}/50\,\text{mA} = 180\,\Omega\).</p>
+        <p>\(470\,\Omega \gt 180\,\Omega\): CV. \(V = 9\,\text{V}\), \(I = 9/470 = 19.1\,\text{mA}\).</p>
+        <p>\(121\,\Omega \lt 180\,\Omega\): CC. \(I = 50\,\text{mA}\), \(V = (50\,\text{mA})(121\,\Omega) = 6.05\,\text{V}\). Check: \(6.05\,\text{V} \lt 9\,\text{V}\), so the voltage loop is not the one in control.</p>
+      </div>
+    </div>
+    <div class="bench"><span class="tag">Bench</span>Set the current limit somewhat above what the circuit should draw before connecting it. A supply that drops into CC mode, shown by an indicator on the front panel and a voltage below the setting, is reporting a wiring fault or a load heavier than expected.</div>
+
+    <h3>Floating outputs, dual supplies and tracking</h3>
+    <p>The output terminals of a typical bench supply are <strong>floating</strong>: neither is connected to earth, which has its own, often green, terminal. So either output terminal can be chosen as the circuit's reference, and two channels can be stacked. Connecting the positive terminal of one channel to the negative terminal of the other and calling that junction ground gives a <strong>dual supply</strong>, positive and negative voltages from one common point, as op amp circuits need.</p>
+    <figure>
+      <svg id="schDualPs" class="sch" viewBox="0 0 330 220" role="img" aria-label="Two supply channels in series with the junction grounded, giving plus 12 volts and minus 12 volts"></svg>
+      <figcaption>A dual supply from two channels set to \(12\,\text{V}\). The negative rail comes from the <em>negative terminal</em> of the second channel; both knobs show positive numbers.</figcaption>
+    </figure>
+    <p><strong>Tracking</strong> modes make one set of controls govern two channels. In series tracking the two follow each other, for a symmetrical dual supply, or wired end to end for twice the voltage. In parallel tracking the instrument combines them for twice the current at one voltage. Do not parallel two independent channels by hand: their set voltages are never exactly equal, and with milliohms of output resistance one channel takes nearly all the current until it reaches its limit. Stacked voltages must stay within the isolation rating in the manual.</p>
+    <details class="try"><summary>Question: a dual supply and the scope</summary>
+      <p>In the dual supply above, may the scope's ground clip go to the −12 V rail to measure the total 24 V?</p>
+      <p>No. The clip is earth. It would tie the −12 V rail to earth, and if the middle junction is earthed elsewhere, for example through the generator's ground lead, that shorts the lower channel.</p>
+    </details>
+  </section>
+
+  <!-- ═════════ 5 ═════════ -->
+  <section id="generator">
+    <h2>The Function Generator</h2>
+    <h3>Direct digital synthesis</h3>
+    <p>Most current generators compute the waveform numerically, a method called <strong>direct digital synthesis</strong> (DDS). Four blocks do the work.</p>
+    <figure>
+      <svg id="blkDds" class="sch" viewBox="0 0 470 190" role="img" aria-label="Block diagram: phase accumulator, lookup table, digital-to-analog converter, low-pass filter and output amplifier with 50 ohms"></svg>
+      <figcaption>DDS in outline.</figcaption>
+    </figure>
+    <ul>
+      <li>The <strong>phase accumulator</strong> is an \(N\)-bit register. On every tick of a fixed clock \(f_c\) it adds the <strong>tuning word</strong> \(M\), and it wraps around when it overflows. Its value represents the phase: \(0\) to \(2^N\) is one cycle.</li>
+      <li>The <strong>lookup table</strong> stores one cycle of the waveform. The upper bits of the accumulator are the address. A different table gives a different shape, including one you load yourself.</li>
+      <li>The <strong>digital-to-analog converter</strong> (DAC) turns each table entry into a voltage, held until the next tick.</li>
+      <li>A <strong>low-pass filter</strong> removes the steps, and an amplifier sets amplitude and offset.</li>
+    </ul>
+    <p>The accumulator overflows \(M\) times in every \(2^N\) ticks, so</p>
+    <div class="def"><span class="tag">DDS output frequency</span>
+      \[ f_\text{out} = \frac{M f_c}{2^N},\qquad \text{frequency step} = \frac{f_c}{2^N}. \]
+    </div>
+    <p>The frequency is as stable as the clock and changes instantly when \(M\) changes. The output must stay below half the clock frequency, for the sampling reason explained in the next section, and in practice well below.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="ddsSliders"></div>
+      <div class="controls">
+        <button id="ddsStep">Step one clock</button>
+        <button id="ddsCycle">Step 16 clocks</button>
+        <button id="ddsReset">Reset</button>
+        <label><input type="checkbox" id="ddsFilter" checked> show the filtered output</label>
+      </div>
+      <svg id="ddsPlot" class="graph" viewBox="0 0 460 240" role="img" aria-label="DAC output staircase over 64 clock ticks, with the ideal sine wave"></svg>
+      <dl class="readout" id="ddsOut"></dl>
+      <figcaption>A miniature synthesizer: an 8-bit accumulator whose top 4 bits address a 16-entry sine table, clocked at \(256\,\text{kHz}\). Step it and follow the accumulator, the address and the output code. With \(M = 16\) each table entry is used once per cycle; a larger \(M\) skips entries, a smaller one repeats them; an \(M\) that is not a power of 2 gives cycles that are not all alike.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>Tuning word for 1 kHz</h3>
+      <p>A synthesizer has a 32-bit accumulator and a \(100\,\text{MHz}\) clock. Find the frequency step, the tuning word nearest \(1\,\text{kHz}\), and the frequency it produces.</p>
+      <div class="sol">
+        <p>Step: \(f_c/2^{32} = 10^8/4\,294\,967\,296 = 0.02328\,\text{Hz}\).</p>
+        <p>\(M = f_\text{out}2^{32}/f_c = 1000/0.02328 = 42\,949.7\), rounded to \(42\,950\).</p>
+        <p>\(f_\text{out} = 42\,950 \times 10^8/2^{32} = 1000.008\,\text{Hz}\). The error, \(0.008\,\text{Hz}\), is less than half a step, as rounding guarantees.</p>
+      </div>
+    </div>
+
+    <h3>The 50 Ω output and the load setting</h3>
+    <p>The output behaves as an ideal source \(v_s\) behind \(50\,\Omega\). A load \(R_L\) therefore receives the divider fraction</p>
+    \[ v_L = v_s\,\frac{R_L}{R_L + 50\,\Omega}. \]
+    <p>The front panel shows the amplitude <em>at the load you declared</em> in the load setting, not a measured value. With the setting at \(50\,\Omega\) the generator makes \(v_s\) twice the displayed number, because a matched load halves it. With the setting at High-Z (high impedance, an open circuit) it makes \(v_s\) equal to the displayed number. The instrument cannot see the load actually connected. The <a href="../labs/E2-scope/index.html#output">Equipment Exercise II load bench</a> lets you try combinations.</p>
+    <div class="example">
+      <h3>The wrong load setting</h3>
+      <p>The generator is set to \(2.0\,\text{V}\) peak-to-peak with the load setting at \(50\,\Omega\), and is connected to a \(1\,\text{k}\Omega\) resistor. What is across the resistor?</p>
+      <figure>
+        <svg id="schGen" class="sch" viewBox="0 0 320 170" role="img" aria-label="Source of 4 volts peak-to-peak behind 50 ohms driving a 1 kilohm load"></svg>
+        <figcaption>The generator's equivalent circuit for this setting.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>For a \(50\,\Omega\) setting the internal source is \(v_s = 2\times2.0 = 4.0\,\text{V}\) peak-to-peak. Then \(v_L = 4.0\times1000/1050 = 3.81\,\text{V}\) peak-to-peak, almost twice the displayed value. With the setting at High-Z the source would be \(2.0\,\text{V}\) and the load would get \(1.90\,\text{V}\).</p>
+      </div>
+    </div>
+    <details class="try"><summary>Question: offset</summary>
+      <p>With the setting at 50 Ω, the offset reads 1 V. The output is open. What DC voltage appears?</p>
+      <p>2 V. The offset is part of \(v_s\) and is doubled like the amplitude.</p>
+    </details>
+  </section>
+
+  <!-- ═════════ 6 ═════════ -->
+  <section id="scope">
+    <h2>The Digital Oscilloscope</h2>
+    <p>An oscilloscope records voltage against time. Each channel conditions the signal, samples it, and stores the samples; a trigger circuit decides which stretch of the stored record is drawn.</p>
+    <figure>
+      <svg id="blkScope" class="sch" viewBox="0 0 470 200" role="img" aria-label="Block diagram: input, attenuator, amplifier, sampling converter, memory and display, with a trigger circuit controlling the memory"></svg>
+      <figcaption>The signal path of one channel. The knobs labeled volts per division set the attenuator and amplifier; time per division sets the sampling and the part of memory shown.</figcaption>
+    </figure>
+
+    <h3>The input</h3>
+    <p>Looking into the input connector, a circuit sees about \(1\,\text{M}\Omega\) in parallel with a small capacitance, typically \(15\) to \(25\,\text{pF}\) (picofarads). The resistance sets the load at low frequencies; at high frequencies the capacitance takes over. The <strong>attenuator</strong> divides large signals down and the <strong>amplifier</strong> boosts small ones, so that the converter always works over about the same voltage span. Moving the volts-per-division knob changes this gain.</p>
+
+    <h3>Sampling and aliasing</h3>
+    <p>The converter takes samples at the <strong>sample rate</strong> \(f_s\), in samples per second (Sa/s). It must be very fast, so it is not an integrating type, and it resolves far fewer levels than a DMM. The samples go into a memory of fixed length, the <strong>memory depth</strong> \(N\) points, which holds a time span</p>
+    \[ T_\text{record} = \frac{N}{f_s}. \]
+    <p>At slow time-per-division settings the screen covers a long span, the record would not fit, and the instrument <strong>lowers the sample rate</strong>. The rate in the data sheet is a maximum, available only at fast settings.</p>
+    <p>A sampled sine does not identify its own frequency. For any integer \(k\) and sample times \(t = n/f_s\),</p>
+    \[ \begin{aligned} \sin\!\big(2\pi (f - k f_s)\,t + \varphi\big) &= \sin(2\pi f t + \varphi - 2\pi k n) \\ &= \sin(2\pi f t + \varphi), \end{aligned} \]
+    <p>so frequencies \(f\) and \(f - kf_s\) give identical samples. The instrument draws the slowest sine that fits.</p>
+    <div class="def"><span class="tag">Sampling limit and alias frequency</span>
+      A sine is represented correctly only if \(f \lt f_s/2\), the <strong>Nyquist frequency</strong>. Above it the samples show an <strong>alias</strong> at
+      \[ f_a = |f - k f_s| \]
+      where \(k\) is the integer nearest \(f/f_s\).
+    </div>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="alSliders"></div>
+      <svg id="alPlot" class="graph" viewBox="0 0 460 260" role="img" aria-label="A sine wave, its samples, and the sine that the samples appear to show"></svg>
+      <dl class="readout" id="alOut"></dl>
+      <figcaption>Gray: the signal. Dots: the samples. Red dashes: the slowest sine through the dots. Raise the signal frequency past half the sample rate and the apparent frequency comes back down. Set the two frequencies equal, or nearly equal, and the dots stand still or crawl.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>A slow screen hides a fast signal</h3>
+      <p>An oscilloscope keeps \(12\,000\) points for a screen of 10 divisions. A \(49.5\,\text{kHz}\) sine is viewed at \(20\,\text{ms/div}\). What appears?</p>
+      <div class="sol">
+        <p>The span is \(0.20\,\text{s}\), so \(f_s = 12\,000/0.20 = 60\,\text{kSa/s}\) and the Nyquist frequency is \(30\,\text{kHz}\). The signal is above it. With \(k = 1\), \(f_a = |49.5 - 60| = 10.5\,\text{kHz}\).</p>
+        <p>The screen shows a \(10.5\,\text{kHz}\) sine of full amplitude (drawn as a solid band at this time base, with wrong frequency measurements). At \(5\,\mu\text{s/div}\) the span is \(50\,\mu\text{s}\), \(f_s = 240\,\text{MSa/s}\) if the instrument can do it, and the true \(49.5\,\text{kHz}\) is shown.</p>
+      </div>
+    </div>
+    <div class="warn"><span class="tag">Caution</span>Start from a fast time base and slow down, or compare the displayed frequency with what you expect. A waveform whose frequency changes oddly as you change time per division is an alias.</div>
+
+    <h3>Bandwidth and rise time</h3>
+    <p>The <strong>bandwidth</strong> is the frequency at which a sine is displayed at \(1/\sqrt2 \approx 70.7\%\) of its true amplitude. It is a property of the input amplifier and the probe, separate from the sample rate. Amplitude accuracy is already several percent low well below that frequency, so choose an instrument whose bandwidth is several times the highest frequency of interest. Bandwidth also limits how fast an edge can be shown: the <strong>rise time</strong> of the instrument, the time its trace takes to climb from 10 % to 90 % of a perfect step, is shorter when the bandwidth is higher. A measured edge close to that figure says more about the instrument than about the circuit.</p>
+
+    <h3>Vertical resolution: 8 bits</h3>
+    <p>A typical entry-level oscilloscope converter has 8 bits, \(2^8 = 256\) levels, spread over about the height of the screen (the exact span varies). Taking the span as the 8 divisions,</p>
+    <div class="def"><span class="tag">Quantization step, 8-bit converter over 8 divisions</span>
+      \[ \Delta V = \frac{8 \times (\text{volts per division})}{256} \]
+      (\(\Delta\), capital delta, marks a difference.)
+    </div>
+    <p>The step depends on the setting, not on the signal. A signal that fills one tenth of the screen is described by about 26 levels however clean it is, and enlarging the picture afterward cannot bring back what was never recorded.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div class="controls"><label>Volts per division <select id="qzVdiv"></select></label></div>
+      <div id="qzSliders"></div>
+      <svg id="qzScope" class="screen" viewBox="0 0 460 340" role="img" aria-label="Oscilloscope screen showing a sine wave quantized to 8 bits"></svg>
+      <dl class="readout" id="qzOut"></dl>
+      <figcaption>The same signal at different vertical settings. At \(1\,\text{V/div}\) a \(0.2\,\text{V}\) signal is a staircase of a few levels. Lower the volts per division until it nearly fills the screen. Go one step too far and it clips, which loses the peaks.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>Measuring a small ripple</h3>
+      <p>A \(0.30\,\text{V}\) peak-to-peak signal is viewed at \(1\,\text{V/div}\) and at \(50\,\text{mV/div}\). Compare.</p>
+      <div class="sol">
+        <p>At \(1\,\text{V/div}\): \(\Delta V = 8/256 = 31.25\,\text{mV}\), so the signal covers \(0.30/0.03125 = 9.6\) steps. One step is \(10\%\) of the amplitude.</p>
+        <p>At \(50\,\text{mV/div}\): \(\Delta V = 0.4/256 = 1.5625\,\text{mV}\) and the signal covers \(192\) steps. It spans \(6\) of the 8 divisions and does not clip. One step is \(0.5\%\).</p>
+        <p>If the signal rides on a DC level, use AC coupling or the offset control to keep it on the screen at the sensitive setting.</p>
+      </div>
+    </div>
+
+    <h3>The trigger</h3>
+    <p>The converter runs continuously. The <strong>trigger circuit</strong>, a comparator, watches for the signal to cross a chosen <strong>level</strong> with a chosen <strong>slope</strong> (rising or falling), and that instant fixes where time zero sits in the record. Every acquisition of a repetitive signal then starts at the same point of the cycle, and successive pictures lie on top of each other.</p>
+    <figure>
+      <svg id="figTrig" class="graph" viewBox="0 0 460 260" role="img" aria-label="Several acquisitions of a sine wave overlaid: aligned when triggered at a rising crossing"></svg>
+      <figcaption>Five acquisitions of one sine wave drawn over each other. Blue: each starts at a rising crossing of the trigger level, and they coincide. Gray, drawn lower: each starts at an arbitrary instant, which is what a level outside the signal produces in automatic mode.</figcaption>
+    </figure>
+    <div class="bench"><span class="tag">Bench</span>Trigger on the cleanest and largest signal, often the generator, not the weak output. The <a href="../labs/E2-scope/index.html#trainer">oscilloscope trainer</a> has every trigger control to try.</div>
+    <details class="try"><summary>Question: memory and sample rate</summary>
+      <p>With 1 Mpoint of memory and a 10-division screen, what sample rate is possible at 10 ms/div?</p>
+      <p>\(10^6\) points over 0.1 s is 10 MSa/s, whatever the converter's maximum rate.</p>
+    </details>
+  </section>
+
+  <!-- ═════════ 7 ═════════ -->
+  <section id="probes">
+    <h2>Probes and Ground</h2>
+    <h3>The 1× probe is a low-pass filter</h3>
+    <p>A 1× ("one times") probe is a cable to the input. The cable's capacitance, of order \(100\,\text{pF}\) with the scope input included, hangs on the circuit node being measured. With the resistance of the circuit it forms a low-pass filter. If the circuit looks like a Thevenin source with resistance \(R_s\), the cutoff frequency, where the amplitude is down to \(1/\sqrt2\), is</p>
+    \[ f_c = \frac{1}{2\pi\,(R_s \parallel R_\text{probe})\,C}. \]
+    <p>(See <a href="frequency-response-and-filters.html">Frequency Response and Passive Filters</a>.) The symbol \(\parallel\) means the parallel combination, here of the source resistance and the probe's input resistance \(R_\text{probe}\).</p>
+
+    <h3>The 10× probe is a compensated divider</h3>
+    <p>A 10× probe adds \(R_1 = 9\,\text{M}\Omega\) in its tip, in series with the scope's \(R_2 = 1\,\text{M}\Omega\), so the scope receives one tenth of the signal. The resistor alone would be useless: with the cable and input capacitance \(C_2\) it would make a low-pass filter far worse than the 1× probe. A small capacitor \(C_1\) across the tip resistor repairs this.</p>
+    <figure>
+      <svg id="schProbe10" class="sch" viewBox="0 0 400 220" role="img" aria-label="10x probe: 9 megohms in parallel with C1 in the tip, followed by 1 megohm in parallel with C2 at the scope input"></svg>
+      <figcaption>Equivalent circuit of a 10× probe. \(C_2\) is the cable and the scope input together; \(C_1\) is the adjustable capacitor (the trimmer).</figcaption>
+    </figure>
+    <p>Each parallel pair has the impedance \(Z = R/(1+j\omega RC)\), where \(\omega = 2\pi f\) (\(\omega\), omega) and \(j = \sqrt{-1}\). The divider rule gives</p>
+    \[ \frac{\mathbf{V}_\text{scope}}{\mathbf{V}_\text{tip}} = \frac{Z_2}{Z_1+Z_2},\qquad Z_1 = \frac{R_1}{1+j\omega R_1C_1},\quad Z_2 = \frac{R_2}{1+j\omega R_2C_2}. \]
+    <p>If \(R_1C_1 = R_2C_2\), the two impedances have the same denominator, which cancels from the ratio, and what remains is \(R_2/(R_1+R_2) = 1/10\) at every frequency.</p>
+    <div class="def"><span class="tag">Compensation condition</span>
+      \[ R_1C_1 = R_2C_2 \]
+    </div>
+    <p>The circuit then sees \(10\,\text{M}\Omega\) in parallel with \(C_1\) and \(C_2\) in series, roughly a tenth of the 1× capacitance. The cost is a signal ten times smaller at the converter.</p>
+    <p>A square wave shows a wrong setting at once. At the instant of an edge the capacitors alone divide the step, by \(C_1/(C_1+C_2)\); long after it the resistors alone do, by \(1/10\). The trace moves from the first value to the second exponentially, with time constant \(\tau = (R_1\parallel R_2)(C_1+C_2)\) (\(\tau\), tau). Too much \(C_1\) (<strong>over-compensated</strong>) makes the corner overshoot and settle down; too little (<strong>under-compensated</strong>) makes it rounded and slow to arrive.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="cpSliders"></div>
+      <svg id="cpScope" class="screen" viewBox="0 0 460 340" role="img" aria-label="Oscilloscope screen: the square wave at the probe tip and the trace through the 10x probe"></svg>
+      <dl class="readout" id="cpOut"></dl>
+      <figcaption>Yellow: the \(1\,\text{kHz}\) square wave at the tip. Blue: what the scope displays, with its 10× setting applied. Here \(C_2 = 108\,\text{pF}\). Turn the trimmer until the corners are square, then go past it both ways.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>A high-resistance node at 50 kHz</h3>
+      <p>A node has a Thevenin resistance of \(47\,\text{k}\Omega\). It is probed with a 1× probe (\(1\,\text{M}\Omega\), \(100\,\text{pF}\)) and with a 10× probe (\(10\,\text{M}\Omega\), \(12\,\text{pF}\)). What fraction of the unloaded amplitude of a \(50\,\text{kHz}\) sine remains?</p>
+      <figure>
+        <svg id="schLoad" class="sch" viewBox="0 0 360 180" role="img" aria-label="Thevenin source with 47 kilohms loaded by a probe resistance in parallel with a probe capacitance"></svg>
+        <figcaption>The probe as a load on the circuit's Thevenin equivalent.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>The probed voltage is \(\mathbf{V} = \mathbf{V}_\text{Th}\,\dfrac{k}{1+j f/f_c}\) with \(k = R_p/(R_p+R_s)\) and \(f_c\) as above.</p>
+        <p>1×: \(k = 1000/1047 = 0.955\), \(R_s\parallel R_p = 44.89\,\text{k}\Omega\), \(f_c = 1/(2\pi\cdot44.89\,\text{k}\Omega\cdot100\,\text{pF}) = 35.45\,\text{kHz}\). Fraction \(= 0.955/\sqrt{1+(50/35.45)^2} = 0.552\).</p>
+        <p>10×: \(k = 10/10.047 = 0.995\), \(R_s\parallel R_p = 46.78\,\text{k}\Omega\), \(f_c = 283.5\,\text{kHz}\). Fraction \(= 0.995/\sqrt{1+(50/283.5)^2} = 0.980\).</p>
+        <p>The 1× probe loses almost half the signal. The 10× probe reads 2 % low.</p>
+      </div>
+    </div>
+
+    <h3>Grounding</h3>
+    <p>The outer conductor of each oscilloscope input, and so each probe ground clip, is connected to the instrument's chassis and through the power cord to <strong>earth</strong>. So is the outer conductor of a typical function generator output. All of these are one node before you connect anything. A ground clip placed on a circuit node connects that node to earth and, through the generator's ground lead, to the generator's low side.</p>
+    <figure>
+      <svg id="schGnd" class="sch" viewBox="0 0 470 230" role="img" aria-label="Generator driving R1 and R2 in series. A scope ground clip on the junction shorts R2 through the earth connection"></svg>
+      <figcaption>The intent was to measure across \(R_1\). The clip on the junction and the generator's ground form a path (red, dashed) around \(R_2\): \(R_2\) is shorted and the whole source appears across \(R_1\).</figcaption>
+    </figure>
+    <p>To measure a voltage between two nodes neither of which is ground (a <strong>floating</strong> measurement), keep the ground clips on circuit ground, put one channel on each node and display their difference, channel 1 minus channel 2. Set both channels to the same volts per division; the small difference of two large signals inherits the quantization and gain errors of both. The <a href="../labs/L4-impedance/index.html#ground">Lab 4 page</a> has a working demonstration. A handheld DMM runs on a battery and floats, so it can be connected between any two points within its voltage rating. A differential probe or an isolated oscilloscope does the same for a scope. Removing the earth pin of a power cord to "float" an instrument leaves its metal case at the potential of the clip and is a shock hazard.</p>
+    <details class="try"><summary>Question: the 10× switch</summary>
+      <p>The probe is set to 10× but the channel is set to 1×. A 5 V signal reads as what?</p>
+      <p>0.5 V. The scope receives a tenth and does not scale it back.</p>
+    </details>
+  </section>
+
+  <!-- ═════════ summary ═════════ -->
+  <section class="summary nonum" id="summary">
+    <h2>Summary</h2>
+    <div class="tw"><table>
+      <tr><th>Idea</th><th>Formula or rule</th></tr>
+      <tr><td>Dual-slope converter</td><td>\(V_\text{in} = V_\text{ref}N_2/N_1\)</td></tr>
+      <tr><td>Power line rejection</td><td>Zero response when \(fT_1\) is a whole number</td></tr>
+      <tr><td>Resolution</td><td>range / counts</td></tr>
+      <tr><td>Voltmeter</td><td>Typically \(10\,\text{M}\Omega\) across the circuit</td></tr>
+      <tr><td>Ammeter</td><td>Shunt in series; burden voltage lowers the current; never across a source</td></tr>
+      <tr><td>Ohmmeter</td><td>\(R = V/I_t\), circuit unpowered; four wires remove lead resistance</td></tr>
+      <tr><td>Average-responding AC reading</td><td>\(1.111\,\overline{|v|}\), right for sines only</td></tr>
+      <tr><td>RMS with DC and AC parts</td><td>\(\sqrt{V_\text{DC}^2+V_\text{AC}^2}\)</td></tr>
+      <tr><td>Regulator output</td><td>\(V_o = V_\text{ref}(1+R_a/R_b)\)</td></tr>
+      <tr><td>CV and CC crossover</td><td>\(R_x = V_s/I_s\)</td></tr>
+      <tr><td>DDS</td><td>\(f_\text{out} = Mf_c/2^N\)</td></tr>
+      <tr><td>Generator output</td><td>\(v_L = v_sR_L/(R_L+50\,\Omega)\); the display assumes the load setting</td></tr>
+      <tr><td>Record length</td><td>\(T = N/f_s\)</td></tr>
+      <tr><td>Sampling</td><td>Need \(f \lt f_s/2\); otherwise \(f_a = |f-kf_s|\)</td></tr>
+      <tr><td>8-bit step over 8 divisions</td><td>\(\Delta V = 8\,(\text{V/div})/256\)</td></tr>
+      <tr><td>Probe compensation</td><td>\(R_1C_1 = R_2C_2\)</td></tr>
+      <tr><td>Ground clips</td><td>Earth, all one node</td></tr>
+    </table></div>
+  </section>
+
+  <!-- ═════════ exercises ═════════ -->
+  <section class="nonum" id="exercises">
+    <h2>Exercises</h2>
+    <ol class="exercises">
+      <li>A dual-slope converter has \(V_\text{ref} = 4\,\text{V}\) and \(N_1 = 40\,000\). (a) What is the input if \(N_2 = 27\,150\)? (b) What is the resolution?
+        <details><summary>Answer</summary><p>(a) \(4\times27\,150/40\,000 = 2.715\,\text{V}\). (b) \(4\,\text{V}/40\,000 = 100\,\mu\text{V}\).</p></details></li>
+      <li>A \(60\,\text{Hz}\) interference of \(20\,\text{mV}\) amplitude rides on a DC input. Find the largest error for \(T_1 = 16.67\,\text{ms}\) (one cycle) and for \(T_1 = 5\,\text{ms}\).
+        <details><summary>Answer</summary><p>One whole cycle: zero. For \(5\,\text{ms}\), \(fT_1 = 0.3\) and \(\sin(0.3\pi)/(0.3\pi) = 0.858\), so the error can be \(17.2\,\text{mV}\).</p></details></li>
+      <li>A meter with \(60\,000\) counts has ranges \(600\,\text{mV}\), \(6\,\text{V}\) and \(60\,\text{V}\). Which range should read a voltage near \(4.7\,\text{V}\), and what is one count on it? What is one count if it is left on \(60\,\text{V}\)?
+        <details><summary>Answer</summary><p>The \(6\,\text{V}\) range: \(6/60\,000 = 100\,\mu\text{V}\). On \(60\,\text{V}\) one count is \(1\,\text{mV}\).</p></details></li>
+      <li>A \(1.5\,\text{V}\) cell drives a \(22\,\Omega\) resistor. The meter on its current range has \(2\,\Omega\) of resistance. Find the reading, the percent error and the burden voltage. Neglect the cell's own resistance.
+        <details><summary>Answer</summary><p>\(I = 1.5/24 = 62.5\,\text{mA}\), against \(68.18\,\text{mA}\) without the meter: \(-8.33\%\). Burden \(= 62.5\,\text{mA}\times2\,\Omega = 125\,\text{mV}\).</p></details></li>
+      <li>You measure a \(33\,\text{k}\Omega\) resistor that is still soldered in parallel with a \(100\,\text{k}\Omega\) path. What does the ohmmeter show?
+        <details><summary>Answer</summary><p>\(33\parallel100 = 24.8\,\text{k}\Omega\). Lift one end of the resistor and measure again.</p></details></li>
+      <li>An AC-coupled true RMS meter reads \(0.80\,\text{V}\) on a signal whose DC value, read on the DC range, is \(1.50\,\text{V}\). What is the RMS value of the whole signal?
+        <details><summary>Answer</summary><p>\(\sqrt{1.50^2+0.80^2} = 1.70\,\text{V}\).</p></details></li>
+      <li>An average-responding meter reads \(2.22\,\text{V}\) on a zero-mean square wave. What is the square wave's peak voltage?
+        <details><summary>Answer</summary><p>The rectified average of a square wave is its peak, so \(V_p = 2.22/1.111 = 2.00\,\text{V}\). The true RMS value is also \(2.00\,\text{V}\).</p></details></li>
+      <li>A supply is set to \(15\,\text{V}\) and \(0.20\,\text{A}\). A \(47\,\Omega\) resistor is connected. What mode, what voltage and current, and what power does the resistor take?
+        <details><summary>Answer</summary><p>\(R_x = 15/0.20 = 75\,\Omega\). \(47 \lt 75\): CC, \(I = 0.20\,\text{A}\), \(V = 9.40\,\text{V}\), \(P = I^2R = 1.88\,\text{W}\). The resistor must be rated for it.</p></details></li>
+      <li>A regulator has \(V_\text{ref} = 2.5\,\text{V}\) and \(R_b = 10.0\,\text{k}\Omega\). Which E96 value of \(R_a\) gives about \(12\,\text{V}\), and what is the output?
+        <details><summary>Answer</summary><p>\(R_a = R_b(12/2.5-1) = 38.0\,\text{k}\Omega\). The nearest E96 value is \(38.3\,\text{k}\Omega\): \(V_o = 2.5(1+3.83) = 12.08\,\text{V}\).</p></details></li>
+      <li>You set the generator to \(1.0\,\text{V}\) peak with the load setting at High-Z and connect a \(150\,\Omega\) load. What will the scope across the load show, peak-to-peak?
+        <details><summary>Answer</summary><p>\(v_s\) is \(1.0\,\text{V}\) peak. At the load, \(1.0\times150/200 = 0.75\,\text{V}\) peak, \(1.5\,\text{V}\) peak-to-peak.</p></details></li>
+      <li>A scope samples at \(250\,\text{kSa/s}\). What frequency is displayed for sines of \(90\,\text{kHz}\), \(180\,\text{kHz}\) and \(505\,\text{kHz}\)?
+        <details><summary>Answer</summary><p>\(90\,\text{kHz}\) is below \(125\,\text{kHz}\): shown correctly. \(180\): \(|180-250| = 70\,\text{kHz}\). \(505\): \(|505-2\times250| = 5\,\text{kHz}\).</p></details></li>
+      <li>A signal is \(1.2\,\text{V}\) peak-to-peak. From the settings \(100\), \(200\), \(500\,\text{mV/div}\), which gives the finest step without clipping on an 8-division screen? How many 8-bit steps does the signal cover?
+        <details><summary>Answer</summary><p>\(100\,\text{mV/div}\) shows only \(0.8\,\text{V}\), which clips. \(200\,\text{mV/div}\) shows \(1.6\,\text{V}\): step \(1.6/256 = 6.25\,\text{mV}\), and the signal covers \(192\) steps.</p></details></li>
+      <li>A node with \(220\,\text{k}\Omega\) Thevenin resistance is probed with a 10× probe (\(10\,\text{M}\Omega\), \(12\,\text{pF}\)). Find the DC reading as a fraction of the unloaded value, and the cutoff frequency.
+        <details><summary>Answer</summary><p>\(k = 10/10.22 = 0.978\). \(R_s\parallel R_p = 215.3\,\text{k}\Omega\), \(f_c = 1/(2\pi\cdot215.3\,\text{k}\Omega\cdot12\,\text{pF}) = 61.6\,\text{kHz}\). Even a 10× probe is a heavy load on a node like this at high frequency.</p></details></li>
+      <li>A 10× probe works into \(R_2 = 1\,\text{M}\Omega\) and \(C_2 = 126\,\text{pF}\). What \(C_1\) compensates it? If \(C_1\) is left at \(12\,\text{pF}\), what fraction of a fast step appears at first, and is the probe over- or under-compensated?
+        <details><summary>Answer</summary><p>\(C_1 = R_2C_2/R_1 = 126/9 = 14.0\,\text{pF}\). With \(12\,\text{pF}\), the first value is \(12/138 = 0.0870\), below the final \(0.1\): under-compensated.</p></details></li>
+    </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="inside-the-instruments.js"></script>
+</body>
+</html>

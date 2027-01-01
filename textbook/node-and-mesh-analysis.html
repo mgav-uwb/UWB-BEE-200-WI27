@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Node Voltages, Mesh Currents and Superposition · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<style>
+  figure .sch, .exercises .sch, .example .sch{width:100%;max-width:520px;margin:0 auto}
+  .sch text{font:14px "Source Sans 3",sans-serif}
+  .sliders{max-width:560px}
+  .terms{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;margin:8px 0;max-width:520px}
+  .terms select{width:100%;min-width:0}
+  .terms .fb{grid-column:1 / -1;margin:0 0 4px;font-size:14.5px}
+  .toggles{display:flex;flex-wrap:wrap;gap:6px 22px;margin:8px 0}
+  /* narrow screens: larger drawing text, tighter boxes and tables, smaller displayed math */
+  @media (max-width:560px){
+    figure, .example{padding-left:8px;padding-right:8px}
+    .book figure .sch, .book .example .sch, .book .exercises .sch{width:calc(100% + 12px);max-width:calc(100% + 12px);margin:0 -6px}
+    .book .sch text{font-size:15.5px}
+    .katex-display{font-size:.86em}
+    .tw th, .tw td{padding:5px 3px;font-size:12.5px}
+    .exercises{padding-left:18px}
+  }
+</style>
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>Node Voltages, Mesh Currents and Superposition</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>A circuit with several sources and loops usually cannot be reduced by combining series and parallel resistors. The node-voltage method and the mesh-current method turn any linear circuit into a small set of simultaneous equations, written by a fixed procedure. Superposition finds the same answers one source at a time.</p>
+    <p><strong>Before this chapter:</strong> <a href="circuit-variables.html">Voltage, Current, Power and Resistance</a> (passive sign convention, Ohm's law) and <a href="kirchhoffs-laws.html">Kirchhoff's Laws and Simple Resistive Circuits</a>.</p>
+    <p><strong>After this chapter you can:</strong></p>
+    <ul>
+      <li>count the unknowns of a circuit before writing any equation;</li>
+      <li>write and solve node-voltage equations, including circuits with voltage sources between nodes;</li>
+      <li>write and solve mesh-current equations, including circuits with current sources;</li>
+      <li>handle dependent sources in either method;</li>
+      <li>write the equations as a matrix and choose the method with fewer unknowns;</li>
+      <li>apply superposition and check any solution with a power balance.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <section id="counting">
+    <h2>Counting the Unknowns</h2>
+    <p>Every two-terminal element has a voltage across it and a current through it. A circuit with b elements therefore has 2b quantities. Each element supplies one relation between its two (Ohm's law for a resistor, a fixed voltage or current for a source), and Kirchhoff's current law (KCL) and Kirchhoff's voltage law (KVL) supply the rest. Solving 2b equations directly works, but a circuit with six elements already has twelve of them. A systematic method picks a much smaller set of unknowns from which all the others follow by one line of arithmetic each.</p>
+    <p>Four terms from Nilsson and Riedel do the counting:</p>
+    <div class="def"><span class="tag">Definitions</span>
+      A <strong>node</strong> is a point where two or more elements join (all the wire connected to that point is the same node). An <strong>essential node</strong> joins three or more elements.<br>
+      An <strong>essential branch</strong> is a path from one essential node to another that passes through no other essential node. Elements in it are in series and carry one current.<br>
+      A <strong>mesh</strong> is a loop that does not contain any other loop: one "window" of a circuit drawn flat.</div>
+    <p>With \(n_e\) essential nodes and \(b_e\) essential branches, the node-voltage method needs \(n_e-1\) equations and the mesh-current method needs \(b_e-n_e+1\), which is the number of meshes. Each source of the right kind removes an unknown, as the sections below show.</p>
+    <figure><svg id="figCount" class="sch" viewBox="0 0 458 220" role="img" aria-label="Circuit with a current source, resistors R1 to R4 and a voltage source; essential nodes 1, 2 and the reference are marked"></svg>
+      <figcaption>Two sources and four resistors. The essential nodes are 1, 2 and the bottom wire. The junction between \(R_4\) and \(V_s\) joins only two elements, so \(R_4\) and \(V_s\) form one essential branch.</figcaption></figure>
+    <p>The circuit above has three essential nodes and five essential branches (the current source, \(R_1\), \(R_2\), \(R_3\), and \(R_4\) with \(V_s\)). The node method needs \(3-1=2\) equations. There are \(5-3+1=3\) meshes, and one of them contains the current source, which fixes that mesh current; the mesh method also has two unknowns. Six elements, twelve element quantities, two equations.</p>
+    <details class="try"><summary>A circuit has 5 essential nodes and 8 essential branches, with no sources that fix a node voltage or mesh current. How many equations does each method need?</summary>
+      <p>Node method: \(5-1=4\). Mesh method: \(8-5+1=4\). The two tie here.</p></details>
+  </section>
+
+  <section id="node-voltage">
+    <h2>The Node-Voltage Method</h2>
+    <p>Voltage is a difference between two points. Pick one node as the <strong>reference node</strong>, assign it 0 V, and measure every other node voltage from it. These node voltages are the unknowns. KVL is then satisfied automatically: going around any loop, each node voltage is added once and subtracted once. What remains is KCL.</p>
+    <div class="def"><span class="tag">Procedure: node voltages</span>
+      <ol>
+        <li>Mark the essential nodes. Choose the reference, usually the node with the most branches (often the bottom wire).</li>
+        <li>Label the other essential nodes \(v_1, v_2,\dots\)</li>
+        <li>At each labelled node write KCL: the sum of the currents <em>leaving</em> the node is zero. Write every current in terms of node voltages.</li>
+        <li>Solve the equations together.</li>
+        <li>Find branch currents and powers from the node voltages.</li>
+      </ol></div>
+    <p>Three kinds of branch cover step 3. Through a resistor from node 1 to node 2 the current leaving node 1 is \((v_1-v_2)/R\). Through a resistor in series with a voltage source \(V_s\) whose negative terminal is at the reference, the far end of the resistor is at \(V_s\), so the current leaving is \((v_1-V_s)/R\). A current source needs no formula: its current is given, positive if it points out of the node and negative if it points in.</p>
+    <div class="warn"><span class="tag">Caution</span>In each node's equation, write the currents as leaving <em>that</em> node. The resistor between nodes 1 and 2 appears as \((v_1-v_2)/R\) in the equation for node 1 and as \((v_2-v_1)/R\) in the equation for node 2. Do not carry a current direction from one equation to the next.</div>
+
+    <div class="example"><h3>Two nodes</h3>
+      <p>Find \(v_1\), \(v_2\) and all branch currents in the circuit of the figure in the previous section, with \(I_s = 3\,\text{mA}\), \(V_s = 5\,\text{V}\), \(R_1 = 2.2\,\text{k}\Omega\), \(R_2 = 3.3\,\text{k}\Omega\), \(R_3 = 4.7\,\text{k}\Omega\), \(R_4 = 1.8\,\text{k}\Omega\). The symbol \(\Omega\) (capital omega) is the ohm.</p>
+      <div class="sol">
+        <p>With resistances in kΩ and voltages in V, every current is in mA.</p>
+        <p>Node 1 (the source pushes 3 mA in, so it leaves as \(-3\)):
+        \[ -3 + \frac{v_1}{2.2} + \frac{v_1 - v_2}{3.3} = 0 \]
+        Node 2:
+        \[ \frac{v_2 - v_1}{3.3} + \frac{v_2}{4.7} + \frac{v_2 - 5}{1.8} = 0 \]</p>
+        <p>Collect the terms, moving the known ones to the right:
+        \[ \begin{aligned} 0.7576\,v_1 - 0.3030\,v_2 &= 3 \\ -0.3030\,v_1 + 1.0714\,v_2 &= 2.778 \end{aligned} \]
+        The first gives \(v_1 = 3.960 + 0.4000\,v_2\). Substituting in the second, \(0.9501\,v_2 = 3.978\), so \(v_2 = 4.187\,\text{V}\) and \(v_1 = 5.635\,\text{V}\).</p>
+        <p>Branch currents: \(i_1 = v_1/R_1 = 2.561\,\text{mA}\) down through \(R_1\); \(i_2 = (v_1-v_2)/R_2 = 0.439\,\text{mA}\) from 1 to 2; \(i_3 = v_2/R_3 = 0.891\,\text{mA}\) down; \(i_4 = (v_2-5)/R_4 = -0.452\,\text{mA}\). The minus sign means 0.452 mA flows from the source into node 2.</p>
+        <p><strong>Check:</strong> at node 1, \(2.561 + 0.439 = 3.000\). At node 2, \(0.439 + 0.452 = 0.891\).</p>
+      </div></div>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="sliders" id="nodeSliders"></div>
+      <svg id="figNode" class="sch" viewBox="0 0 458 220" role="img" aria-label="Two-node circuit with the present component values and solved node voltages"></svg>
+      <div id="nodeEqs" aria-live="polite"></div>
+      <figcaption>The two node equations with the present values filled in, and their solution. Raise \(R_2\) to 100 kΩ: the two nodes nearly stop affecting each other. Set \(V_s\) negative: the equations keep their form, and in the matrix only the right-hand side of node 2 changes.</figcaption></figure>
+
+    <h3>Writing one equation correctly</h3>
+    <p>Most errors in this method are sign errors in a single term. In the builder below, choose the term each branch contributes to KCL at node a, using "currents leaving node a sum to zero".</p>
+    <figure class="live"><span class="tag">Interactive</span>
+      <svg id="figBuild" class="sch" viewBox="0 0 480 220" role="img" aria-label="Node a joins R1 from a voltage source, R2 to ground, a current source drawing current to ground, and R3 to node b, which has R4 and a second current source"></svg>
+      <div class="terms" id="builder"></div>
+      <div id="buildOut" aria-live="polite"></div>
+      <figcaption>Pick a term for each of the four branches at node a. A wrong term is named, with the reason. With all four right, the equation and both node voltages appear.</figcaption></figure>
+
+    <h3>Voltage sources connected to nodes</h3>
+    <p>A voltage source fixes the <em>difference</em> between its two nodes and says nothing about its current. Two cases arise.</p>
+    <p><strong>One terminal at the reference.</strong> The other node voltage is known. It gets no KCL equation, and its value is substituted wherever it appears. The node between \(V_s\) and \(R_4\) above is such a node.</p>
+    <p><strong>Neither terminal at the reference.</strong> Draw a closed surface around the source and both its nodes. This is a <strong>supernode</strong>. KCL holds for the surface, so the currents leaving it through the other branches sum to zero, and the unknown source current never appears. The second equation is the source itself: the difference of the two node voltages.</p>
+    <div class="example"><h3>A supernode</h3>
+      <p>In the circuit below \(V_s = 10\,\text{V}\), \(R_1 = 2.2\,\text{k}\Omega\), \(R_2 = 6.8\,\text{k}\Omega\), \(V_f = 3\,\text{V}\), \(R_3 = 3.3\,\text{k}\Omega\) and \(I_s = 1\,\text{mA}\). Find \(v_a\), \(v_b\) and the current through \(V_f\).</p>
+      <svg id="figSuper" class="sch" viewBox="-10 0 470 235" role="img" aria-label="Circuit with a floating 3 volt source between nodes a and b, enclosed by a dashed supernode outline"></svg>
+      <div class="sol">
+        <p>KCL on the supernode (four branches leave it):
+        \[ \frac{v_a - 10}{2.2} + \frac{v_a}{6.8} + \frac{v_b}{3.3} - 1 = 0 \]
+        Constraint: \(v_b - v_a = 3\). Substituting \(v_b = v_a + 3\) gives one equation in \(v_a\):
+        \[ \left(\tfrac{1}{2.2}+\tfrac{1}{6.8}+\tfrac{1}{3.3}\right) v_a = \tfrac{10}{2.2} + 1 - \tfrac{3}{3.3} \]
+        so \(v_a = 5.125\,\text{V}\) and \(v_b = 8.125\,\text{V}\).</p>
+        <p>The source current comes from KCL at node a alone: \(R_1\) brings in \((10-5.125)/2.2 = 2.216\,\text{mA}\) and \(R_2\) takes \(5.125/6.8 = 0.754\,\text{mA}\), so \(1.462\,\text{mA}\) flows through \(V_f\) from a to b.</p>
+        <p><strong>Check</strong> at node b: \(1.462 + 1 = 2.462\,\text{mA}\) arrives, and \(R_3\) carries \(8.125/3.3 = 2.462\,\text{mA}\).</p>
+      </div></div>
+    <div class="bench"><span class="tag">At the bench</span>A digital multimeter (DMM) with its black lead on the reference node reads node voltages directly, sign included. A single black lead position and one red probe move give every unknown of this method. The <a href="../labs/L2-thevenin/index.html">Lab 2 page</a> has a solver for a two-source bridge where you can predict node voltages and check them.</div>
+    <details class="try"><summary>Moving the reference node changes which of these: node voltages, resistor currents, resistor voltages?</summary>
+      <p>Only the node voltages, all by the same amount. Resistor voltages are differences of node voltages, so they and the currents stay the same.</p></details>
+  </section>
+
+  <section id="mesh-current">
+    <h2>The Mesh-Current Method</h2>
+    <p>The mesh method exchanges the roles of the two laws. Assign each mesh a current that circulates around it. A branch on the outside edge carries one mesh current; a branch shared by two meshes carries their difference. KCL is then satisfied automatically, since each mesh current enters and leaves every node it passes, and what remains is KVL. The method applies to <strong>planar</strong> circuits, those that can be drawn on paper with no wires crossing.</p>
+    <div class="def"><span class="tag">Procedure: mesh currents</span>
+      <ol>
+        <li>Draw the circuit flat and identify the meshes.</li>
+        <li>Give each mesh a current \(i_a, i_b,\dots\), all clockwise.</li>
+        <li>Around each mesh, in the direction of its current, add the voltage drops and set the sum to zero. A resistor drops \(R\) times the net current in that direction. A voltage source counts \(+V\) if you enter it at its + terminal and \(-V\) if you enter at its \(-\) terminal.</li>
+        <li>Solve, then take differences to get the shared branch currents.</li>
+      </ol></div>
+    <div class="example"><h3>Two meshes</h3>
+      <p>In the circuit below (the interactive figure at its starting values) \(V_1 = 10\,\text{V}\), \(V_2 = 6\,\text{V}\), \(R_1 = 470\,\Omega\), \(R_2 = 820\,\Omega\), \(R_3 = 1.2\,\text{k}\Omega\). Find the three branch currents.</p>
+      <svg id="figMeshEx" class="sch" viewBox="0 0 440 210" role="img" aria-label="Two-mesh circuit: source V1, resistor R1, shared resistor R3, resistor R2 and source V2"></svg>
+      <div class="sol">
+        <p>Mesh a, starting at the bottom left and going clockwise, and then mesh b:
+        \[ \begin{aligned} -10 + 0.47\,i_a + 1.2\,(i_a - i_b) &= 0 \\ 1.2\,(i_b - i_a) + 0.82\,i_b + 6 &= 0 \end{aligned} \]
+        Collected:
+        \[ \begin{aligned} 1.67\,i_a - 1.2\,i_b &= 10 \\ -1.2\,i_a + 2.02\,i_b &= -6 \end{aligned} \]
+        Solving, \(i_a = 6.724\,\text{mA}\) and \(i_b = 1.024\,\text{mA}\). The current down through \(R_3\) is \(i_a - i_b = 5.700\,\text{mA}\).</p>
+        <p><strong>Check:</strong> the node above \(R_3\) is at \(1.2 \times 5.700 = 6.840\,\text{V}\). From the left, \(10 - 0.47 \times 6.724 = 6.840\,\text{V}\); from the right, \(6 + 0.82 \times 1.024 = 6.840\,\text{V}\).</p>
+      </div></div>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="sliders" id="meshSliders"></div>
+      <svg id="figMesh" class="sch" viewBox="0 0 440 210" role="img" aria-label="Two-mesh circuit with the present values and solved branch currents"></svg>
+      <div id="meshEqs" aria-live="polite"></div>
+      <figcaption>Raise \(V_2\) until \(i_b\) changes sign: the right-hand source starts to deliver current into the circuit. Make \(V_2\) negative and watch the current in \(R_3\).</figcaption></figure>
+
+    <h3>Current sources and the supermesh</h3>
+    <p>A current source fixes a current and says nothing about its voltage. If it lies in an outside branch, it sets that mesh current: no equation is needed for the mesh. If it is shared by two meshes, it fixes the difference of their currents. Write KVL around the path that encloses both meshes and skips the source. This path is a <strong>supermesh</strong>, and the unknown source voltage never enters.</p>
+    <div class="example"><h3>A supermesh</h3>
+      <p>Here \(V_1 = 12\,\text{V}\), \(R_1 = 1.8\,\text{k}\Omega\), \(R_2 = 2.7\,\text{k}\Omega\), \(R_3 = 3.9\,\text{k}\Omega\), and the source drives \(I_s = 2\,\text{mA}\) upward in the middle branch. Find both mesh currents and the voltage across the current source.</p>
+      <svg id="figSuperMesh" class="sch" viewBox="0 0 440 215" role="img" aria-label="Two meshes sharing a current source; a dashed path around the outside marks the supermesh"></svg>
+      <div class="sol">
+        <p>Constraint: mesh b goes up through the middle branch and mesh a goes down, so \(i_b - i_a = 2\).</p>
+        <p>KVL around the outside (dashed):
+        \[ -12 + 1.8\,i_a + 2.7\,i_b + 3.9\,i_b = 0 \]
+        With \(i_b = i_a + 2\): \(8.4\,i_a = 12 - 13.2\), so \(i_a = -0.1429\,\text{mA}\) and \(i_b = 1.857\,\text{mA}\). The left source absorbs power: 0.143 mA flows into its + terminal.</p>
+        <p>The voltage across \(I_s\) (top positive) follows from the left mesh: \(12 - 1.8 \times (-0.1429) = 12.26\,\text{V}\).</p>
+        <p><strong>Check</strong> from the right: \((2.7 + 3.9) \times 1.857 = 12.26\,\text{V}\).</p>
+      </div></div>
+    <div class="bench"><span class="tag">At the bench</span>An outside-branch current is a mesh current, and an ammeter in that branch reads it. The current in a shared branch is the difference of two mesh currents. Mesh currents are bookkeeping; in a circuit with a shared branch they are not all separately present in a wire.</div>
+    <details class="try"><summary>In the two-mesh example, what is the voltage across \(R_3\) if \(i_a = i_b\)?</summary>
+      <p>Zero: no net current flows in the shared branch.</p></details>
+  </section>
+
+  <section id="dependent">
+    <h2>Dependent Sources</h2>
+    <p>A <strong>dependent source</strong> has a value set by a voltage or current elsewhere in the circuit. Transistor and amplifier models are built from them. Both methods treat it as a source of that type, with one added step: express the controlling quantity in terms of the unknowns, and substitute. The collected equations gain terms that an independent source would have put on the right-hand side.</p>
+    <div class="example"><h3>A current-controlled voltage source, both ways</h3>
+      <p>In the circuit below \(V_1 = 8\,\text{V}\), \(R_1 = 680\,\Omega\), \(R_2 = 560\,\Omega\), \(R_3 = 2.2\,\text{k}\Omega\). The diamond is a voltage source of value \(r\,i_\phi\) with \(r = 820\,\Omega\), where \(i_\phi\) (phi) is the current down through \(R_3\). Find \(i_\phi\).</p>
+      <svg id="figDep" class="sch" viewBox="0 0 460 210" role="img" aria-label="Circuit with a voltage source controlled by the current through R3"></svg>
+      <div class="sol">
+        <p><strong>Mesh currents.</strong> The controlling current is \(i_\phi = i_a - i_b\).
+        \[ \begin{aligned} -8 + 0.68\,i_a + 2.2\,(i_a - i_b) &= 0 \\ 2.2\,(i_b - i_a) + 0.56\,i_b + 0.82\,(i_a - i_b) &= 0 \end{aligned} \]
+        Collected:
+        \[ \begin{aligned} 2.88\,i_a - 2.2\,i_b &= 8 \\ -1.38\,i_a + 1.94\,i_b &= 0 \end{aligned} \]
+        giving \(i_a = 6.083\,\text{mA}\), \(i_b = 4.327\,\text{mA}\) and \(i_\phi = 1.756\,\text{mA}\).</p>
+        <p><strong>Node voltage.</strong> One essential node x at the top of \(R_3\), with \(i_\phi = v_x/2.2\):
+        \[ \frac{v_x - 8}{0.68} + \frac{v_x}{2.2} + \frac{v_x - 0.82\,(v_x/2.2)}{0.56} = 0 \]
+        which gives \(v_x = 3.863\,\text{V}\) and \(i_\phi = 3.863/2.2 = 1.756\,\text{mA}\).</p>
+        <p><strong>Check:</strong> the two methods agree. One equation against two: the node method is shorter here.</p>
+      </div></div>
+    <p>The two off-diagonal coefficients of the mesh equations, \(-2.2\) and \(-1.38\), are no longer equal. Independent sources and resistors alone always give equal ones; a dependent source usually breaks the symmetry.</p>
+    <details class="try"><summary>What happens to \(i_\phi\) if \(r\) is set to zero?</summary>
+      <p>The diamond becomes a wire. Then \(v_x\) is the ordinary divider of \(R_1\) against \(R_2 \parallel R_3\), and \(i_\phi = v_x/R_3\) is smaller than 1.756 mA, because the dependent source was holding up the right-hand end of \(R_2\).</p></details>
+  </section>
+
+  <section id="matrix">
+    <h2>Matrix Form and the Choice of Method</h2>
+    <p>Collected node equations are a matrix equation \(\mathbf{G}\mathbf{v} = \mathbf{i}\): a <strong>conductance matrix</strong> times the vector of node voltages equals the vector of source currents. Conductance is \(G = 1/R\), in siemens (S); with kΩ it comes out in millisiemens (mS). For circuits with resistors and independent sources, \(\mathbf{G}\) can be written by inspection:</p>
+    <div class="def"><span class="tag">Node equations by inspection</span>
+      \(G_{kk}\), the diagonal entry: sum of the conductances of all resistive branches at node k.<br>
+      \(G_{kj}\), off the diagonal: minus the conductance directly between nodes k and j.<br>
+      \(i_k\): total source current into node k. A voltage source \(V_s\) in series with R to the reference counts as \(V_s/R\) into the node, and its R is included in \(G_{kk}\).</div>
+    <p>Mesh equations form a resistance matrix by the same pattern: the diagonal holds the total resistance around a mesh, the off-diagonal entries minus the shared resistance, and the right side the source voltage rises around the mesh. Both patterns assume the procedures above and fail for supernodes, supermeshes and dependent sources.</p>
+    <h3>Two unknowns by hand</h3>
+    <div class="def"><span class="tag">Cramer's rule, 2 by 2</span>
+      \[ \begin{bmatrix} a & b \\ c & d \end{bmatrix} \begin{bmatrix} x \\ y \end{bmatrix} = \begin{bmatrix} e \\ f \end{bmatrix} \]
+      \[ x = \frac{ed - bf}{\Delta}, \quad y = \frac{af - ec}{\Delta}, \quad \Delta = ad - bc \]
+      \(\Delta\) (capital delta) is the determinant. If it is zero the equations have no unique solution; in a circuit this signals an ideal-source contradiction or a node left unconnected.</div>
+    <p>For the two-node example, \(\Delta = (0.7576)(1.0714) - (0.3030)^2 = 0.7198\), then \(v_1 = \big[(3)(1.0714) + (0.3030)(2.778)\big]/0.7198 = 5.635\,\text{V}\) and \(v_2 = \big[(0.7576)(2.778) + (0.3030)(3)\big]/0.7198 = 4.187\,\text{V}\).</p>
+    <h3>Three or more unknowns</h3>
+    <p>Elimination by hand is slow and error-prone past two unknowns. Enter the matrix in a calculator (the linear-system or matrix-inverse function) or in Python with <code>numpy.linalg.solve</code>. A circuit simulator builds and solves the same kind of matrix from a schematic; <a href="how-a-simulator-works.html">How a Circuit Simulator Works</a> shows how.</p>
+    <div class="example"><h3>Three nodes by inspection</h3>
+      <p>Find the node voltages for \(I_a = 2\,\text{mA}\) into node 1, \(I_c = 1\,\text{mA}\) out of node 3, \(R_1 = 2.2\), \(R_2 = 3.3\), \(R_3 = 5.6\), \(R_4 = 1.2\), \(R_5 = 4.7\) and \(R_6 = 8.2\) (all kΩ).</p>
+      <svg id="figThree" class="sch" viewBox="-15 0 505 230" role="img" aria-label="Three-node circuit with six resistors and two current sources"></svg>
+      <div class="sol">
+        <p>Each row comes straight from the drawing, for example \(G_{11} = 1/2.2 + 1/3.3 + 1/8.2 = 0.8795\):
+        \[ \begin{bmatrix} 0.8795 & -0.3030 & -0.1220 \\ -0.3030 & 1.3149 & -0.8333 \\ -0.1220 & -0.8333 & 1.1681 \end{bmatrix} \begin{bmatrix} v_1 \\ v_2 \\ v_3 \end{bmatrix} = \begin{bmatrix} 2 \\ 0 \\ -1 \end{bmatrix} \]
+        A calculator gives \(v_1 = 2.302\,\text{V}\), \(v_2 = 0.2561\,\text{V}\), \(v_3 = -0.4331\,\text{V}\).</p>
+        <p><strong>Check:</strong> substitute in row 2: \(-0.3030(2.302) + 1.3149(0.2561) - 0.8333(-0.4331) = 0.000\).</p>
+      </div></div>
+    <h3>Which method</h3>
+    <div class="tw"><table>
+      <tr><th>Situation</th><th>Usually better</th><th>Reason</th></tr>
+      <tr><td>Fewer essential nodes than meshes</td><td>Node voltages</td><td>Fewer equations</td></tr>
+      <tr><td>Fewer meshes than essential nodes</td><td>Mesh currents</td><td>Fewer equations</td></tr>
+      <tr><td>Voltage sources to the reference</td><td>Node voltages</td><td>Each one fixes a node voltage</td></tr>
+      <tr><td>Current sources in outside branches</td><td>Mesh currents</td><td>Each one fixes a mesh current</td></tr>
+      <tr><td>Wanted quantity is a voltage to ground</td><td>Node voltages</td><td>It is an unknown of the method</td></tr>
+      <tr><td>Circuit cannot be drawn flat</td><td>Node voltages</td><td>Meshes are not defined</td></tr>
+    </table></div>
+    <details class="try"><summary>A circuit has four essential nodes, three meshes and two current sources in outside branches. Which method?</summary>
+      <p>Mesh currents: two of the three mesh currents are known, leaving one equation. The node method needs three.</p></details>
+  </section>
+
+  <section id="superposition">
+    <h2>Linearity and Superposition</h2>
+    <p>A circuit of resistors, linear dependent sources and independent sources is <strong>linear</strong>: every voltage and current is a weighted sum of the independent source values. The matrix form shows why. The source values appear only in the right-hand vector, \(\mathbf{v} = \mathbf{G}^{-1}\mathbf{i}\), and multiplying by \(\mathbf{G}^{-1}\) keeps sums as sums and scale factors as scale factors. Doubling every source doubles every voltage and current.</p>
+    <div class="def"><span class="tag">Superposition</span>
+      The response with all independent sources on equals the sum of the responses with one independent source on at a time. To turn off a source, set its value to zero: a <strong>voltage source</strong> of 0 V is a <strong>short circuit</strong>, and a <strong>current source</strong> of 0 A is an <strong>open circuit</strong>. Dependent sources stay in the circuit in every case.</div>
+    <div class="example"><h3>Two sources, one at a time</h3>
+      <p>Solve the two-node example again by superposition.</p>
+      <div class="sol">
+        <p><strong>\(I_s\) alone</strong> (\(V_s\) replaced by a wire, so \(R_4\) goes from node 2 to the reference). The right side of the second node equation becomes zero:
+        \[ \begin{aligned} 0.7576\,v_1' - 0.3030\,v_2' &= 3 \\ -0.3030\,v_1' + 1.0714\,v_2' &= 0 \end{aligned} \]
+        giving \(v_1' = 4.465\,\text{V}\), \(v_2' = 1.263\,\text{V}\).</p>
+        <p><strong>\(V_s\) alone</strong> (the current source removed, leaving an open circuit):
+        \[ \begin{aligned} 0.7576\,v_1'' - 0.3030\,v_2'' &= 0 \\ -0.3030\,v_1'' + 1.0714\,v_2'' &= 2.778 \end{aligned} \]
+        giving \(v_1'' = 1.169\,\text{V}\), \(v_2'' = 2.924\,\text{V}\).</p>
+        <p><strong>Sum:</strong> \(v_1 = 4.465 + 1.169 = 5.635\,\text{V}\) and \(v_2 = 1.263 + 2.924 = 4.187\,\text{V}\) (the last digit of \(v_1\) differs from the sum of the rounded parts), matching the node-voltage solution.</p>
+      </div></div>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="sliders" id="supSliders"></div>
+      <div class="toggles">
+        <label><input type="checkbox" id="onI" checked> current source \(I_s\) on</label>
+        <label><input type="checkbox" id="onV" checked> voltage source \(V_s\) on</label>
+      </div>
+      <svg id="figSup" class="sch" viewBox="0 0 458 220" role="img" aria-label="Two-node circuit; a source that is off is drawn as a wire or a gap"></svg>
+      <p id="supState" class="num" aria-live="polite"></p>
+      <div class="tw"><table id="supTable"></table></div>
+      <figcaption>Turn one source off and read the schematic: the voltage source becomes a wire, the current source leaves a gap. The table shows both partial responses and their sum. Compare the last row, power, with the others.</figcaption></figure>
+    <div class="warn"><span class="tag">Caution: power does not superpose</span>Power depends on the square of a voltage or current, and \((v' + v'')^2 \ne v'^2 + v''^2\). In \(R_3\) above, the partial powers are \(4.7\,\text{k}\Omega\) with 1.263 V, 0.339 mW, and with 2.924 V, 1.819 mW. Their sum, 2.158 mW, is wrong. The power is \(4.187^2/4.7 = 3.729\,\text{mW}\). Add voltages or currents first, then compute power.</div>
+    <div class="bench"><span class="tag">At the bench</span>To take a supply out of a circuit, disconnect both of its leads from the board, then put a jumper wire between the two board points where they were. Never put the jumper across the supply's own terminals. Turning the supply's voltage knob to zero is not a reliable substitute: many bench supplies cannot absorb current pushed back into them, so the output does not stay at 0 V.</div>
+    <p>Superposition rarely saves arithmetic. It is useful for seeing how much each source contributes, and later for circuits driven by sources at different frequencies, which can only be handled one frequency at a time.</p>
+    <details class="try"><summary>With \(I_s\) doubled and \(V_s\) unchanged in the two-node example, what is \(v_1\)?</summary>
+      <p>Only the \(I_s\) part doubles: \(2(4.465) + 1.169 = 10.10\,\text{V}\).</p></details>
+  </section>
+
+  <section id="power-balance">
+    <h2>Checking with a Power Balance</h2>
+    <p>Energy conservation requires that the powers absorbed by all elements, using the passive sign convention, add to zero. With current \(i\) entering the terminal marked + of the voltage \(v\), \(p = vi\) is the power absorbed; a negative value means the element delivers power. The check uses quantities from every element, so a wrong node voltage or mesh current almost always shows up as a nonzero sum.</p>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="sliders" id="powSliders"></div>
+      <div class="tw"><table id="powTable"></table></div>
+      <p id="powNote" aria-live="polite"></p>
+      <figcaption>The two-node circuit with \(R_1\) to \(R_4\) as in the first example. At zero error the powers add to zero for any source values. Add an error to \(v_1\), as a slip in the algebra would, and the sum is no longer zero. Find a setting where a source absorbs power.</figcaption></figure>
+    <p>A power balance checks the solution against the circuit you used in the calculation. It does not show that the circuit you drew is the circuit you built; that takes a measurement. Comparing the two is covered in <a href="measurement-and-uncertainty.html">Measurement and Uncertainty</a>. A second use of the same solved circuit, replacing everything seen from two terminals by one source and one resistor, is the subject of <a href="thevenin-and-norton.html">Thevenin and Norton Equivalents</a>.</p>
+    <details class="try"><summary>In the two-mesh example, is the 6 V source delivering or absorbing power?</summary>
+      <p>Mesh current \(i_b\) is positive and enters its + terminal, so it absorbs \(6 \times 1.024 = 6.14\,\text{mW}\).</p></details>
+  </section>
+
+  <section class="summary nonum" id="summary"><h2>Summary</h2>
+    <div class="tw"><table>
+      <tr><th>Item</th><th>Statement</th></tr>
+      <tr><td>Node-voltage equations needed</td><td>\(n_e - 1\), less one for each voltage source</td></tr>
+      <tr><td>Mesh-current equations needed</td><td>\(b_e - n_e + 1\), less one for each current source</td></tr>
+      <tr><td>Resistor current leaving node 1 toward node 2</td><td>\((v_1 - v_2)/R\)</td></tr>
+      <tr><td>Supernode</td><td>KCL around the source and its two nodes, plus \(v_b - v_a = V\)</td></tr>
+      <tr><td>Supermesh</td><td>KVL around both meshes skipping the source, plus \(i_b - i_a = I\)</td></tr>
+      <tr><td>Dependent source</td><td>Write the controlling quantity in terms of the unknowns</td></tr>
+      <tr><td>Matrix form</td><td>\(\mathbf{G}\mathbf{v} = \mathbf{i}\); for 2 by 2, Cramer's rule</td></tr>
+      <tr><td>Superposition</td><td>One independent source at a time; voltage source off = short, current source off = open; never add powers</td></tr>
+      <tr><td>Power balance</td><td>\(\sum p = 0\) over all elements, passive sign convention (\(\sum\), capital sigma, is a sum)</td></tr>
+    </table></div>
+  </section>
+
+  <section class="nonum" id="exercises"><h2>Exercises</h2>
+    <ol class="exercises">
+      <li>For the three-node circuit of the <a href="#matrix">matrix section</a>, count the essential nodes, essential branches and meshes, and the equations each method needs.
+        <details><summary>Answer</summary><p>Essential nodes 4 (1, 2, 3 and the reference), essential branches 8 (six resistors, two sources), meshes \(8-4+1=5\). Node method: 3 equations. Mesh method: each current source lies in one outside mesh and fixes it, so \(5-2=3\).</p></details></li>
+      <li>One node x connects through 1.2 kΩ to a +7 V supply, through 3.3 kΩ to a \(-5\) V supply and through 2.2 kΩ to ground. Find \(v_x\) and the three currents.
+        <details><summary>Answer</summary><p>\((v_x-7)/1.2 + (v_x+5)/3.3 + v_x/2.2 = 0\) gives \(v_x = 2.714\,\text{V}\). In from the 7 V supply: 3.571 mA. Out to the \(-5\) V supply: 2.338 mA. Down to ground: 1.234 mA.</p></details></li>
+      <li>In the circuit below find \(v_1\), \(v_2\) and the current from 1 to 2.
+        <svg id="exTwo" class="sch" viewBox="0 0 420 215" role="img" aria-label="Circuit with current sources of 4 and 1 milliamperes into nodes 1 and 2, resistors 1.8 kilohm, 2.7 kilohm between them, and 3.9 kilohm"></svg>
+        <details><summary>Answer</summary><p>\(v_1/1.8 + (v_1-v_2)/2.7 = 4\) and \((v_2-v_1)/2.7 + v_2/3.9 = 1\). Solution: \(v_1 = 6.493\,\text{V}\), \(v_2 = 5.432\,\text{V}\), \(i_{12} = 0.393\,\text{mA}\).</p></details></li>
+      <li>Node 1 has 5.6 kΩ and 1.2 kΩ to ground, node 2 has 8.2 kΩ and 2.7 kΩ to ground, and 3.3 kΩ joins them. A source drives 2.5 mA into node 1 and another draws 0.5 mA out of node 2. Write \(\mathbf{G}\) and \(\mathbf{i}\) by inspection and solve.
+        <details><summary>Answer</summary><p>\(\mathbf{G} = \begin{bmatrix} 1.315 & -0.3030 \\ -0.3030 & 0.7953 \end{bmatrix}\) mS, \(\mathbf{i} = \begin{bmatrix} 2.5 \\ -0.5 \end{bmatrix}\) mA. \(\Delta = 0.9540\), \(v_1 = 1.925\,\text{V}\), \(v_2 = 0.1049\,\text{V}\).</p></details></li>
+      <li>You build the circuit of the exercise with 4 mA and 1 mA sources and put the red DMM lead on node 1 and the black lead on node 2. What does the meter read, and what does it read with the leads exchanged?
+        <details><summary>Answer</summary><p>\(v_1 - v_2 = 1.061\,\text{V}\) (from the unrounded values 6.493 and 5.432). Exchanged: \(-1.061\,\text{V}\). A DMM measures the difference between its leads, not a node voltage, unless the black lead is on the reference.</p></details></li>
+      <li>A source drives 6 mA into node a. Node a has 1.2 kΩ to ground. A 3 V source connects a (+) to node b (\(-\)). Node b has 2.7 kΩ to ground and 5.6 kΩ to a +10 V supply. Find \(v_a\), \(v_b\) and the current through the 3 V source.
+        <details><summary>Answer</summary><p>Supernode: \(v_a/1.2 + v_b/2.7 + (v_b-10)/5.6 = 6\), with \(v_a - v_b = 3\). \(v_a = 6.824\,\text{V}\), \(v_b = 3.824\,\text{V}\). At node a, \(6 - 6.824/1.2 = 0.313\,\text{mA}\) flows through the source from a to b.</p></details></li>
+      <li>In the two-mesh circuit of the mesh section set \(V_1 = 7\,\text{V}\), \(V_2 = 4\,\text{V}\), \(R_1 = 390\,\Omega\), \(R_2 = 560\,\Omega\), \(R_3 = 680\,\Omega\), and reverse \(V_2\) so its + terminal is at the bottom. Find the mesh currents. What does a milliammeter in series with \(R_3\) read?
+        <details><summary>Answer</summary><p>\(1.07\,i_a - 0.68\,i_b = 7\), \(-0.68\,i_a + 1.24\,i_b = 4\). \(i_a = 13.19\,\text{mA}\), \(i_b = 10.46\,\text{mA}\). The meter reads \(i_a - i_b = 2.730\,\text{mA}\), positive with current entering the red lead from the top.</p></details></li>
+      <li>In the supermesh circuit of the mesh section set \(V_1 = 15\,\text{V}\), \(I_s = 5\,\text{mA}\), \(R_1 = 1.2\,\text{k}\Omega\), \(R_2 = 820\,\Omega\), \(R_3 = 1.8\,\text{k}\Omega\). Find the mesh currents and the voltage across the current source.
+        <details><summary>Answer</summary><p>\(i_b - i_a = 5\) and \(-15 + 1.2\,i_a + 2.62\,i_b = 0\). \(i_a = 0.4974\,\text{mA}\), \(i_b = 5.497\,\text{mA}\). Source voltage \(15 - 1.2(0.4974) = 14.40\,\text{V}\).</p></details></li>
+      <li>The circuit below is a small amplifier model with a voltage-controlled current source \(g\,v_1\), \(g = 2\,\text{mS}\). Find \(v_1\) and \(v_2\).
+        <svg id="exAmp" class="sch" viewBox="0 0 480 210" role="img" aria-label="2 volt source, 820 ohm to node 1, 3.9 kilohm to ground, 22 kilohm to node 2, a dependent current source from node 2 to ground and 4.7 kilohm to ground"></svg>
+        <details><summary>Answer</summary><p>Node 1: \((v_1-2)/0.82 + v_1/3.9 + (v_1-v_2)/22 = 0\). Node 2: \((v_2-v_1)/22 + v_2/4.7 + 2\,v_1 = 0\). \(v_1 = 1.308\,\text{V}\), \(v_2 = -9.897\,\text{V}\). The output is inverted and larger than the input.</p></details></li>
+      <li>In the circuit below find the contribution of each source to \(v_x\), and \(v_x\).
+        <svg id="exSum" class="sch" viewBox="0 0 420 215" role="img" aria-label="8 volt source through 1.8 kilohm and 5 volt source through 2.7 kilohm both feeding node x, with 3.9 kilohm to ground"></svg>
+        <details><summary>Answer</summary><p>Node x has total conductance \(1/1.8 + 1/3.9 + 1/2.7\). From the 8 V source: 3.759 V. From the 5 V source: 1.566 V. Sum: \(v_x = 5.325\,\text{V}\).</p></details></li>
+      <li>To measure the 8 V contribution in the exercise above, a student disconnects the 5 V supply and leaves the end of the 2.7 kΩ resistor unconnected. What does the meter read across the 3.9 kΩ resistor, and what should it read?
+        <details><summary>Answer</summary><p>The open end means no current in the 2.7 kΩ resistor, so the reading is \(8 \times 3.9/(1.8+3.9) = 5.474\,\text{V}\). The correct partial response, with the resistor end jumpered to ground, is 3.759 V. A voltage source turned off is a short, not an open.</p></details></li>
+      <li>Do a power balance for the circuit with the 4 mA and 1 mA sources.
+        <details><summary>Answer</summary><p>Absorbed by the resistors: \(6.493^2/1.8 = 23.42\), \(1.061^2/2.7 = 0.417\), \(5.432^2/3.9 = 7.566\) mW, total 31.40 mW. Delivered by the sources: \(6.493 \times 4 = 25.97\) and \(5.432 \times 1 = 5.432\) mW, total 31.40 mW.</p></details></li>
+      <li>Three meshes in a row: a 12 V source and 470 Ω on the left, a 2.2 kΩ resistor shared by meshes a and b, 680 Ω on top of mesh b, 3.3 kΩ shared by meshes b and c, and 820 Ω on top of mesh c in series with 1.2 kΩ on its right side. Find the mesh currents and the voltage across the 1.2 kΩ resistor.
+        <details><summary>Answer</summary><p>\(\begin{bmatrix} 2.67 & -2.2 & 0 \\ -2.2 & 6.18 & -3.3 \\ 0 & -3.3 & 5.32 \end{bmatrix} \begin{bmatrix} i_a \\ i_b \\ i_c \end{bmatrix} = \begin{bmatrix} 12 \\ 0 \\ 0 \end{bmatrix}\). A calculator gives \(i_a = 8.006\), \(i_b = 4.261\), \(i_c = 2.643\) mA, and \(1.2 \times 2.643 = 3.172\,\text{V}\).</p></details></li>
+    </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="node-and-mesh-analysis.js"></script>
+</body>
+</html>

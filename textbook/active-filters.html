@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Op Amp Circuits with Capacitors · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<style>
+  .sch text{font:13px "Source Sans 3",sans-serif;fill:#26252e}
+  figure svg.sch{width:100%;max-width:460px}
+  figure svg.graph{width:100%;max-width:640px}
+  figure .row svg.graph, figure .row svg.sch{max-width:460px}
+  .controls select{width:auto}
+  @media (max-width:560px){ .readout{grid-template-columns:1fr;gap:0} .readout dd{margin-bottom:6px} }
+</style>
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>Op Amp Circuits with Capacitors</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>A capacitor in an operational amplifier (op amp) circuit makes the gain depend on frequency. One expression, the ratio of two impedances, gives active low-pass, high-pass and band-pass filters, the integrator and the differentiator. A real op amp limits how fast, how large and at what frequency any of them can work.</p>
+    <p><strong>Before this chapter:</strong> <a href="operational-amplifiers.html">The Operational Amplifier</a> (ideal op amp rules, the inverting amplifier), <a href="phasors-and-impedance.html">Phasors and Impedance</a>, and the Bode plot from <a href="frequency-response-and-filters.html">Frequency Response and Passive Filters</a>.</p>
+    <p><strong>After this chapter you can:</strong></p>
+    <ul>
+      <li>write the transfer function of an inverting op amp circuit with any two impedances;</li>
+      <li>design a first-order active low-pass or high-pass filter for a given passband gain and cutoff frequency;</li>
+      <li>combine two stages into a broadband band-pass filter;</li>
+      <li>sketch the output of an integrator and a differentiator for sine, square and triangle inputs;</li>
+      <li>explain why practical integrators and differentiators need one extra resistor, and choose it;</li>
+      <li>check a design against the gain-bandwidth product, slew rate and output swing of the op amp.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <section id="impedance-gain">
+    <h2>Gain as a Ratio of Impedances</h2>
+    <p>The inverting amplifier has one component between the source and the inverting input, and one between the inverting input and the output. Call their impedances \(Z_i\) (input) and \(Z_f\) (feedback). Each may be a single part or any network of resistors and capacitors.</p>
+    <figure>
+      <svg id="schZ" class="sch" viewBox="0 0 440 180" role="img" aria-label="Inverting amplifier with input impedance Zi and feedback impedance Zf; the non-inverting input is grounded"></svg>
+      <figcaption>The inverting amplifier with general impedances. With negative feedback the inverting input stays at 0 V, a virtual ground.</figcaption>
+    </figure>
+    <p>Work with <a href="phasors-and-impedance.html">phasors</a> at angular frequency \(\omega\) (omega), \(\omega = 2\pi f\), where \(\pi\) is pi and \(f\) is the frequency in hertz (Hz). An ideal op amp with negative feedback has two properties:</p>
+    <ul>
+      <li>the voltage between its two inputs is zero, so the inverting input sits at the ground potential of the non-inverting input;</li>
+      <li>no current enters either input.</li>
+    </ul>
+    <p>Kirchhoff's current law (KCL) at the inverting input then says that the current arriving through \(Z_i\) leaves through \(Z_f\):</p>
+    \[ \begin{gathered} \frac{\mathbf{V}_s - 0}{Z_i} = \frac{0 - \mathbf{V}_o}{Z_f} \\ \Longrightarrow\quad  H(j\omega) = \frac{\mathbf{V}_o}{\mathbf{V}_s} = -\frac{Z_f}{Z_i} \end{gathered} \]
+    <div class="def"><span class="tag">Inverting stage</span>
+      \[ \begin{gathered} H(j\omega) = -\frac{Z_f(j\omega)}{Z_i(j\omega)}, \\ |H| = \frac{|Z_f|}{|Z_i|}, \\ \theta_H = 180^\circ + \theta_{Z_f} - \theta_{Z_i} \end{gathered} \]
+      \(\theta\) (theta) is a phase angle, \(j\) the imaginary unit. The impedances are \(Z_R = R\) (resistance in ohms, \(\Omega\), capital omega) and \(Z_C = 1/(j\omega C)\).
+    </div>
+    <p>A resistor's impedance is the same at every frequency. A capacitor's magnitude \(1/(\omega C)\) is very large at low frequency and very small at high frequency. Two limits therefore describe any circuit here before any algebra: at direct current (DC), \(\omega = 0\), replace each capacitor by an open circuit; at very high frequency, replace each by a short circuit. The resulting resistor circuits give the gain at the two ends of the frequency axis.</p>
+    <details class="try"><summary>A capacitor alone is the feedback element and a resistor is the input element. What is the gain at DC?</summary>
+      <p>The capacitor is open, so there is no feedback path and \(|Z_f|/|Z_i|\) grows without limit. The ideal gain is infinite; a real op amp saturates. The <a href="#integrator">integrator section</a> deals with this.</p></details>
+    <div class="example">
+      <h3>Output phasor of a stage with a capacitor in the feedback</h3>
+      <p>\(Z_i = 5.11\) k\(\Omega\). \(Z_f\) is 20.0 k\(\Omega\) in parallel with 3.3 nF. The input is \(0.500\cos(2\pi \cdot 1000\,t)\) V. Find the steady-state output.</p>
+      <svg id="schEx1" class="sch" viewBox="0 0 440 180" role="img" aria-label="Inverting stage with 5.11 kilohm input resistor and 20 kilohm in parallel with 3.3 nanofarad feedback"></svg>
+      <div class="sol">
+        <p>A parallel resistor and capacitor combine to</p>
+        \[ Z_f = \frac{R_f \cdot \frac{1}{j\omega C}}{R_f + \frac{1}{j\omega C}} = \frac{R_f}{1 + j\omega R_f C} \]
+        <p>With \(\omega = 6283\) rad/s (radians per second), \(\omega R_f C = 6283 \times 20\,000 \times 3.3\times10^{-9} = 0.4147\). Then</p>
+        \[ \begin{gathered} H = -\frac{20.0/5.11}{1 + j0.4147} \\ = \frac{3.914\angle 180^\circ}{1.083\angle 22.5^\circ} = 3.615\angle 157.5^\circ \end{gathered} \]
+        \[ v_o(t) = 1.81\cos(2\pi\cdot 1000\,t + 157.5^\circ)\ \text{V} \]
+        <p><strong>Check:</strong> without the capacitor the gain would be \(-3.914\). At 1 kHz the capacitor's 48 k\(\Omega\) in parallel with 20 k\(\Omega\) lowers the magnitude a little and moves the phase from \(180^\circ\) toward \(90^\circ\).</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="why-active">
+    <h2>Why an Active Filter</h2>
+    <p>A series resistor \(R\) and a capacitor \(C\) to ground already form a resistor-capacitor (RC) <a href="frequency-response-and-filters.html">passive low-pass filter</a>, with cutoff \(\omega_c = 1/(RC)\). That result assumes that nothing is connected to the output. Connect a load resistance \(R_L\) across the capacitor and replace the source, \(R\) and \(R_L\) by their Thevenin equivalent:</p>
+    \[ \begin{gathered} H_{\text{passive}}(j\omega) = \frac{R_L}{R + R_L}\cdot\frac{1}{1 + j\omega C\,(R \parallel R_L)}, \\ \omega_c = \frac{1}{(R \parallel R_L)\,C} \end{gathered} \]
+    <p>The load changes both numbers: the passband gain falls below 1 and the cutoff moves up. The filter's behavior depends on whatever follows it.</p>
+    <p>In the inverting stage the capacitor and \(R_f\) connect between the virtual ground and the op amp output. The output of an ideal op amp is a voltage source: it holds \(v_o\) and supplies whatever current the load draws. \(R_L\) does not appear in \(H = -Z_f/Z_i\). The stage can also have a passband gain larger than 1, with the extra power taken from the op amp's supplies.</p>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="loadSliders"></div>
+      <div class="row">
+        <svg id="loadSch" class="sch" viewBox="0 0 440 170" role="img" aria-label="Passive RC low-pass filter with a load resistor"></svg>
+        <svg id="loadSch2" class="sch" viewBox="0 0 440 180" role="img" aria-label="Active low-pass filter with a load resistor at the op amp output"></svg>
+      </div>
+      <svg id="loadPlot" class="graph" viewBox="0 0 460 280" role="img" aria-label="Magnitude responses of the loaded passive filter and the active filter"></svg>
+      <dl class="readout" id="loadOut"></dl>
+      <figcaption>Passive and active low-pass filters with the same R = 10.0 kΩ and C = 15 nF (the active one has R<sub>i</sub> = R<sub>f</sub> = 10.0 kΩ, gain magnitude 1). Lower R<sub>L</sub> from 1 MΩ to 100 Ω: the passive curve sinks and its cutoff moves up, the active curve stays.</figcaption>
+    </figure>
+    <div class="warn"><span class="tag">Caution</span>The independence from the load holds while the op amp can supply the current. The output current of a general-purpose op amp is limited to tens of milliamperes, and the feedback resistor draws part of it.</div>
+    <div class="example">
+      <h3>A 4.99 kΩ load on both filters</h3>
+      <p>Take \(R = 10.0\) k\(\Omega\), \(C = 15\) nF and \(R_L = 4.99\) k\(\Omega\). Compare the passive filter with the active one that has \(R_i = R_f = 10.0\) k\(\Omega\).</p>
+      <svg id="schEx2" class="sch" viewBox="0 0 440 170" role="img" aria-label="10 kilohm and 15 nanofarad passive low-pass with a 4.99 kilohm load"></svg>
+      <div class="sol">
+        <p>Unloaded, \(f_c = 1/(2\pi R C) = 1061\) Hz with a passband gain of 1. Loaded:</p>
+        \[ \begin{gathered} \frac{R_L}{R+R_L} = \frac{4.99}{14.99} = 0.333\;(-9.55\ \text{dB}), \\ R \parallel R_L = 3.329\ \text{k}\Omega, \\ f_c = \frac{1}{2\pi (3329)(15\times10^{-9})} = 3187\ \text{Hz} \end{gathered} \]
+        <p>(dB, decibel: \(20\log_{10}|H|\).) The active filter keeps a gain magnitude of 1 and \(f_c = 1061\) Hz. With a 1 V peak output its op amp supplies \(1/4990 + 1/10\,000 = 0.30\) mA peak, well within its ability.</p>
+        <p><strong>Check:</strong> gain times cutoff of the passive filter is \(0.333 \times 3187 = 1061\) Hz, equal to \(1/(2\pi RC)\): loading trades passband gain for cutoff frequency in equal proportion.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="first-order">
+    <h2>First-Order Low-Pass and High-Pass Filters</h2>
+    <h3>Low-pass: a capacitor across the feedback resistor</h3>
+    <figure>
+      <div class="row">
+        <div><svg id="schLP" class="sch" viewBox="0 0 440 180" role="img" aria-label="Active low-pass filter: input resistor Ri, feedback resistor Rf in parallel with capacitor C"></svg><p class="dim">Low-pass</p></div>
+        <div><svg id="schHP" class="sch" viewBox="0 0 440 180" role="img" aria-label="Active high-pass filter: input resistor Ri in series with capacitor C, feedback resistor Rf"></svg><p class="dim">High-pass</p></div>
+      </div>
+      <figcaption>The two first-order active filters. Each has two resistors and one capacitor.</figcaption>
+    </figure>
+    <p>Put \(Z_i = R_i\) and \(Z_f = R_f/(1 + j\omega R_f C)\) into the formula:</p>
+    \[ \begin{gathered} H(j\omega) \\ = -\frac{R_f}{R_i}\cdot\frac{1}{1 + j\omega R_f C} = -K\,\frac{1}{1 + j\omega/\omega_c}, \\ K = \frac{R_f}{R_i}, \quad \omega_c = \frac{1}{R_f C} \end{gathered} \]
+    <p>\(K\) is the magnitude of the passband gain. The magnitude is \(|H| = K/\sqrt{1 + (\omega/\omega_c)^2}\). At \(\omega = \omega_c\) it equals \(K/\sqrt2\), which is 3 dB below the passband, so \(\omega_c\) is the cutoff (half-power) radian frequency. Well above \(\omega_c\) it is \(K\omega_c/\omega\), which falls by a factor of 10 (20 dB) for each factor of 10 in frequency. The phase runs from \(180^\circ\) in the passband, through \(135^\circ\) at the cutoff, to \(90^\circ\).</p>
+    <p>\(R_f\) and \(C\) fix the cutoff; \(R_i\) then fixes the gain without moving the cutoff. The passive filter has no second choice of this kind.</p>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="lpSliders"></div>
+      <svg id="lpPlot" class="graph" viewBox="0 0 460 280" role="img" aria-label="Magnitude Bode plot of the active low-pass filter with passband gain and cutoff marked"></svg>
+      <dl class="readout" id="lpOut"></dl>
+      <figcaption>Magnitude response of the active low-pass filter, ideal op amp. Move R<sub>i</sub>: the curve shifts up and down and the cutoff stays. Move C: it shifts sideways. Move R<sub>f</sub>: both change. Your own values, with phase, can be entered in the <a href="../projects/P2-ac.html#active">active filter explorer</a>.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>Low-pass design: gain 5, cutoff 1.5 kHz</h3>
+      <p>Design an active low-pass filter with a passband gain magnitude of 5 (14 dB) and a cutoff of 1.5 kHz, using a 4.7 nF capacitor.</p>
+      <svg id="schEx3" class="sch" viewBox="0 0 440 180" role="img" aria-label="Low-pass design with 4.53 kilohm, 22.6 kilohm and 4.7 nanofarad"></svg>
+      <div class="sol">
+        <p>The cutoff fixes the feedback resistor, and the gain then fixes the input resistor:</p>
+        \[ \begin{gathered} R_f = \frac{1}{2\pi f_c C} = \frac{1}{2\pi(1500)(4.7\times10^{-9})} = 22.58\ \text{k}\Omega, \\ R_i = \frac{R_f}{K} = 4.52\ \text{k}\Omega \end{gathered} \]
+        <p>The nearest values of the E96 (1% tolerance) resistor series are \(R_f = 22.6\) k\(\Omega\) and \(R_i = 4.53\) k\(\Omega\).</p>
+        <p><strong>Check:</strong> \(K = 22.6/4.53 = 4.99\) and \(f_c = 1/(2\pi \cdot 22\,600 \cdot 4.7\,\text{nF}) = 1499\) Hz. The capacitor's tolerance, often 5% or 10%, moves \(f_c\) more than the resistor rounding does.</p>
+      </div>
+    </div>
+    <h3>High-pass: a capacitor in series with the input resistor</h3>
+    <p>Now \(Z_i = R_i + 1/(j\omega C)\) and \(Z_f = R_f\):</p>
+    \[ \begin{gathered} H(j\omega) = -\frac{R_f}{R_i + \frac{1}{j\omega C}} \\ = -\frac{R_f}{R_i}\cdot\frac{j\omega R_i C}{1 + j\omega R_i C} \\ = -K\,\frac{j\omega/\omega_c}{1 + j\omega/\omega_c}, \\ K = \frac{R_f}{R_i}, \quad \omega_c = \frac{1}{R_i C} \end{gathered} \]
+    <p>At DC the capacitor is open and the gain is 0. Far above \(\omega_c\) the capacitor is a short and the gain is \(-K\). Here \(R_i\) and \(C\) set the cutoff and \(R_f\) sets the gain. The phase runs from \(270^\circ\) (the same as \(-90^\circ\)), through \(225^\circ\) at the cutoff, to \(180^\circ\).</p>
+    <div class="bench"><span class="tag">Bench note</span>A function generator has an output resistance of 50 \(\Omega\), in series with \(R_i\). It belongs to \(Z_i\): it lowers the gain of both filters and, in the high-pass filter, also lowers the cutoff. It matters when \(R_i\) is a few hundred ohms; with \(R_i\) in the kilohm range the change is about 1% or less. Measure filters with both oscilloscope channels set to DC coupling, so that the instrument adds no filtering of its own.</div>
+    <div class="example">
+      <h3>High-pass design, including the source resistance</h3>
+      <p>Design a high-pass filter with \(K = 10\) and \(f_c = 300\) Hz using 47 nF, then find what a 50 \(\Omega\) source does to it.</p>
+      <svg id="schEx4" class="sch" viewBox="0 0 440 180" role="img" aria-label="High-pass design with 11.3 kilohm, 47 nanofarad and 113 kilohm"></svg>
+      <div class="sol">
+        \[ \begin{gathered} R_i = \frac{1}{2\pi(300)(47\times10^{-9})} = 11.29\ \text{k}\Omega \to 11.3\ \text{k}\Omega, \\ R_f = 10 R_i = 113\ \text{k}\Omega \end{gathered} \]
+        <p>With these values \(f_c = 299.7\) Hz. With the source, the input resistance is \(11\,300 + 50 = 11\,350\ \Omega\), so \(K = 113\,000/11\,350 = 9.96\) and \(f_c = 298.4\) Hz.</p>
+        <p><strong>Check:</strong> both changes are \(50/11\,350 = 0.44\%\), smaller than the part tolerances.</p>
+      </div>
+    </div>
+    <details class="try"><summary>A low-pass filter of this kind has K = 20. Below or above the cutoff does its gain magnitude pass through 1?</summary>
+      <p>Above. \(|H| = 1\) where \(\sqrt{1 + (\omega/\omega_c)^2} = K\), that is at \(\omega = \omega_c\sqrt{K^2 - 1} \approx 20\,\omega_c\). Between \(\omega_c\) and this frequency the stage still amplifies, although it is past its cutoff.</p></details>
+  </section>
+
+  <section id="band-pass">
+    <h2>A Band-Pass Filter from Two Stages</h2>
+    <p>A high-pass stage followed by a low-pass stage passes the frequencies that both pass. The second stage draws current from the output of the first, which an op amp output supplies without changing its voltage, so the transfer functions multiply. Passive RC sections lack this property (see <a href="frequency-response-and-filters.html">cascading stages</a>).</p>
+    <figure>
+      <svg id="schBP" class="sch" viewBox="0 0 440 360" role="img" aria-label="Two inverting stages in cascade: a high-pass stage followed by a low-pass stage"></svg>
+      <figcaption>Broadband band-pass filter: high-pass stage (top), then low-pass stage (bottom). The output of the first stage, node x, is the input of the second.</figcaption>
+    </figure>
+    <p>With \(\omega_1\) the cutoff of the high-pass stage, \(\omega_2\) the cutoff of the low-pass stage, and \(K = K_1 K_2\):</p>
+    \[ \begin{gathered} H(j\omega) = \left(-K_1\frac{j\omega/\omega_1}{1 + j\omega/\omega_1}\right)\left(-K_2\frac{1}{1 + j\omega/\omega_2}\right) \\ = K\,\frac{j\omega/\omega_1}{(1 + j\omega/\omega_1)(1 + j\omega/\omega_2)} \end{gathered} \]
+    <p>The two inversions cancel. Multiplying out, with \(s = j\omega\), shows the standard second-order band-pass form:</p>
+    \[ H(s) = \frac{K\,\omega_2\, s}{s^2 + (\omega_1 + \omega_2)s + \omega_1\omega_2} \]
+    <div class="def"><span class="tag">Cascaded band-pass</span>
+      \[ \begin{gathered} \omega_o = \sqrt{\omega_1\omega_2}, \\ |H(j\omega_o)| = K\,\frac{\omega_2}{\omega_1 + \omega_2}, \\ \beta = \omega_1 + \omega_2, \\ Q = \frac{\omega_o}{\beta} \le \tfrac12 \end{gathered} \]
+      \(\omega_o\) is the center frequency, \(\beta\) (beta) the bandwidth between the half-power frequencies, \(Q\) the quality factor. The passband is broad when \(\omega_2 \gg \omega_1\); then the peak gain is nearly \(K\) and the half-power frequencies are nearly \(\omega_1\) and \(\omega_2\).
+    </div>
+    <p>With \(\omega_2 = 10\,\omega_1\) the peak is already \(0.91K\). As the two cutoffs approach each other, each stage attenuates in the other's passband: at \(\omega_1 = \omega_2\) the peak is only \(K/2\). A narrow band-pass filter (large \(Q\)) cannot be made this way; see <a href="resonance.html">Resonance</a>.</p>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="bpSliders"></div>
+      <svg id="bpPlot" class="graph" viewBox="0 0 460 280" role="img" aria-label="Magnitude responses of the high-pass stage, the low-pass stage and the cascade"></svg>
+      <dl class="readout" id="bpOut"></dl>
+      <figcaption>Two stages with unity passband gain (dashed) and their product (solid). Set the cutoffs two decades apart, then bring them together: the flat top disappears and the peak drops to one half (about −6 dB).</figcaption>
+    </figure>
+    <div class="example">
+      <h3>A 200 Hz to 8 kHz band with a gain of 4</h3>
+      <p>Design a band-pass filter with cutoffs near 200 Hz and 8 kHz and a passband gain near 4 (12 dB).</p>
+      <svg id="schEx5" class="sch" viewBox="0 0 440 360" role="img" aria-label="Band-pass design: 7.87 kilohm, 100 nanofarad high-pass stage and 4.99 kilohm, 20 kilohm, 1 nanofarad low-pass stage"></svg>
+      <div class="sol">
+        <p>Give the gain to the low-pass stage: \(K_1 = 1\), \(K_2 = 4\).</p>
+        <p>High-pass, with \(C_1 = 100\) nF: \(R_1 = 1/(2\pi \cdot 200 \cdot 100\,\text{nF}) = 7.96\) k\(\Omega\); use 7.87 k\(\Omega\) for both of its resistors, so \(f_1 = 202\) Hz.</p>
+        <p>Low-pass, with \(C_2 = 1\) nF: \(R_f = 1/(2\pi \cdot 8000 \cdot 1\,\text{nF}) = 19.89\) k\(\Omega\); use 20.0 k\(\Omega\) with \(R_i = 4.99\) k\(\Omega\), so \(K_2 = 4.01\) and \(f_2 = 7958\) Hz.</p>
+        <p>The cascade has \(f_o = \sqrt{f_1 f_2} = 1269\) Hz and a peak gain of \(4.008 \times 7958/(202 + 7958) = 3.91\). The half-power frequencies are \(\sqrt{(\beta/2)^2 + f_o^2} \mp \beta/2\) with \(\beta = 8160\) Hz: 193 Hz and 8353 Hz.</p>
+        <p><strong>Check:</strong> their product is \(193 \times 8353 \approx f_o^2\), and their difference is \(\beta\). They lie slightly outside the stage cutoffs because the half-power level is measured from the lowered peak.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="integrator">
+    <h2>The Integrator</h2>
+    <p>Make the feedback element a capacitor alone. In the time domain, the input resistor carries \(i = v_{in}/R\) into the virtual ground, and the same current flows through the capacitor. The capacitor voltage, measured from the virtual ground side to the output, is \(-v_{out}\), so</p>
+    \[ \begin{gathered} \frac{v_{in}}{R} = C\,\frac{d(-v_{out})}{dt} \\ \Longrightarrow\quad  v_{out}(t) = v_{out}(0) - \frac{1}{RC}\int_0^t v_{in}\,dt \end{gathered} \]
+    <div class="def"><span class="tag">Ideal integrator</span>
+      \[ \begin{gathered} v_{out}(t) = v_{out}(0) - \frac{1}{RC}\int_0^t v_{in}\,dt, \\ H(j\omega) = -\frac{1}{j\omega RC} = \frac{1}{\omega RC}\angle 90^\circ \end{gathered} \]
+      The product \(RC\) is a time in seconds.
+    </div>
+    <figure>
+      <svg id="schInt" class="sch" viewBox="0 0 440 180" role="img" aria-label="Integrator with a switchable resistor Rf across the feedback capacitor"></svg>
+      <figcaption>The integrator. R<sub>f</sub> is the added resistor of the practical circuit; the ideal integrator has only C in the feedback path.</figcaption>
+    </figure>
+    <p>In the frequency domain, the magnitude \(1/(\omega RC)\) is a straight line on a Bode plot that falls 20 dB per decade and crosses 0 dB at \(f = 1/(2\pi RC)\). The output leads the input by \(90^\circ\) at every frequency: the \(180^\circ\) of the inversion minus the \(90^\circ\) of the integration.</p>
+    <p>For sketching, read the time-domain law as: <em>the slope of the output is minus the input divided by \(RC\)</em>.</p>
+    <ul>
+      <li><strong>Square input</strong> \(\pm V_m\) with period \(T\): constant slope \(\mp V_m/(RC)\) in each half period, so a triangle wave of peak-to-peak value \(V_m T/(2RC)\).</li>
+      <li><strong>Sine input</strong> \(V_m \sin\omega t\): the output is \((V_m/(\omega RC))\cos\omega t\).</li>
+      <li><strong>Triangle input</strong>: a slope that varies linearly, so the output is made of parabolic arcs, close to a sine in appearance.</li>
+    </ul>
+    <details class="try"><summary>The square wave keeps its amplitude but its frequency doubles. What happens to the triangle at the output?</summary>
+      <p>The slope stays the same and each half period is half as long, so the peak-to-peak value halves. This is the 20 dB per decade slope seen in time.</p></details>
+    <h3>Drift</h3>
+    <p>A DC component at the input is integrated like any other signal: a constant \(V\) produces a ramp of \(-V/(RC)\) volts per second that ends only when the op amp saturates. No real circuit is free of such a component. The op amp's input offset voltage \(V_{OS}\), typically a few millivolts, has the same effect, and its input bias current \(I_B\) charges the capacitor at \(I_B/C\) volts per second. The function generator may add an offset of its own. At DC the capacitor is open and the ideal circuit has no feedback.</p>
+    <p>A resistor \(R_f\) across the capacitor restores DC feedback. The circuit is then the active low-pass filter of the <a href="#first-order">first-order section</a>:</p>
+    \[ H(j\omega) = -\frac{R_f/R}{1 + j\omega R_f C} \]
+    <p>The DC gain is now \(R_f/R\), so a DC error produces a fixed output offset instead of a ramp. Above the corner frequency \(f_c = 1/(2\pi R_f C)\) the denominator is dominated by \(j\omega R_f C\) and \(H \approx -1/(j\omega RC)\), the integrator again. At \(f = 10 f_c\) the magnitude is within 0.5% of the ideal and the phase within \(6^\circ\). This circuit is called a <strong>lossy</strong> (or leaky) integrator. A larger \(R_f\) integrates down to lower frequencies but passes more of the DC error and takes longer, about \(5R_fC\), to settle.</p>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="controls">
+        <label>Input <select id="intShape"><option value="square">square</option><option value="sine">sine</option><option value="triangle">triangle</option></select></label>
+        <label>Time shown <select id="intSpan"><option value="0.005">5 ms</option><option value="0.02" selected>20 ms</option><option value="0.1">100 ms</option></select></label>
+        <label><input type="checkbox" id="intLeak"> resistor R<sub>f</sub> across C</label>
+      </div>
+      <div id="intSliders"></div>
+      <svg id="intPlot" class="graph" viewBox="0 0 460 300" role="img" aria-label="Input and output of the integrator against time"></svg>
+      <dl class="readout" id="intOut"></dl>
+      <figcaption>R = 10.0 kΩ, C = 22 nF, 1 V input amplitude, output limited to ±10.5 V. The run starts with the capacitor charged so that the output is centered when there is no offset. Set an offset of 50 mV and watch the ramp; then add R<sub>f</sub> and see the output settle to a fixed offset.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>Square wave, sine wave and drift</h3>
+      <p>An integrator has \(R = 10.0\) k\(\Omega\) and \(C = 22\) nF. Find the output for (a) a \(\pm 1\) V square wave at 2 kHz, (b) a 1 V amplitude sine at 2 kHz, and (c) the time to reach 10.5 V from zero with a 5 mV offset at the input. Then (d) add \(R_f = 220\) k\(\Omega\).</p>
+      <svg id="schEx6" class="sch" viewBox="0 0 440 180" role="img" aria-label="Integrator with 10 kilohm, 22 nanofarad and 220 kilohm across the capacitor"></svg>
+      <div class="sol">
+        <p>\(RC = 220\ \mu\text{s}\) (\(\mu\), mu, is micro).</p>
+        <p>(a) The half period is 250 \(\mu\)s, so the triangle spans \(1 \times 250/220 = 1.14\) V peak to peak.</p>
+        <p>(b) Amplitude \(= 1/(\omega RC) = 1/(2\pi \cdot 2000 \cdot 220\times10^{-6}) = 0.362\) V.</p>
+        <p>(c) The ramp rate is \(0.005/220\times10^{-6} = 22.7\) V/s, reaching 10.5 V after 0.46 s.</p>
+        <p>(d) \(f_c = 1/(2\pi R_f C) = 32.9\) Hz, far below 2 kHz, so (a) and (b) are practically unchanged. The 5 mV now produces only \(22 \times 5 = 110\) mV of output offset.</p>
+        <p><strong>Check:</strong> the triangle's fundamental has amplitude \(8/\pi^2\) times the triangle's 0.568 V, 0.461 V; the square wave's fundamental is \(4/\pi = 1.273\) V, and \(1.273 \times 0.362 = 0.461\) V.</p>
+      </div>
+    </div>
+    <div class="bench"><span class="tag">Bench note</span>If an integrator's output sits flat near one supply voltage, there is no DC path around the capacitor or the offset is too large for the DC gain. <a href="../projects/P3-transient.html#wave">The waveform explorer</a> shows the steady state of the lossy circuit for values of your choice.</div>
+  </section>
+
+  <section id="differentiator">
+    <h2>The Differentiator</h2>
+    <p>Exchange the parts: a capacitor at the input and a resistor in the feedback path. The capacitor has \(v_{in}\) across it, so it carries \(i = C\,dv_{in}/dt\), and this current flows on through \(R\):</p>
+    <div class="def"><span class="tag">Ideal differentiator</span>
+      \[ \begin{gathered} v_{out}(t) = -RC\,\frac{dv_{in}}{dt}, \\ H(j\omega) = -j\omega RC = \omega RC\angle{-90^\circ} \end{gathered} \]
+    </div>
+    <p>The value of the output is minus \(RC\) times the slope of the input. A triangle wave of amplitude \(V_m\) and frequency \(f\) has slopes of \(\pm 4V_m f\), so the output is a square wave of amplitude \(4 V_m f RC\). A sine gives a sine of amplitude \(\omega RC V_m\), lagging by \(90^\circ\). An ideal square wave would give impulses at its edges.</p>
+    <h3>Noise</h3>
+    <p>The gain \(\omega RC\) rises 20 dB per decade without limit. Noise and interference usually lie at frequencies far above the signal, and they are amplified by far more than the signal is. A small, fast ripple has a large slope. The ideal circuit also tends to oscillate with a real op amp, whose own gain falls with frequency.</p>
+    <p>A resistor \(R_1\) in series with the capacitor limits the gain:</p>
+    \[ H(j\omega) = -\frac{R}{R_1 + \frac{1}{j\omega C}} = -\frac{j\omega RC}{1 + j\omega R_1 C} \]
+    <p>This is the active high-pass filter. Well below the corner \(f_c = 1/(2\pi R_1 C)\) it differentiates; well above it the gain stays at \(R/R_1\). Choose \(f_c\) well above the highest signal frequency that matters (for a triangle wave, above its first several odd harmonics) and no higher than needed. In time, \(R_1\) rounds each corner of the output square wave with the time constant \(\tau = R_1 C\) (\(\tau\) is tau).</p>
+    <figure>
+      <svg id="schDif" class="sch" viewBox="0 0 440 180" role="img" aria-label="Differentiator with series resistor R1 and capacitor C at the input and resistor R in the feedback"></svg>
+      <figcaption>The practical differentiator. The ideal circuit has R<sub>1</sub> = 0.</figcaption>
+    </figure>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="difSliders"></div>
+      <svg id="difPlot" class="graph" viewBox="0 0 460 300" role="img" aria-label="Triangle input with noise and the differentiator output against time"></svg>
+      <dl class="readout" id="difOut"></dl>
+      <figcaption>R = 15.0 kΩ, C = 10 nF, triangle of 1 V amplitude at 500 Hz. The noise is three small sine waves between 30 and 90 kHz. With R<sub>1</sub> = 0, raise the noise to 10 mV: it is barely visible on the input and covers the output. Then increase R<sub>1</sub>. Too much R<sub>1</sub> rounds the square wave. The op amp is ideal here.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>Signal and noise through a differentiator</h3>
+      <p>\(R = 15.0\) k\(\Omega\), \(C = 10\) nF, a 500 Hz triangle of amplitude 1 V, and 10 mV of interference at 50 kHz. Find both outputs, without and with \(R_1 = 1.50\) k\(\Omega\).</p>
+      <svg id="schEx7" class="sch" viewBox="0 0 440 180" role="img" aria-label="Differentiator with 1.5 kilohm, 10 nanofarad and 15 kilohm"></svg>
+      <div class="sol">
+        <p>Signal: the slope is \(4 \times 1 \times 500 = 2000\) V/s and \(RC = 150\ \mu\)s, so the output is a \(\pm 0.300\) V square wave.</p>
+        <p>Noise, ideal: the gain at 50 kHz is \(2\pi \cdot 50\,000 \cdot 150\times10^{-6} = 47.1\), giving 0.471 V, larger than the signal.</p>
+        <p>With \(R_1\): \(f_c = 10.6\) kHz and \(\omega R_1 C = 4.71\), so the noise gain is \(47.1/\sqrt{1 + 4.71^2} = 9.78\), giving 0.098 V. The signal corners are rounded with \(\tau = 15\ \mu\)s, short compared with the 1 ms half period, so the square wave keeps its 0.300 V.</p>
+        <p><strong>Check:</strong> the noise gain cannot exceed \(R/R_1 = 10\), and 9.78 is just under it.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="real-parts">
+    <h2>Op Amp Limits and Component Values</h2>
+    <h3>Gain-bandwidth product</h3>
+    <p>A real op amp's open-loop gain \(A\) is very large at DC and falls 20 dB per decade above a few hertz or tens of hertz. Over that range the product of gain and frequency is constant: the <strong>gain-bandwidth product</strong> \(f_T\), also the frequency at which \(|A| = 1\). The closed-loop stage cannot follow \(-Z_f/Z_i\) where the op amp has too little gain left. Keeping \(A\) finite in the KCL equation gives the first expression below; the second holds above a few tens of hertz:</p>
+    \[ \begin{gathered} H = -\frac{Z_f/Z_i}{1 + \dfrac{1 + Z_f/Z_i}{A}}, \\ A(j\omega) \approx \frac{2\pi f_T}{j\omega}\ \end{gathered} \]
+    <div class="def"><span class="tag">Closed-loop bandwidth</span>For resistive \(Z_f\) and \(Z_i\) with \(K = R_f/R_i\), the stage has a low-pass response of its own with
+      \[ f_B \approx \frac{f_T}{1 + K} \]
+      A filter behaves as designed when its frequencies of interest stay well below \(f_B\).
+    </div>
+    <p>A 741 has \(f_T\) of about 1 MHz and a TL081 about 3 MHz (typical data sheet values; check the part you have). A high-pass filter built with a real op amp is therefore a band-pass filter: its passband ends near \(f_B\).</p>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="gbSliders"></div>
+      <svg id="gbPlot" class="graph" viewBox="0 0 460 300" role="img" aria-label="Open-loop gain of the op amp, ideal filter response and actual response"></svg>
+      <dl class="readout" id="gbOut"></dl>
+      <figcaption>A low-pass stage (gain K, design cutoff f<sub>c</sub>) on an op amp with an open-loop DC gain of 100 000. The actual response follows the ideal one until it approaches the open-loop curve, then follows that down. Raise K and f<sub>c</sub> until the op amp, not the capacitor, sets the cutoff.</figcaption>
+    </figure>
+    <h3>Slew rate and output swing</h3>
+    <p>The <strong>slew rate</strong> (SR) is the largest rate of change the output can produce, in volts per microsecond: about 0.5 V/µs for a 741 and 13 V/µs for a TL081. A sine of amplitude \(V_m\) has a largest slope of \(2\pi f V_m\), so it stays undistorted only if</p>
+    \[ 2\pi f V_m \le \text{SR} \]
+    <p>A faster demand turns the sine into a triangle-like wave of reduced amplitude. Gain-bandwidth is a small-signal limit; slew rate appears only when the output is both fast and large. The <strong>output swing</strong> is limited by the supplies: with \(\pm 12\) V supplies many op amps reach about \(\pm 10.5\) V, and rail-to-rail types come closer to the supplies. Beyond it the waveform is clipped. Filters, integrators and differentiators all obey these limits, and an integrator can reach the swing limit through drift alone.</p>
+    <details class="try"><summary>A stage distorts a 20 kHz sine at 8 V amplitude but not at 1 V. Which limit is it?</summary>
+      <p>Slew rate. The bandwidth limit does not depend on amplitude, and 8 V is inside the swing of a stage on \(\pm 12\) V supplies. The needed rate is \(2\pi \cdot 20\,000 \cdot 8 = 1.0\) V/µs.</p></details>
+    <h3>Choosing and scaling component values</h3>
+    <p>Only the products \(RC\) set frequencies and only resistor ratios set gain, so many value sets meet one specification. Practical ones:</p>
+    <ul>
+      <li>resistors from about 1 k\(\Omega\) to 100 k\(\Omega\): smaller ones load the op amp output and the source, larger ones add noise, bias-current offsets and sensitivity to stray capacitance;</li>
+      <li>capacitors from about 1 nF (well above stray capacitance) to a few hundred nanofarads (non-polarized film or ceramic parts);</li>
+      <li>capacitors come in far fewer values than resistors, so choose \(C\) first from stock and compute \(R\).</li>
+    </ul>
+    <p>Scaling turns one design into another with the same curve shape and gain:</p>
+    <div class="def"><span class="tag">Magnitude and frequency scaling</span>
+      \[ \begin{gathered} R' = k_m R, \\ C' = \frac{C}{k_m k_f} \end{gathered} \]
+      The magnitude scale factor \(k_m\) changes the impedance level and leaves every frequency unchanged. The frequency scale factor \(k_f\) multiplies every frequency by \(k_f\).
+    </div>
+    <div class="example">
+      <h3>Scaling a normalized low-pass filter</h3>
+      <p>The prototype \(R_i = R_f = 1\ \Omega\), \(C = 1\) F has a gain magnitude of 1 and \(\omega_c = 1\) rad/s. Move the cutoff to 2 kHz using a 10 nF capacitor.</p>
+      <svg id="schEx8" class="sch" viewBox="0 0 440 180" role="img" aria-label="Scaled low-pass filter with two 7.96 kilohm resistors and 10 nanofarad"></svg>
+      <div class="sol">
+        <p>\(k_f = 2\pi \cdot 2000/1 = 12\,566\). From \(C' = C/(k_m k_f)\),</p>
+        \[ \begin{gathered} k_m = \frac{C}{C' k_f} = \frac{1}{(10\times10^{-9})(12\,566)} = 7958, \\ R' = k_m R = 7.96\ \text{k}\Omega \end{gathered} \]
+        <p>Use 7.87 k\(\Omega\) for both resistors, which gives \(f_c = 2022\) Hz. A gain of 3 would then take \(R_i = R'/3\) with \(R_f\) unchanged.</p>
+        <p><strong>Check:</strong> \(1/(2\pi \cdot 7958 \cdot 10\,\text{nF}) = 2000\) Hz.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="summary nonum" id="summary">
+    <h2>Summary</h2>
+    <div class="tw"><table>
+      <tr><th>Circuit or idea</th><th>Result</th></tr>
+      <tr><td>Inverting stage</td><td>\(H = -Z_f/Z_i\)</td></tr>
+      <tr><td>Loaded passive RC low-pass</td><td>gain \(R_L/(R+R_L)\), \(\omega_c = 1/((R\parallel R_L)C)\)</td></tr>
+      <tr><td>Active low-pass (\(C\) across \(R_f\))</td><td>\(H = -K/(1 + j\omega/\omega_c)\), \(K = R_f/R_i\), \(\omega_c = 1/(R_f C)\)</td></tr>
+      <tr><td>Active high-pass (\(C\) in series with \(R_i\))</td><td>\(H = -K (j\omega/\omega_c)/(1 + j\omega/\omega_c)\), \(\omega_c = 1/(R_i C)\)</td></tr>
+      <tr><td>Cascaded band-pass</td><td>\(\omega_o = \sqrt{\omega_1\omega_2}\), \(\beta = \omega_1 + \omega_2\), peak gain \(K\omega_2/(\omega_1+\omega_2)\)</td></tr>
+      <tr><td>Integrator</td><td>\(v_{out} = v_{out}(0) - \frac{1}{RC}\int v_{in}\,dt\); \(H = -1/(j\omega RC)\)</td></tr>
+      <tr><td>Lossy integrator (\(R_f\) across \(C\))</td><td>DC gain \(R_f/R\); integrates for \(f \gg 1/(2\pi R_f C)\)</td></tr>
+      <tr><td>Differentiator</td><td>\(v_{out} = -RC\, dv_{in}/dt\); \(H = -j\omega RC\)</td></tr>
+      <tr><td>Practical differentiator (series \(R_1\))</td><td>high-frequency gain \(R/R_1\); differentiates for \(f \ll 1/(2\pi R_1 C)\)</td></tr>
+      <tr><td>Gain-bandwidth product</td><td>\(f_B \approx f_T/(1 + K)\)</td></tr>
+      <tr><td>Slew rate</td><td>sine undistorted if \(2\pi f V_m \le\) SR</td></tr>
+      <tr><td>Scaling</td><td>\(R' = k_m R\), \(C' = C/(k_m k_f)\)</td></tr>
+    </table></div>
+  </section>
+
+  <section class="nonum" id="exercises">
+    <h2>Exercises</h2>
+    <p class="dim">Ideal op amps unless a limit is given.</p>
+    <ol class="exercises">
+      <li>An inverting stage has \(R_i = 6.65\) k\(\Omega\) and 33.2 k\(\Omega\) in parallel with 2.2 nF as feedback. Find \(K\), \(f_c\), and the gain magnitude at \(10 f_c\).
+        <details><summary>Answer</summary><p>\(K = 33.2/6.65 = 4.99\). \(f_c = 1/(2\pi \cdot 33\,200 \cdot 2.2\,\text{nF}) = 2.18\) kHz. At \(10f_c\), \(|H| = K/\sqrt{101} = 0.497\) (about \(-6.1\) dB).</p></details></li>
+      <li>A high-pass stage has \(R_i = 3.32\) k\(\Omega\), \(C = 100\) nF and \(R_f = 16.5\) k\(\Omega\). The input is 0.200 V amplitude at the cutoff frequency. Find that frequency, the output amplitude and the phase of the output relative to the input.
+        <details><summary>Answer</summary><p>\(f_c = 1/(2\pi R_i C) = 479\) Hz. \(K = 4.97\), so the amplitude is \(0.200 \times 4.97/\sqrt2 = 0.703\) V. At the cutoff \(H = -K\,j/(1+j)\), with angle \(180^\circ + 45^\circ = 225^\circ\): the output lags by \(135^\circ\).</p></details></li>
+      <li>Design a low-pass filter with \(K = 8\) and \(f_c = 5\) kHz using a 1 nF capacitor and E96 resistors.
+        <details><summary>Answer</summary><p>\(R_f = 1/(2\pi \cdot 5000 \cdot 1\,\text{nF}) = 31.83\) k\(\Omega\), use 31.6 k\(\Omega\). \(R_i = R_f/8 = 3.95\) k\(\Omega\), use 3.92 k\(\Omega\). Result: \(K = 8.06\), \(f_c = 5.04\) kHz.</p></details></li>
+      <li>Bench. A low-pass stage with \(C = 4.7\) nF is measured with a 200 mV peak-to-peak sine. At 100 Hz the oscilloscope shows 1.30 V peak to peak at the output. The output falls to 0.919 V peak to peak at 3.6 kHz. Find \(R_f\) and \(R_i\), and predict the reading at 36 kHz.
+        <details><summary>Answer</summary><p>The passband gain is \(1.30/0.200 = 6.5\), and \(0.919 = 1.30/\sqrt2\), so \(f_c = 3.6\) kHz. \(R_f = 1/(2\pi \cdot 3600 \cdot 4.7\,\text{nF}) = 9.41\) k\(\Omega\), \(R_i = R_f/6.5 = 1.45\) k\(\Omega\). At \(10 f_c\) the output is \(1.30/\sqrt{101} = 0.129\) V peak to peak.</p></details></li>
+      <li>Bench. A low-pass stage has \(K = 3.00\) and \(f_c = 800\) Hz. The input reads 0.500 V rms (root mean square) on the AC volts range (AC: alternating current) of a digital multimeter (DMM) at 2.40 kHz. What should the meter read at the output?
+        <details><summary>Answer</summary><p>\(|H| = 3.00/\sqrt{1 + 3^2} = 0.949\), so the meter reads about 0.474 V rms. The meter's AC range has its own upper frequency limit; check it in the manual before using the meter at higher frequencies.</p></details></li>
+      <li>A passive RC low-pass filter has \(R = 4.75\) k\(\Omega\) and \(C = 33\) nF. Find the cutoff unloaded, then the passband gain and cutoff with a 2.00 k\(\Omega\) load.
+        <details><summary>Answer</summary><p>Unloaded: 1.015 kHz. Loaded: gain \(2.00/6.75 = 0.296\) (\(-10.6\) dB); \(R \parallel R_L = 1.407\) k\(\Omega\), so \(f_c = 3.43\) kHz.</p></details></li>
+      <li>A high-pass and a low-pass stage, each with unity passband gain and a cutoff of 100 Hz, are cascaded. Find the peak gain, \(Q\), and the two half-power frequencies.
+        <details><summary>Answer</summary><p>\(f_o = 100\) Hz, peak gain \(0.5\), \(\beta = 200\) Hz, \(Q = 0.5\). Half-power frequencies: \(\sqrt{100^2 + 100^2} \mp 100\), that is 41.4 Hz and 241 Hz.</p></details></li>
+      <li>An integrator has \(R = 47.5\) k\(\Omega\) and \(C = 10\) nF. Find the output for a \(\pm 2\) V square wave at 1 kHz, and the frequency at which a sine has a gain magnitude of 1.
+        <details><summary>Answer</summary><p>\(RC = 475\ \mu\)s. The triangle spans \(2 \times 500/475 = 2.11\) V peak to peak. \(f = 1/(2\pi RC) = 335\) Hz.</p></details></li>
+      <li>An integrator has \(R = 20.0\) k\(\Omega\), \(C = 47\) nF and an input offset voltage of 3 mV. (a) How long from zero to 10 V of drift? (b) With \(R_f = 1.00\) M\(\Omega\) added, what DC offset remains at the output, and above what frequency is the circuit a good integrator (\(f \ge 10 f_c\))?
+        <details><summary>Answer</summary><p>(a) Rate \(0.003/(940\ \mu\text{s}) = 3.19\) V/s, so 3.1 s. (b) The offset voltage appears at the non-inverting input, where the DC gain is \(1 + R_f/R = 51\): 153 mV. \(f_c = 1/(2\pi R_f C) = 3.39\) Hz, so above about 34 Hz.</p></details></li>
+      <li>A differentiator has \(R = 22.1\) k\(\Omega\) and \(C = 4.7\) nF, with a triangle input of 1.5 V amplitude at 1 kHz. Find the output, then choose \(R_1\) for a corner at 20 kHz.
+        <details><summary>Answer</summary><p>Slope \(4 \times 1.5 \times 1000 = 6000\) V/s, \(RC = 103.9\ \mu\)s: a \(\pm 0.623\) V square wave. \(R_1 = 1/(2\pi \cdot 20\,000 \cdot 4.7\,\text{nF}) = 1.69\) k\(\Omega\).</p></details></li>
+      <li>A gain magnitude of 100 is needed from an op amp with \(f_T = 1\) MHz. Compare the bandwidth of one stage with that of two identical stages of gain 10.
+        <details><summary>Answer</summary><p>One stage: \(f_B = 1\,\text{MHz}/101 = 9.9\) kHz. Each stage of 10: 90.9 kHz. Two identical first-order stages are 3 dB down together where each is 1.5 dB down, at \(90.9\sqrt{\sqrt2 - 1} = 58.5\) kHz, almost six times wider.</p></details></li>
+      <li>Bench. A stage must deliver a sine of 8 V amplitude at 20 kHz. What slew rate is needed? Is a 741 (0.5 V/µs) adequate, and what is its highest undistorted frequency at that amplitude?
+        <details><summary>Answer</summary><p>\(2\pi \cdot 20\,000 \cdot 8 = 1.01\) V/µs. No. Its limit is \(0.5\times10^6/(2\pi \cdot 8) = 9.9\) kHz; above it the output on the oscilloscope turns triangular.</p></details></li>
+      <li>A low-pass filter has \(R_i = 10.0\) k\(\Omega\), \(R_f = 100\) k\(\Omega\), \(C = 1.5\) nF. (a) Which capacitor moves the cutoff to 4 kHz with the same resistors? (b) If only 1 nF is available, which resistors give the same gain and 4 kHz?
+        <details><summary>Answer</summary><p>The present cutoff is 1.061 kHz, so \(k_f = 3.77\). (a) \(C' = 1.5\,\text{nF}/3.77 = 398\) pF. (b) \(k_m = C/(C' k_f) = 1.5/(1 \times 3.77) = 0.398\): \(R_f = 39.8\) k\(\Omega\), \(R_i = 3.98\) k\(\Omega\).</p></details></li>
+    </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="active-filters.js"></script>
+</body>
+</html>

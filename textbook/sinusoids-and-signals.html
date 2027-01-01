@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sinusoids and Periodic Signals · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<style>
+  figure svg{width:100%}
+  figure svg.sch{max-width:380px}
+  figure svg.sch text{font:13px "Source Sans 3",sans-serif;fill:#26252e}
+  figure .row > *{flex-basis:260px}
+  figure .phasor{max-width:300px}
+  figure .row > .wide{flex:2 1 320px}
+  /* the hidden MathML copy of inline math must stay inside a scrolling table */
+  .scroll{overflow-x:auto}
+  .scroll, .tw{position:relative}
+  @media (max-width:500px){ .scroll table{font-size:13px} .scroll th, .scroll td{padding:5px 3px} .scroll td.num{font-size:12px} }
+  .fields{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0}
+  .try > p, .exercises p{margin:6px 0}
+</style>
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>Sinusoids and Periodic Signals</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>Wall outlets, radio carriers, audio tones and the test signals of a lab bench are voltages that repeat in time. This chapter describes the sinusoid by its amplitude, frequency and phase, reduces any periodic waveform to a few numbers (peak, average and root mean square, RMS), and introduces harmonics and decibels.</p>
+    <p><strong>Before this chapter:</strong> <a href="circuit-variables.html">voltage, current, power and resistance</a>, <a href="kirchhoffs-laws.html">Kirchhoff's laws</a>, and from calculus the derivatives and integrals of sine and cosine.</p>
+    <p><strong>After this chapter you can:</strong></p>
+    <ul>
+      <li>write a measured sinusoid as \(v(t) = V_m\cos(\omega t+\phi)\), with ω (omega) and φ (phi), and read amplitude, frequency and phase from an expression or a trace;</li>
+      <li>find the phase difference between two signals and say which one leads;</li>
+      <li>compute the average and root mean square values of a periodic waveform, with or without an offset;</li>
+      <li>predict what a multimeter reads on a square, triangle or pulse waveform;</li>
+      <li>list the harmonics of a square wave and say why a limited bandwidth changes what is measured;</li>
+      <li>convert between ratios and decibels.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <section id="why">
+    <h2>Why Sinusoids</h2>
+    <p>Differentiate or integrate a sinusoid and the result is a sinusoid of the same frequency, scaled and shifted in time. Resistors multiply a signal by a constant. <a href="capacitors-and-inductors.html">Capacitors and inductors</a> differentiate or integrate it. Kirchhoff's laws add signals, and a sum of sinusoids of one frequency is again a sinusoid of that frequency. Together these give the central property of linear circuits:</p>
+    <div class="def"><span class="tag">Sinusoidal steady state</span>
+      A linear circuit with constant component values, driven by a sinusoidal source, settles to a state in which every voltage and current is a sinusoid with the <strong>same frequency</strong> as the source. Only the amplitude and the phase differ from place to place. The part of the response that dies away after the source is connected is the transient (see <a href="first-order-circuits.html">first-order circuits</a>).</div>
+    <p>No other periodic waveform has this property: a square wave sent through a resistor and capacitor comes out with a different shape. This is one reason sinusoids are the basic test signal. Two others come from engineering practice. Rotating generators produce nearly sinusoidal voltages, so power grids run on sinusoids at 60 Hz (hertz, cycles per second) in North America and 50 Hz in much of the world. Radio and wired communication systems carry information by changing the amplitude, frequency or phase of a sinusoidal carrier, and different carrier frequencies can share a channel and be separated again by filters.</p>
+
+    <div class="example"><h3>A resistor and capacitor driven by a sinusoid</h3>
+      <p>The source \(v_g(t) = V_m\cos\omega t\), with \(V_m = 3.00\,\text{V}\) at 2.50 kHz (kilohertz), drives \(R = 5.6\,\text{k}\Omega\) in series with \(C = 18\,\text{nF}\). The Greek letters are ω (omega), the angular frequency \(2\pi f\) (π, pi, is 3.14159...), and Ω (capital omega), the ohm. Find the steady-state capacitor voltage \(v\).</p>
+      <figure><svg id="schRC" class="sch" viewBox="0 0 320 180" role="img" aria-label="Sinusoidal source in series with a 5.6 kilohm resistor and an 18 nanofarad capacitor, output v across the capacitor"></svg>
+        <figcaption>A resistor-capacitor (RC) circuit with a sinusoidal source.</figcaption></figure>
+      <div class="sol">
+        <p>The current is \(C\,dv/dt\), so Kirchhoff's voltage law (KVL) gives</p>
+        \[ RC\,\frac{dv}{dt} + v = V_m\cos\omega t . \]
+        <p>The steady state has the source's frequency, so try \(v = A\cos\omega t + B\sin\omega t\) and substitute:</p>
+        \[ \begin{gathered} (A + \omega RC\,B)\cos\omega t \\ {}+ (B - \omega RC\,A)\sin\omega t = V_m\cos\omega t . \end{gathered} \]
+        <p>The equation holds at every instant only if the cosine and sine coefficients match separately: \(B = \omega RC\,A\) and \(A + \omega RC\,B = V_m\). Here \(\omega = 2\pi(2500) = 15\,708\,\text{rad/s}\) (radians per second) and \(\omega RC = 1.583\), so</p>
+        \[ \begin{gathered} A = \frac{V_m}{1+(\omega RC)^2} = 0.8554\,\text{V}, \\ B = \omega RC\,A = 1.354\,\text{V}. \end{gathered} \]
+        <p>A cosine plus a sine of one frequency is a single shifted cosine, \(A\cos\omega t + B\sin\omega t = \sqrt{A^2+B^2}\,\cos(\omega t - \tan^{-1}(B/A))\):</p>
+        \[ v(t) = 1.602\cos(15\,708\,t - 57.72^\circ)\ \text{V}. \]
+        <p><strong>Check.</strong> The amplitude equals \(V_m/\sqrt{1+(\omega RC)^2} = 3.00/1.873 = 1.602\,\text{V}\). It is less than the source amplitude, and the capacitor voltage lags the source. <a href="phasors-and-impedance.html">Phasors</a> give the same result with one line of complex arithmetic.</p>
+      </div>
+    </div>
+    <details class="try"><summary>The source frequency is doubled. Does the output frequency double, and does its amplitude rise or fall?</summary>
+      <p>The output frequency doubles, because it always equals the source frequency. The amplitude falls: ωRC doubles to 3.167, so the amplitude is \(3.00/\sqrt{1+3.167^2} = 0.903\,\text{V}\).</p></details>
+  </section>
+
+  <section id="sinusoid">
+    <h2>The Sinusoidal Function</h2>
+    <p>Following the cosine reference of Nilsson and Riedel, a sinusoidal voltage is</p>
+    \[ v(t) = V_m\cos(\omega t + \phi). \]
+    <p>The <strong>amplitude</strong> \(V_m\) is the largest value the wave reaches. The <strong>angular frequency</strong> \(\omega\) is the rate at which the angle \(\omega t + \phi\) grows, in radians per second. The <strong>phase angle</strong> φ (phi) is the value of the angle at \(t = 0\).</p>
+    <p>The cosine repeats when its angle advances by \(2\pi\) radians. The time this takes is the <strong>period</strong> \(T\), so \(\omega T = 2\pi\). The <strong>frequency</strong> \(f\) counts periods per second:</p>
+    <div class="def"><span class="tag">Period and frequency</span>
+      \[ f = \frac{1}{T}, \qquad \omega = 2\pi f = \frac{2\pi}{T}. \]
+      \(T\) is in seconds (s), \(f\) in hertz (Hz), \(\omega\) in radians per second (rad/s).</div>
+    <h3>Degrees and radians</h3>
+    <p>A full turn is \(360^\circ\) or \(2\pi\) rad, so one radian is \(180^\circ/\pi = 57.30^\circ\). To convert degrees to radians multiply by \(\pi/180\); to convert radians to degrees multiply by \(180/\pi\). Circuit work writes \(\omega t\) in radians and \(\phi\) in degrees, as in \(\cos(15\,708\,t - 57.72^\circ)\).</p>
+    <div class="warn"><span class="tag">Caution</span>Before evaluating \(\cos(\omega t + \phi)\) at a particular time, bring both terms to the same unit. Either convert φ to radians and set the calculator to radians, or convert ωt to degrees and set it to degrees. Also keep \(f\) and \(\omega\) apart: they differ by a factor of 6.283.</div>
+    <p>A sinusoid can be pictured as the horizontal projection of a vector of length \(V_m\) that turns counterclockwise at \(\omega\) radians per second. At \(t = 0\) the vector stands at the angle φ. The picture is the starting point for <a href="phasors-and-impedance.html">phasors</a>. A constant <strong>offset</strong> \(V_\text{off}\) added to the sinusoid, \(v(t) = V_\text{off} + V_m\cos(\omega t+\phi)\), raises or lowers the whole wave without changing its period, amplitude or phase.</p>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="rotControls"></div>
+      <div class="controls"><button id="rotPlay" type="button">Play</button></div>
+      <div class="row">
+        <div><svg id="rotVector" class="phasor" viewBox="0 0 300 300" role="img" aria-label="Vector of length V_m rotating about the origin, with its horizontal projection"></svg></div>
+        <div class="wide"><svg id="rotWave" viewBox="0 0 520 300" role="img" aria-label="Sinusoidal voltage against time with the present instant marked"></svg></div>
+      </div>
+      <dl class="readout" id="rotOut"></dl>
+      <figcaption>Rotating vector and waveform of the same signal. Play it and follow the marked instant: the waveform is the offset plus the horizontal projection of the vector. Then change φ and see the starting angle and the whole wave move together; an offset (gray dashed line) raises or lowers the wave; change the frequency and see the vector turn faster while its length stays the same.</figcaption>
+    </figure>
+
+    <div class="example"><h3>Reading an expression</h3>
+      <p>For \(v(t) = 3.6\cos(12\,000\,t - 50^\circ)\) V, find the amplitude, peak-to-peak value, frequency, period, \(v(0)\), and the first time after \(t = 0\) at which \(v\) reaches its maximum.</p>
+      <figure><svg id="exExpr" viewBox="0 0 520 250" role="img" aria-label="Plot of 3.6 cos of 12000 t minus 50 degrees with the first maximum marked"></svg>
+        <figcaption>The signal of this example, with its first maximum marked.</figcaption></figure>
+      <div class="sol">
+        <p>By comparison with the standard form, \(V_m = 3.6\,\text{V}\), so the peak-to-peak value (trough to crest) is \(2V_m = 7.2\,\text{V}\). \(\omega = 12\,000\,\text{rad/s}\), so \(f = \omega/2\pi = 1910\,\text{Hz}\) and \(T = 1/f = 523.6\,\mu\text{s}\) (µ, the Greek letter mu, is the prefix micro, \(10^{-6}\)).</p>
+        <p>At \(t = 0\), \(v = 3.6\cos(-50^\circ) = 2.314\,\text{V}\). The maximum occurs when the angle is zero: \(12\,000\,t = 50(\pi/180) = 0.8727\,\text{rad}\), so \(t = 72.72\,\mu\text{s}\).</p>
+        <p><strong>Check.</strong> \(72.72/523.6 = 0.1389 = 50/360\): the peak comes 50/360 of a period after \(t = 0\).</p>
+      </div>
+    </div>
+    <details class="try"><summary>Is \(\cos(\omega t - 270^\circ)\) a different signal from \(\cos(\omega t + 90^\circ)\)?</summary>
+      <p>No. Adding or subtracting 360° leaves a sinusoid unchanged. Phase angles are normally quoted between −180° and 180°.</p></details>
+  </section>
+
+  <section id="phase">
+    <h2>Phase as a Time Shift</h2>
+    <p>Factor \(\omega\) out of the angle:</p>
+    \[ V_m\cos(\omega t + \phi) = V_m\cos\!\big(\omega(t + \phi/\omega)\big), \]
+    <p>with φ in radians. The wave is \(V_m\cos\omega t\) moved earlier by \(\phi/\omega\) seconds. A positive φ moves every crest to an earlier time; a negative φ moves it later. One full period corresponds to 360°.</p>
+    <p>Phase matters mostly as a <strong>difference</strong> between two signals of the same frequency, since the choice of \(t = 0\) moves both phase angles by the same amount. For</p>
+    \[ \begin{gathered} v_1 = V_{1}\cos(\omega t + \phi_1), \\ v_2 = V_{2}\cos(\omega t + \phi_2), \end{gathered} \]
+    <p>if \(\phi_2 - \phi_1\) is between 0 and 180°, \(v_2\) <strong>leads</strong> \(v_1\): it reaches each crest first. If the difference is between −180° and 0, \(v_2\) <strong>lags</strong> \(v_1\). At 0 the signals are in phase, and at 180° they are opposite, where "lead" and "lag" describe the same picture.</p>
+    <p>To read the difference from two traces, measure the time Δt (delta t; Δ, capital delta, means a difference) from a crest of the reference \(v_1\) to the nearest crest of \(v_2\):</p>
+    <div class="def"><span class="tag">Phase from a time shift</span>
+      \[ \begin{gathered} \phi_2 - \phi_1 = -\,\frac{\Delta t}{T}\times 360^\circ, \\ \Delta t = t_2 - t_1. \end{gathered} \]
+      \(\Delta t\) positive: the crest of \(v_2\) comes later, so \(v_2\) lags. \(\Delta t\) negative: \(v_2\) leads.</div>
+    <p>Rising zero crossings serve as well as crests, and are easier to locate on a screen because the trace is steepest there. Use the same kind of point on both traces, and make sure both are centered on the same 0 V level: with an offset on one channel, compare crests, or remove the offset with alternating current (AC) coupling.</p>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="pairControls"></div>
+      <svg id="pairPlot" viewBox="0 0 640 300" role="img" aria-label="Two sinusoids of the same frequency with the time shift between their crests marked"></svg>
+      <dl class="readout" id="pairOut"></dl>
+      <figcaption>Two sinusoids: \(v_1\) is the reference with zero phase. Set φ₂ positive and negative and watch which side of the reference crest the crest of \(v_2\) falls on. Keep φ₂ fixed and change the frequency: Δt changes, the phase does not. Try 180°.</figcaption>
+    </figure>
+
+    <div class="example"><h3>Phase from two traces</h3>
+      <p>Two sinusoids have period 250 µs. The reference \(v_1\) has amplitude 2.5 V and a crest at \(t = 0\). The second, \(v_2\), has amplitude 1.5 V and its nearest crest at \(t = 35\,\mu\text{s}\). Write both signals.</p>
+      <figure><svg id="exTraces" viewBox="0 0 520 250" role="img" aria-label="Two traces with crests 35 microseconds apart in a period of 250 microseconds"></svg>
+        <figcaption>The two traces, with one crest of each marked.</figcaption></figure>
+      <div class="sol">
+        <p>\(f = 1/T = 4.00\,\text{kHz}\) and \(\omega = 2\pi f = 25\,133\,\text{rad/s}\). The crest of \(v_2\) is later, so \(\Delta t = +35\,\mu\text{s}\) and</p>
+        \[ \phi_2 = -\frac{35}{250}\times 360^\circ = -50.4^\circ . \]
+        \[ \begin{gathered} v_1 = 2.5\cos(25\,133\,t)\ \text{V}, \\ v_2 = 1.5\cos(25\,133\,t - 50.4^\circ)\ \text{V}. \end{gathered} \]
+        <p><strong>Check.</strong> At \(t = 35\,\mu\text{s}\), \(\omega t = 0.8796\,\text{rad} = 50.4^\circ\), so the angle of \(v_2\) is zero and \(v_2\) is at its crest. \(v_2\) lags \(v_1\) by 50.4°.</p>
+      </div>
+    </div>
+    <div class="bench"><span class="tag">At the bench</span>An oscilloscope shows Δt directly: place one vertical cursor on each trace at corresponding points and read the difference. Trigger on the reference channel. The <a href="../labs/E2-scope/index.html">oscilloscope page</a> has a trainer and a phase bench, and the <a href="../tools/index.html">phase calculator</a> converts Δt to degrees.</div>
+    <details class="try"><summary>A sine and a cosine of the same frequency: which leads, and by how much?</summary>
+      <p>\(\sin\omega t = \cos(\omega t - 90^\circ)\), so the sine lags the cosine by 90°. Convert every signal to the cosine form before comparing phases.</p></details>
+  </section>
+
+  <section id="rms">
+    <h2>Peak, Average and RMS Values</h2>
+    <p>A few numbers summarize a periodic signal \(v(t)\) with period \(T\). The <strong>peak value</strong> is the largest magnitude \(|v|\). The <strong>peak-to-peak value</strong> \(V_{pp}\) is the maximum minus the minimum. The <strong>average</strong> is the area under one period divided by the period:</p>
+    \[ V_\text{avg} = \frac{1}{T}\int_{0}^{T} v(t)\,dt . \]
+    <p>The integral of a cosine over a whole period is zero, so a sinusoid without offset has \(V_\text{avg} = 0\), and \(V_\text{off} + V_m\cos(\omega t+\phi)\) has \(V_\text{avg} = V_\text{off}\). The average is the direct current (DC) part of the signal; what remains after subtracting it is the AC part.</p>
+    <h3>The heating value</h3>
+    <p>The average says nothing about the power a signal delivers: a wall outlet averages 0 V and still heats a toaster. A resistor \(R\) takes the instantaneous power \(p = v^2/R\), which is never negative. Its average over a period is</p>
+    \[ P = \frac{1}{T}\int_0^T \frac{v^2(t)}{R}\,dt = \frac{1}{R}\left[\frac{1}{T}\int_0^T v^2\,dt\right]. \]
+    <p>A constant voltage \(V\) would deliver \(V^2/R\). The two powers are equal when \(V^2\) is the quantity in brackets, and that value of \(V\) is the <strong>root mean square</strong> (RMS) voltage: square, take the mean, take the square root.</p>
+    <div class="def"><span class="tag">Root mean square value</span>
+      \[ V_\text{rms} = \sqrt{\frac{1}{T}\int_{0}^{T} v^2(t)\,dt}, \qquad P = \frac{V_\text{rms}^2}{R}. \]
+      \(V_\text{rms}\) is the DC voltage that heats a resistor at the same average rate. It holds for any periodic waveform.</div>
+    <h3>RMS value of a sinusoid</h3>
+    <p>Square the signal and use \(\cos^2\theta = \tfrac12 + \tfrac12\cos 2\theta\), where θ (theta) stands for the angle:</p>
+    \[ \begin{aligned} v^2 &= V_m^2\cos^2(\omega t+\phi) \\ &= \frac{V_m^2}{2} + \frac{V_m^2}{2}\cos(2\omega t + 2\phi). \end{aligned} \]
+    <p>The second term is a sinusoid at twice the frequency. It completes two whole cycles in \(T\), so its integral is zero and the mean of \(v^2\) is \(V_m^2/2\):</p>
+    <div class="def"><span class="tag">Sinusoid</span>
+      \[ V_\text{rms} = \frac{V_m}{\sqrt2} = 0.7071\,V_m . \]
+      The result does not depend on frequency or phase. The 120 V of a North American outlet is an RMS value; its amplitude is \(120\sqrt2 = 170\,\text{V}\).</div>
+    <h3>A sinusoid with an offset</h3>
+    <p>Write \(v = V_\text{off} + v_\text{ac}\), where \(v_\text{ac}\) has zero average. Then</p>
+    \[ \overline{v^2} = V_\text{off}^2 + 2V_\text{off}\,\overline{v_\text{ac}} + \overline{v_\text{ac}^2} = V_\text{off}^2 + V_\text{ac,rms}^2 , \]
+    <p>where the bar means the average over a period and the middle term vanishes because \(\overline{v_\text{ac}} = 0\). So the DC and AC parts add as squares:</p>
+    <div class="def"><span class="tag">DC plus AC</span>
+      \[ \begin{gathered} V_\text{rms} = \sqrt{V_\text{off}^2 + V_\text{ac,rms}^2}, \\ \text{for a sinusoid } \sqrt{V_\text{off}^2 + V_m^2/2}. \end{gathered} \]</div>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="controls" role="group" aria-label="Waveform shape" id="rmsShapes">
+        <button type="button" data-shape="sine">Sine</button>
+        <button type="button" data-shape="square">Square</button>
+        <button type="button" data-shape="triangle">Triangle</button>
+      </div>
+      <div id="rmsControls"></div>
+      <svg id="rmsWave" viewBox="0 0 640 200" role="img" aria-label="Waveform against time with its average value"></svg>
+      <svg id="rmsSquare" viewBox="0 0 640 220" role="img" aria-label="Square of the waveform, shaded, with its mean value"></svg>
+      <dl class="readout" id="rmsOut"></dl>
+      <figcaption>The waveform (top, with its average as a dashed line) and its square (bottom). The shaded area under \(v^2\), spread evenly over the period, has the height of the dashed mean; its square root is the RMS value. Compare the three shapes at the same amplitude, then add an offset and check that the squares add.</figcaption>
+    </figure>
+
+    <div class="example"><h3>Power in a resistor</h3>
+      <p>A 180 Ω resistor is connected across \(v_g = 5.0\cos(\omega t)\) V. Find the average and peak power. Then repeat the average with a 2.0 V offset added, and decide whether a resistor rated 1/4 W (watt) is adequate.</p>
+      <figure><svg id="schLoad" class="sch" viewBox="0 0 300 170" role="img" aria-label="Sinusoidal source across a 180 ohm resistor"></svg>
+        <figcaption>A resistor across a sinusoidal source.</figcaption></figure>
+      <div class="sol">
+        <p>\(V_\text{rms} = 5.0/\sqrt2 = 3.536\,\text{V}\), so \(P = V_\text{rms}^2/R = 12.5/180 = 69.44\,\text{mW}\) (milliwatts). The instantaneous power peaks when \(|v| = 5.0\,\text{V}\): \(25/180 = 138.9\,\text{mW}\), twice the average.</p>
+        <p>With the offset, \(V_\text{rms}^2 = 2.0^2 + 12.5 = 16.5\,\text{V}^2\), so \(V_\text{rms} = 4.062\,\text{V}\) and \(P = 91.67\,\text{mW}\). Both are well below 250 mW.</p>
+        <p><strong>Check.</strong> The offset alone would give \(4/180 = 22.22\,\text{mW}\), and \(69.44 + 22.22 = 91.67\,\text{mW}\).</p>
+      </div>
+    </div>
+    <div class="warn"><span class="tag">Caution</span>\(V_m/\sqrt2\) is the RMS value of a sinusoid with no offset, not of signals in general. Power is computed from RMS voltage or current, not from average, peak or peak-to-peak values.</div>
+    <details class="try"><summary>Two DC supplies give +6 V and −6 V. Which heats a resistor more, and what is the RMS value of a signal that alternates between them?</summary>
+      <p>They heat it equally, since power depends on \(v^2\). The alternating signal has \(v^2 = 36\,\text{V}^2\) at every instant, so its RMS value is 6 V while its average can be zero.</p></details>
+  </section>
+
+  <section id="waveforms">
+    <h2>Square, Triangle and Sawtooth Waves</h2>
+    <p>A function generator also produces square, triangle and sawtooth (ramp) waves, and digital circuits produce rectangular pulse trains. For a rectangular wave, the <strong>duty cycle</strong> \(D\) is the fraction of each period spent at the high level.</p>
+    <figure><div class="row">
+        <div><svg id="shSquare" viewBox="0 0 320 190" role="img" aria-label="Square wave between plus and minus A"></svg></div>
+        <div><svg id="shTriangle" viewBox="0 0 320 190" role="img" aria-label="Triangle wave between plus and minus A"></svg></div>
+        <div><svg id="shSaw" viewBox="0 0 320 190" role="img" aria-label="Sawtooth wave rising from minus A to plus A"></svg></div>
+        <div><svg id="shPulse" viewBox="0 0 320 190" role="img" aria-label="Pulse train between zero and A with duty cycle 25 percent"></svg></div>
+      </div>
+      <figcaption>Square, triangle, sawtooth and a pulse train with \(D = 0.25\), each with peak value \(A = 1\) V and period \(T = 1\) ms (millisecond).</figcaption></figure>
+    <h3>Square and rectangular waves</h3>
+    <p>A square wave between \(+A\) and \(-A\) with \(D = 0.5\) has zero average, and \(v^2 = A^2\) at every instant, so \(V_\text{rms} = A\). A pulse train between 0 and \(A\) is at \(A\) for the time \(DT\) and at zero for the rest:</p>
+    \[ \begin{gathered} V_\text{avg} = \frac{A\,DT}{T} = DA, \\ V_\text{rms} = \sqrt{\frac{A^2\,DT}{T}} = A\sqrt D . \end{gathered} \]
+    <p>Its AC part has the RMS value \(\sqrt{V_\text{rms}^2 - V_\text{avg}^2} = A\sqrt{D(1-D)}\).</p>
+    <h3>Triangle and sawtooth waves</h3>
+    <p>A triangle wave between \(\pm A\) rises in a straight line from 0 to \(A\) in a quarter period, \(v = 4At/T\). The other three quarters repeat the same squares in mirrored order, so one quarter gives the mean of \(v^2\):</p>
+    \[ \begin{aligned} \overline{v^2} &= \frac{1}{T/4}\int_0^{T/4}\left(\frac{4At}{T}\right)^{\!2} dt \\ &= \frac{4}{T}\cdot\frac{16A^2}{T^2}\cdot\frac{(T/4)^3}{3} = \frac{A^2}{3}. \end{aligned} \]
+    <p>A sawtooth runs once from \(-A\) to \(A\) in each period. With \(x = 2t/T - 1\), which goes from −1 to 1,</p>
+    \[ \overline{v^2} = \frac12\int_{-1}^{1} (Ax)^2\,dx = \frac{A^2}{3}. \]
+    <p>Both have \(V_\text{rms} = A/\sqrt3 = 0.5774A\) and zero average. The slope of the ramp makes no difference, only how long the signal spends at each level.</p>
+    <h3>Crest factor</h3>
+    <p>The <strong>crest factor</strong> is the peak value divided by the RMS value. It tells how tall the peaks are compared with the heating value. A meter or amplifier has to handle the peaks even though its reading or output power is quoted in RMS terms.</p>
+    <div class="def"><span class="tag">Standard waveforms, peak value A</span>
+      <div class="scroll"><table id="waveTable">
+        <tr><th>Waveform</th><th>Average</th><th>RMS</th><th>Crest factor</th></tr>
+        <tr><td>Sine, ±A</td><td>0</td><td>\(A/\sqrt2\)</td><td>\(\sqrt2 = 1.414\)</td></tr>
+        <tr><td>Square, ±A</td><td>0</td><td>\(A\)</td><td>1</td></tr>
+        <tr><td>Triangle or sawtooth, ±A</td><td>0</td><td>\(A/\sqrt3\)</td><td>\(\sqrt3 = 1.732\)</td></tr>
+        <tr><td>Pulse train, 0 to A, duty cycle D</td><td>\(DA\)</td><td>\(A\sqrt D\)</td><td>\(1/\sqrt D\)</td></tr>
+        <tr><td>Sawtooth or triangle, 0 to A</td><td>\(A/2\)</td><td>\(A/\sqrt3\)</td><td>\(\sqrt3\)</td></tr>
+      </table></div></div>
+
+    <div class="example"><h3>A pulse train into a resistor</h3>
+      <p>A digital output switches between 0 and 5.0 V with a duty cycle of 30% and drives 270 Ω. Find the average voltage, the RMS voltage, the RMS value of the AC part and the average power.</p>
+      <figure><svg id="exPulse" viewBox="0 0 520 230" role="img" aria-label="Pulse train from 0 to 5 volts with 30 percent duty cycle, with average and RMS levels"></svg>
+        <figcaption>The pulse train with its average and RMS levels.</figcaption></figure>
+      <div class="sol">
+        <p>\(V_\text{avg} = DA = 0.30(5.0) = 1.500\,\text{V}\). \(V_\text{rms} = A\sqrt D = 5.0\sqrt{0.30} = 2.739\,\text{V}\). The AC part has \(\sqrt{7.50 - 2.25} = 2.291\,\text{V}\) RMS.</p>
+        <p>\(P = V_\text{rms}^2/R = 7.50/270 = 27.78\,\text{mW}\).</p>
+        <p><strong>Check.</strong> The resistor dissipates \(25/270 = 92.59\,\text{mW}\) while the output is high, 30% of the time: \(0.30 \times 92.59 = 27.78\,\text{mW}\). Using the average voltage, \(1.5^2/270 = 8.33\,\text{mW}\), would be wrong by the factor \(1/D\).</p>
+      </div>
+    </div>
+    <h3>What a multimeter reports</h3>
+    <p>A digital multimeter (DMM) on AC volts usually blocks the DC part first. An <strong>average-responding</strong> meter then rectifies the AC part, averages \(|v|\), and multiplies by \(\pi/(2\sqrt2) = 1.111\). For a sinusoid \(\overline{|v|} = 2V_m/\pi\), so the product is \(V_m/\sqrt2\), the correct RMS value. For other shapes the factor is wrong. A <strong>true-RMS</strong> meter computes the root of the mean square itself. The table applies both methods to waveforms of peak value 1 V (for the pulse train, DC blocked).</p>
+    <div class="scroll"><table id="meterTable"><tr><th>Waveform</th><th>True RMS of the AC part</th><th>Average-responding reading</th><th>Error</th></tr></table></div>
+    <p>A true-RMS meter on AC volts reports only the AC part. The total RMS value follows from a second reading on DC volts: \(V_\text{rms} = \sqrt{V_\text{dc}^2 + V_\text{ac}^2}\). Accuracy also holds only up to a stated frequency and crest factor; <a href="inside-the-instruments.html">Inside the Instruments</a> shows how these limits arise, and the <a href="../tools/index.html">waveform calculator</a> converts between peak, peak-to-peak and RMS values.</p>
+    <details class="try"><summary>A square wave and a sine wave read the same on a true-RMS meter. Which has the larger amplitude?</summary>
+      <p>The sine: its amplitude is \(\sqrt2\) times its RMS value, while the square wave's amplitude equals its RMS value.</p></details>
+  </section>
+
+  <section id="harmonics">
+    <h2>Harmonics</h2>
+    <p>A periodic signal that is not sinusoidal can be built from sinusoids whose frequencies are whole multiples of its own frequency \(f_0\). The term at \(f_0\) is the <strong>fundamental</strong>; the term at \(n f_0\) is the \(n\)th <strong>harmonic</strong>. For a square wave between \(\pm A\), timed so that it is \(+A\) for \(|t| \lt T/4\), only odd harmonics appear (the derivation belongs to Fourier analysis, and the result is used here without it):</p>
+    \[ \begin{aligned} v(t) = \frac{4A}{\pi}\Big(&\cos\omega_0 t - \tfrac13\cos 3\omega_0 t \\ &+ \tfrac15\cos 5\omega_0 t - \tfrac17\cos 7\omega_0 t + \cdots\Big), \\ \omega_0 &= 2\pi f_0 . \end{aligned} \]
+    <p>The \(n\)th harmonic has amplitude \(4A/(\pi n)\). A minus sign is a phase of 180°. The amplitudes fall off only as \(1/n\), because the jumps of the square wave need high frequencies.</p>
+    <h3>RMS values of a sum</h3>
+    <p>When two sinusoids of different harmonic numbers are multiplied, the product is</p>
+    \[ \begin{aligned} \cos m\omega_0 t\,\cos n\omega_0 t = {}&\tfrac12\cos(m-n)\omega_0 t \\ {}+{} &\tfrac12\cos(m+n)\omega_0 t , \end{aligned} \]
+    <p>and both terms average to zero over \(T\) when \(m \ne n\). In the square of a sum all cross terms therefore vanish, and the mean squares of the harmonics add:</p>
+    <div class="def"><span class="tag">RMS value of a signal with harmonics</span>
+      \[ V_\text{rms} = \sqrt{V_\text{dc}^2 + V_{1,\text{rms}}^2 + V_{2,\text{rms}}^2 + \cdots} \]
+      Here \(V_{n,\text{rms}}\) is the RMS value of the harmonic at \(n f_0\).</div>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="harmControls"></div>
+      <div class="controls"><label><input type="checkbox" id="harmEach"> show the individual harmonics</label></div>
+      <svg id="harmWave" viewBox="0 0 640 300" role="img" aria-label="Partial sum of odd harmonics compared with a square wave"></svg>
+      <svg id="harmSpectrum" viewBox="0 0 640 170" role="img" aria-label="Amplitude of each harmonic"></svg>
+      <dl class="readout" id="harmOut"></dl>
+      <figcaption>A square wave of amplitude 1 V built from its first terms, and the amplitude of each harmonic. Add terms one at a time: the edges steepen and the flat tops flatten. The overshoot next to each jump gets narrower but does not shrink below about 9% of the jump (the Gibbs phenomenon).</figcaption>
+    </figure>
+
+    <div class="example"><h3>The first three harmonics of a square wave</h3>
+      <p>A square wave switches between ±3.0 V at 1.5 kHz. Find the frequencies and amplitudes of its first three nonzero harmonics, and the share of the signal's power that they carry into a resistor.</p>
+      <figure><svg id="exHarm" viewBox="0 0 520 250" role="img" aria-label="Square wave of 3 volts at 1.5 kilohertz and the sum of its first three harmonics"></svg>
+        <figcaption>The square wave and the sum of harmonics 1, 3 and 5.</figcaption></figure>
+      <div class="sol">
+        <p>The frequencies are 1.5, 4.5 and 7.5 kHz. The amplitudes \(4A/(\pi n)\) are 3.820, 1.273 and 0.764 V, so the RMS values are 2.701, 0.900 and 0.540 V.</p>
+        <p>Their mean squares add: \(2.701^2 + 0.900^2 + 0.540^2 = 8.398\,\text{V}^2\). The square wave has \(A^2 = 9.00\,\text{V}^2\), so the three terms carry 93.3% of the power, and the fundamental alone carries \(8/\pi^2 = 81.1\%\).</p>
+        <p><strong>Check.</strong> \(\sqrt{8.398} = 2.898\,\text{V}\), slightly below the 3.00 V RMS value of the full square wave, as it must be with terms missing.</p>
+      </div>
+    </div>
+    <p>A circuit whose response depends on frequency treats each harmonic separately: each is scaled and shifted by its own amount, and the outputs add (superposition). A low-pass <a href="frequency-response-and-filters.html">filter</a> that keeps the fundamental and weakens the higher harmonics turns a square wave into a rounded wave; a high-pass filter keeps the edges and removes the flat tops.</p>
+    <div class="bench"><span class="tag">At the bench</span>Every instrument has a <strong>bandwidth</strong>, the range of frequencies it measures faithfully. A meter's AC range may be specified only to somewhere between a few hundred hertz and a few hundred kilohertz, depending on the instrument; check its data sheet. A 1 kHz square wave has significant harmonics at several kilohertz, so a meter that is accurate for a 1 kHz sine can read low on the square wave. An oscilloscope with too little bandwidth draws it with rounded edges.</div>
+    <details class="try"><summary>Does a square wave at 200 Hz contain anything at 400 Hz? At 1000 Hz?</summary>
+      <p>Nothing at 400 Hz, which is an even harmonic. At 1000 Hz, the fifth harmonic, its amplitude is one fifth that of the fundamental.</p></details>
+  </section>
+
+  <section id="decibels">
+    <h2>Decibels</h2>
+    <p>Gains and losses in circuits range over many powers of ten, and stages in a chain multiply. A logarithmic measure turns the multiplication into addition. The <strong>decibel</strong> (dB) expresses a ratio of two <em>powers</em>:</p>
+    \[ G_\text{dB} = 10\log_{10}\frac{P_2}{P_1}. \]
+    <p>If both voltages appear across equal resistances, \(P = V_\text{rms}^2/R\) gives \(P_2/P_1 = (V_2/V_1)^2\), and the square comes out of the logarithm as a factor of 2:</p>
+    <div class="def"><span class="tag">Decibels</span>
+      \[ \begin{gathered} \text{power: } 10\log_{10}\frac{P_2}{P_1}, \\ \text{voltage or current: } 20\log_{10}\frac{V_2}{V_1}. \end{gathered} \]
+      The inverse relations are \(P_2/P_1 = 10^{\text{dB}/10}\) and \(V_2/V_1 = 10^{\text{dB}/20}\).</div>
+    <p>The 20 dB form is also used for voltage gain between points with different resistances, where it no longer equals the power gain. A positive value is a gain, a negative value a loss, and 0 dB means no change.</p>
+    <div class="scroll"><table id="dbTable"><tr><th>dB</th><th>Voltage ratio</th><th>Power ratio</th></tr></table></div>
+    <p>Negative values give the reciprocals: −3 dB is half the power (voltage × 0.707), −6 dB is half the voltage, −20 dB is one tenth of the voltage. Sums of decibels are products of ratios: 26 dB = 20 dB + 6 dB is a voltage ratio of about 10 × 2 = 20. The frequency at which a filter's output is 3 dB below its maximum is its cutoff frequency.</p>
+    <p>A decibel value is a ratio. With a stated reference it becomes an absolute level: <strong>dBV</strong> is referred to 1 V RMS, and <strong>dBm</strong> to 1 mW of power.</p>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="dbControls"></div>
+      <div class="fields">
+        <label>Voltage ratio <input type="text" id="dbVolt" inputmode="decimal"></label>
+        <label>Power ratio <input type="text" id="dbPower" inputmode="decimal"></label>
+        <label>Decibels <input type="text" id="dbValue" inputmode="text"></label>
+      </div>
+      <svg id="dbRule" viewBox="0 0 640 150" role="img" aria-label="Slide rule with aligned scales of voltage ratio, decibels and power ratio"></svg>
+      <dl class="readout" id="dbOut"></dl>
+      <figcaption>A decibel slide rule: equal steps in decibels are equal factors in the ratios. Move the slider, or type into any of the three boxes. Find the voltage ratio for 6 dB and for 40 dB, and enter a voltage ratio of 0.5.</figcaption>
+    </figure>
+
+    <div class="example"><h3>A divider followed by an amplifier</h3>
+      <p>A sinusoid passes through a divider with \(R_1 = 8.2\,\text{k}\Omega\) and \(R_2 = 2.7\,\text{k}\Omega\), then an amplifier with a voltage gain of 12 that draws no input current. Find the gain of each stage and of the chain in decibels, and the output amplitude for a 150 mV input amplitude.</p>
+      <figure><svg id="schChain" class="sch" viewBox="0 0 340 180" role="img" aria-label="Voltage divider of 8.2 kilohm and 2.7 kilohm followed by an amplifier of gain 12"></svg>
+        <figcaption>A divider followed by an <a href="operational-amplifiers.html">amplifier</a>.</figcaption></figure>
+      <div class="sol">
+        <p>Divider: \(R_2/(R_1+R_2) = 2.7/10.9 = 0.2477\), or \(20\log_{10}0.2477 = -12.12\,\text{dB}\). Amplifier: \(20\log_{10}12 = 21.58\,\text{dB}\). The chain: \(-12.12 + 21.58 = 9.46\,\text{dB}\).</p>
+        <p>The output amplitude is \(150\,\text{mV}\times 10^{9.46/20} = 445.9\,\text{mV}\).</p>
+        <p><strong>Check.</strong> Multiplying the ratios, \(150 \times 0.2477 \times 12 = 445.9\,\text{mV}\).</p>
+      </div>
+    </div>
+    <div class="warn"><span class="tag">Caution</span>Use 10 log for power and 20 log for voltage or current, and form voltage ratios from like quantities: both amplitudes, both peak-to-peak values or both RMS values.</div>
+    <details class="try"><summary>An attenuator is marked −40 dB. What fraction of the input voltage comes out?</summary>
+      <p>\(10^{-40/20} = 0.01\): one hundredth of the voltage, and \(10^{-4}\) of the power into an equal resistance.</p></details>
+  </section>
+
+  <section class="summary nonum" id="summary"><h2>Summary</h2>
+    <div class="tw"><table>
+      <tr><th>Quantity</th><th>Relation</th></tr>
+      <tr><td>Sinusoid, cosine reference</td><td>\(v = V_m\cos(\omega t+\phi)\)</td></tr>
+      <tr><td>Period, frequency, angular frequency</td><td>\(f = 1/T\), \(\omega = 2\pi f\)</td></tr>
+      <tr><td>Degrees and radians</td><td>\(180^\circ = \pi\) rad</td></tr>
+      <tr><td>Phase from a time shift</td><td>\(\phi_2-\phi_1 = -360^\circ\,\Delta t/T\), \(\Delta t = t_2 - t_1\)</td></tr>
+      <tr><td>Average value</td><td>\(V_\text{avg} = \frac1T\int_0^T v\,dt\)</td></tr>
+      <tr><td>RMS value</td><td>\(V_\text{rms} = \sqrt{\frac1T\int_0^T v^2\,dt}\)</td></tr>
+      <tr><td>Average power in a resistor</td><td>\(P = V_\text{rms}^2/R\)</td></tr>
+      <tr><td>Sine, square, triangle, amplitude A, no offset</td><td>\(A/\sqrt2\), \(A\), \(A/\sqrt3\)</td></tr>
+      <tr><td>Pulse train 0 to A, duty cycle D</td><td>average \(DA\), RMS \(A\sqrt D\)</td></tr>
+      <tr><td>DC plus AC</td><td>\(V_\text{rms} = \sqrt{V_\text{dc}^2 + V_\text{ac,rms}^2}\)</td></tr>
+      <tr><td>Crest factor</td><td>peak value / RMS value</td></tr>
+      <tr><td>Square wave ±A</td><td>odd harmonics, amplitudes \(4A/(\pi n)\)</td></tr>
+      <tr><td>Decibels</td><td>\(10\log_{10}(P_2/P_1) = 20\log_{10}(V_2/V_1)\), equal resistances</td></tr>
+    </table></div>
+  </section>
+
+  <section class="nonum" id="exercises"><h2>Exercises</h2>
+  <ol class="exercises">
+    <li>For \(v = 1.8\cos(2\pi\cdot 3200\,t + 25^\circ)\) V, find \(\omega\), \(T\), \(V_{pp}\) and \(V_\text{rms}\).
+      <details><summary>Answer</summary><p>\(\omega = 2\pi(3200) = 20\,106\,\text{rad/s}\), \(T = 312.5\,\mu\text{s}\), \(V_{pp} = 3.6\,\text{V}\), \(V_\text{rms} = 1.8/\sqrt2 = 1.273\,\text{V}\).</p></details></li>
+    <li>Convert 2.2 rad to degrees and 108° to radians.
+      <details><summary>Answer</summary><p>\(2.2\times 180/\pi = 126.05^\circ\). \(108\times\pi/180 = 1.885\,\text{rad}\).</p></details></li>
+    <li>Write \(v_a = 4\sin(\omega t + 20^\circ)\) V in cosine form. Then state which of \(v_a\) and \(v_b = 2\cos(\omega t + 10^\circ)\) V leads, and by how much.
+      <details><summary>Answer</summary><p>\(v_a = 4\cos(\omega t - 70^\circ)\) V. The difference \(10^\circ - (-70^\circ) = 80^\circ\): \(v_b\) leads \(v_a\) by 80°.</p></details></li>
+    <li>A screen is set to 2 V per division and 50 µs per division, with \(t = 0\) at the trigger point. A sinusoid with no offset measures 3.4 divisions peak to peak, has a period of 6.4 divisions, and its first crest after the trigger point comes 1.2 divisions later. Write \(v(t)\).
+      <details><summary>Answer</summary><p>\(V_{pp} = 6.8\,\text{V}\), so \(V_m = 3.4\,\text{V}\). \(T = 320\,\mu\text{s}\), \(f = 3125\,\text{Hz}\), \(\omega = 19\,635\,\text{rad/s}\). The crest is at 60 µs, so \(\phi = -360^\circ(60/320) = -67.5^\circ\): \(v = 3.4\cos(19\,635\,t - 67.5^\circ)\) V.</p></details></li>
+    <li>At 800 Hz, channel 2 of an oscilloscope crosses zero, rising, 190 µs before channel 1 does. Find the phase of channel 2 relative to channel 1. Which setting of a cursor readout gives the 190 µs?
+      <details><summary>Answer</summary><p>\(\Delta t = t_2 - t_1 = -190\,\mu\text{s}\), so \(\phi_2 - \phi_1 = +360^\circ(800)(190\times10^{-6}) = 54.72^\circ\): channel 2 leads. The difference between two vertical (time) cursors, one on each rising zero crossing.</p></details></li>
+    <li>A 120 V RMS, 60 Hz outlet: find the amplitude, \(V_{pp}\), \(T\), \(\omega\), and the average of \(v\) over the positive half cycle.
+      <details><summary>Answer</summary><p>\(V_m = 169.7\,\text{V}\), \(V_{pp} = 339.4\,\text{V}\), \(T = 16.67\,\text{ms}\), \(\omega = 377.0\,\text{rad/s}\). Half-cycle average: \(2V_m/\pi = 108.0\,\text{V}\).</p></details></li>
+    <li>What DC voltage heats a 68 Ω resistor as much as \(v = 3.0 + 6.8\cos\omega t\) V? Is a 1/4 W resistor adequate?
+      <details><summary>Answer</summary><p>\(V_\text{rms} = \sqrt{3.0^2 + 6.8^2/2} = \sqrt{32.12} = 5.667\,\text{V}\), so \(P = 32.12/68 = 472.4\,\text{mW}\). A 1/4 W part would overheat; use a rating of 1/2 W at the least, preferably 1 W.</p></details></li>
+    <li>A generator is set to a sine with high level 4.4 V and low level −1.2 V. Find what a true-RMS meter reads on DC volts and on AC volts, and the total RMS value.
+      <details><summary>Answer</summary><p>DC volts: \((4.4 - 1.2)/2 = 1.600\,\text{V}\). AC volts: the amplitude is 2.8 V, so \(2.8/\sqrt2 = 1.980\,\text{V}\). Total: \(\sqrt{1.6^2 + 1.980^2} = 2.546\,\text{V}\).</p></details></li>
+    <li>A half-wave rectified sinusoid equals \(V_m\sin\omega t\) for the first half of each period and zero for the second. Derive its average and RMS values, and evaluate them for \(V_m = 7.0\,\text{V}\).
+      <details><summary>Answer</summary><p>\(V_\text{avg} = \frac1T\int_0^{T/2} V_m\sin\omega t\,dt = V_m/\pi = 2.228\,\text{V}\). The integral of \(\sin^2\) over half a period is half that over a full one, so \(\overline{v^2} = V_m^2/4\) and \(V_\text{rms} = V_m/2 = 3.500\,\text{V}\).</p></details></li>
+    <li>A pulse train between 0 and 3.3 V has a duty cycle of 12%. Find the average, the total RMS value, the RMS value of the AC part and the crest factor of the whole signal.
+      <details><summary>Answer</summary><p>Average \(0.12(3.3) = 0.396\,\text{V}\). RMS \(3.3\sqrt{0.12} = 1.143\,\text{V}\). AC part \(3.3\sqrt{0.12(0.88)} = 1.072\,\text{V}\). Crest factor \(3.3/1.143 = 2.887\).</p></details></li>
+    <li>An average-responding handheld meter on AC volts is connected to a ±2.4 V square wave, then to a ±2.4 V triangle wave. What does it read, and what are the true RMS values?
+      <details><summary>Answer</summary><p>Square: \(\overline{|v|} = 2.4\), reading \(1.111(2.4) = 2.67\,\text{V}\); true value 2.40 V. Triangle: \(\overline{|v|} = 1.2\), reading 1.33 V; true value \(2.4/\sqrt3 = 1.39\,\text{V}\).</p></details></li>
+    <li>A ±5.0 V, 400 Hz square wave is read by a meter that, for this exercise, passes all frequencies up to 2.5 kHz unchanged and nothing above. What does it read? What is the true RMS value?
+      <details><summary>Answer</summary><p>It sees harmonics 1, 3 and 5 (400, 1200 and 2000 Hz); the seventh is at 2.8 kHz. The reading is \(\frac{4(5.0)}{\pi\sqrt2}\sqrt{1 + 1/9 + 1/25} = 4.830\,\text{V}\). The true value is 5.00 V, so the reading is 3.4% low.</p></details></li>
+    <li>Three stages have voltage gains of 14 dB, −8 dB and 20 dB. Find the total gain in dB, the overall voltage ratio, and the output for a 12 mV input.
+      <details><summary>Answer</summary><p>Total \(26\,\text{dB}\), ratio \(10^{26/20} = 19.95\), output \(12(19.95) = 239.4\,\text{mV}\).</p></details></li>
+    <li>In the resistor-capacitor circuit of the first section (5.6 kΩ and 18 nF), at what frequency is the output amplitude \(1/\sqrt2\) of the source amplitude? What are the gain in dB and the phase there? What would two oscilloscope channels show for a 2.0 V source amplitude?
+      <details><summary>Answer</summary><p>\(\omega RC = 1\), so \(f = 1/(2\pi RC) = 1579\,\text{Hz}\). Gain \(-3.01\,\text{dB}\), phase \(-45^\circ\). The screen shows a 4.0 V peak-to-peak source and a 2.83 V peak-to-peak output that lags by one eighth of the 633 µs period, 79.2 µs.</p></details></li>
+  </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="sinusoids-and-signals.js"></script>
+</body>
+</html>

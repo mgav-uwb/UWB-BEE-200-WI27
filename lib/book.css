@@ -1,0 +1,55 @@
+/* B EE 200 course text: what a chapter adds to lab.css (load lab.css first). */
+.page.book{max-width:900px}
+.chapno{font:600 13px "Outfit",sans-serif;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:2px}
+.uses{color:var(--dim);font-size:14.5px;margin:6px 0 14px}
+.book section{border-left-width:1px;padding:16px 24px}
+.book section.open{border-left:6px solid var(--accent2)}
+.book p, .book li{font-size:16.5px;line-height:1.6}
+.secno{color:var(--accent);margin-right:6px}
+.book h2{font-size:22px;margin-bottom:10px}
+.book h3{font-size:17px;margin-top:18px}
+/* displayed math scrolls inside its own box on a narrow screen */
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:12px 0}
+/* position:relative keeps KaTeX's hidden MathML inside a scrolling table or figure, so it cannot widen the page */
+.katex{font-size:1.06em;position:relative}
+.book .tw, .book .scroll, .book .panel, .book figure, .katex-display{position:relative}
+/* figures: static drawings and interactive ones */
+figure{margin:16px 0;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:10px}
+figure svg{margin:0 auto}
+figcaption{font-size:14.5px;color:#4f4e63;margin-top:8px;line-height:1.45}
+figure.live{border-color:#bfe3cf;border-left:5px solid #62b58a}
+figure.live > .tag{font:600 11.5px "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.8px;color:var(--mint-d);display:block;margin-bottom:6px}
+/* worked example */
+.example{border:1px solid #ecd9a0;background:#fffaf0;border-radius:10px;padding:10px 16px;margin:14px 0}
+.example > h3{margin-top:2px;color:var(--lemon-d)}
+.example svg{max-width:560px;margin:0 auto}
+.example .sol{border-top:1px dashed #e3cf94;margin-top:8px;padding-top:6px}
+/* a quick question inside the text: the answer opens on a click */
+details.try{border:1px solid var(--line);background:#f7f4fd;border-radius:10px;padding:8px 14px;margin:12px 0}
+details.try > summary, .exercises details > summary{cursor:pointer;font:600 14px "Outfit",sans-serif;color:var(--lilac-d)}
+details.try > p:first-of-type{margin-top:6px}
+/* bench note: what the idea looks like on real equipment */
+.bench{border:1px solid #c6d9ef;background:#f3f8fe;border-radius:10px;padding:8px 14px;margin:12px 0}
+.bench .tag{font:600 12px "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.8px;color:var(--sky-d);display:block}
+/* end of chapter */
+.summary table td:first-child{width:38%}
+.exercises{padding-left:24px}
+.exercises > li{margin:12px 0;padding-left:4px}
+.exercises details{margin-top:4px}
+.exercises details > *:not(summary){font-size:15.5px}
+.chapnav{display:flex;justify-content:space-between;gap:12px;margin:18px 0}
+.chapnav a{display:block;flex:0 1 48%;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;text-decoration:none;color:var(--ink)}
+.chapnav a:last-child{text-align:right}
+.chapnav a:hover{border-color:var(--accent2)}
+.chapnav b{display:block;font:600 15px "Outfit",sans-serif} .chapnav .dim{font-size:13px}
+/* contents page */
+.partname{font:600 13px "Outfit",sans-serif;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin:22px 0 6px}
+.chlist{list-style:none;padding:0;margin:0}
+.chlist li{margin:8px 0}
+.chlist a.ch{display:grid;grid-template-columns:2.4em 1fr;gap:2px 8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;text-decoration:none;color:var(--ink)}
+.chlist a.ch:hover{border-color:var(--accent2)}
+.chlist .no{font:700 20px "Outfit",sans-serif;color:var(--accent);grid-row:span 3}
+.chlist b{font:600 17px "Outfit",sans-serif}
+.chlist .blurb{color:#4f4e63;font-size:14.5px} .chlist .meta{color:var(--dim);font-size:13px}
+@media (max-width:700px){ .book section{padding:12px 14px} .book p, .book li{font-size:16px} .chapnav{flex-direction:column} .chapnav a{flex-basis:auto} }
+@media print{ figure.live .controls, .chapnav, .crumb{display:none} details.try, .exercises details{display:block} }

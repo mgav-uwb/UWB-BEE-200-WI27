@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The s Domain and Transfer Functions · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<style>
+  .sch text{font:13px "Source Sans 3",sans-serif;fill:#26252e}
+  figure svg{width:100%}
+  figure .row > *{flex-basis:260px}
+  .sd-sch{max-width:380px}
+  .sd-narrow{max-width:440px}
+  .sd-wide{max-width:640px}
+  .sd-drag{touch-action:none;cursor:crosshair}
+  .sd-steps > div{border-top:1px solid var(--line);padding:4px 0;overflow-x:auto}
+  .sd-steps > div:first-child{border-top:0}
+  .sd-steps p{margin:4px 0;font-size:15.5px}
+  .katex-display{max-width:100%}
+  #ctMap text{paint-order:stroke;stroke:#fff;stroke-width:3px}
+  figure .readout{grid-template-columns:minmax(0,max-content) minmax(0,1fr)}
+</style>
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>The s Domain and Transfer Functions</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>The Laplace transform turns the differential equations of a circuit into algebraic equations in one complex variable, s. In that variable a resistor, a capacitor and an inductor each have an impedance, the methods for direct-current (DC) circuits apply, and a single ratio of polynomials, the transfer function, fixes both the response to a switched input and the response to a sinusoid.</p>
+    <p><b>Before this chapter:</b> <a href="capacitors-and-inductors.html">Capacitors and Inductors</a>, <a href="phasors-and-impedance.html">Phasors and Impedance</a>, <a href="first-order-circuits.html">First-Order Circuits</a> and <a href="second-order-circuits.html">Second-Order Circuits</a>; complex numbers, integration by parts.</p>
+    <p><b>After this chapter you can:</b></p>
+    <ul>
+      <li>read the decay rate and the frequency of a waveform as a point in the complex plane;</li>
+      <li>transform a source and a circuit, including stored charge and current, into the s domain;</li>
+      <li>solve for a voltage or current and return to the time domain with partial fractions;</li>
+      <li>write a transfer function, find its poles and zeros and plot them;</li>
+      <li>predict the shape of a step response and of a frequency response from that plot.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <section id="complex-frequency">
+    <h2>One Variable for Decay and Oscillation</h2>
+    <p>The natural responses in the transient chapters are built from a few shapes: a decaying exponential in a resistor-capacitor (RC) or resistor-inductor (RL) circuit, and a sum of exponentials or a decaying oscillation in a resistor-inductor-capacitor (RLC) circuit. The sources used at the bench add constants and sinusoids. All of these are cases of one function, \(e^{st}\), where s is a complex number:</p>
+    \[ \begin{gathered} s = \sigma + j\omega \\[4pt] e^{st} = e^{\sigma t}\,e^{j\omega t} \\[4pt] = e^{\sigma t}\left(\cos\omega t + j\sin\omega t\right) \end{gathered} \]
+    <p>Here σ (sigma) is the real part of s and ω (omega) is its imaginary part. The factor \(e^{\sigma t}\) sets how the size changes with time, and \(e^{j\omega t}\) turns at ω radians per second without changing size. Both have the unit of inverse seconds (s⁻¹), so s is called the <strong>complex frequency</strong>.</p>
+    <p>A real voltage cannot be complex, so complex values of s occur in conjugate pairs. With \(\mathbf{K} = |K|e^{j\theta}\), where θ (theta) is the angle of \(\mathbf{K}\),</p>
+    \[ \mathbf{K}e^{(\sigma + j\omega)t} + \mathbf{K}^{*}e^{(\sigma - j\omega)t} = 2|K|\,e^{\sigma t}\cos(\omega t + \theta) \]
+    <p>The two terms are conjugates, their imaginary parts cancel, and the sum is twice the real part of either one.</p>
+    <div class="tw"><table>
+      <tr><th>Location of s</th><th>Real part of \(e^{st}\)</th><th>Circuit example</th></tr>
+      <tr><td>\(s = 0\)</td><td>constant</td><td>DC source, final value</td></tr>
+      <tr><td>\(s = \sigma \lt 0\)</td><td>decaying exponential, time constant \(\tau = 1/|\sigma|\)</td><td>RC discharge</td></tr>
+      <tr><td>\(s = \pm j\omega\)</td><td>constant-amplitude sinusoid</td><td>function generator sine</td></tr>
+      <tr><td>\(s = \sigma \pm j\omega\), \(\sigma \lt 0\)</td><td>decaying oscillation</td><td>ringing RLC circuit</td></tr>
+      <tr><td>\(\sigma \gt 0\)</td><td>growth, with or without oscillation</td><td>unstable feedback circuit</td></tr>
+    </table></div>
+    <p>The time constant is written τ (tau). Phasor analysis is the line \(s = j\omega\) of this plane. A phasor \(\mathbf{V} = V_m e^{j\phi}\), with φ (phi) the phase angle, stands for \(V_m\cos(\omega t + \phi)\), the real part of \(\mathbf{V}e^{j\omega t}\). Differentiating \(e^{st}\) multiplies it by s, just as differentiating a phasor multiplies it by \(j\omega\), and that one property is what turns calculus into algebra.</p>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="cfSliders"></div>
+      <div class="row">
+        <div><svg id="cfPlane" class="sd-drag sd-narrow" viewBox="0 0 360 320" role="img" aria-label="Complex frequency plane with the chosen point s and its conjugate"></svg></div>
+        <div><svg id="cfWave" class="sd-narrow" viewBox="0 0 420 300" role="img" aria-label="Real part of e to the s t against time, with its envelope"></svg></div>
+      </div>
+      <dl class="readout" id="cfOut"></dl>
+      <figcaption>Click or drag in the plane, or use the sliders. Time is in milliseconds (ms) and s in thousands of inverse seconds (10³ s⁻¹). Move straight up: the envelope stays, the oscillation gets faster. Move left: the frequency stays, the decay gets faster. Find the points that give a constant and a steady sinusoid.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>Reading s from a waveform</h3>
+      <p>A ringing voltage on an oscilloscope repeats every 0.25 ms, and its amplitude halves every 0.4 ms. Which values of s describe it?</p>
+      <div class="sol">
+        <p>The period gives the imaginary part: \(\omega = 2\pi/T = 2\pi/0.25\,\text{ms} = 25\,130\,\text{rad/s}\), where π (pi) is 3.14159.</p>
+        <p>The envelope \(e^{\sigma t}\) satisfies \(e^{\sigma(0.4\,\text{ms})} = \tfrac12\), so \(\sigma = \ln(0.5)/0.4\,\text{ms} = -1733\,\text{s}^{-1}\).</p>
+        <p>The waveform is described by \(s = -1733 \pm j25\,130\,\text{s}^{-1}\). Check: in one period the envelope falls by \(e^{-1733 \times 0.00025} = 0.648\), and \(0.648^{1.6} = 0.50\), where 1.6 periods make 0.4 ms.</p>
+      </div>
+    </div>
+    <details class="try"><summary>Quick question: which decays faster, s = −200 ± j50 000 s⁻¹ or s = −5000 s⁻¹?</summary>
+      <p>The one at −5000 s⁻¹. The decay rate is the distance left of the imaginary axis, 5000 s⁻¹ against 200 s⁻¹. The first pair is farther from the origin only because it oscillates fast.</p></details>
+  </section>
+
+  <section id="laplace">
+    <h2>The Laplace Transform</h2>
+    <p>The one-sided <strong>Laplace transform</strong> of a function of time f(t) is</p>
+    <div class="def"><span class="tag">Definition</span>
+      \[ F(s) = \mathcal{L}\{f(t)\} = \int_{0^-}^{\infty} f(t)\,e^{-st}\,dt \]
+      <p>The lower limit \(0^-\) is the instant just before switching, so that stored charge and current enter as initial conditions. The integral converges when the real part of s is large enough for \(e^{-st}\) to overcome the growth of f(t).</p></div>
+    <p>The transform uses nothing about the function before \(0^-\). The <strong>unit step</strong> u(t), 0 before \(t = 0\) and 1 after it, marks a function that starts at switching. Its transform follows directly:</p>
+    \[ \begin{aligned} \mathcal{L}\{u(t)\} &= \int_{0^-}^{\infty} e^{-st}\,dt \\ &= \left[\frac{e^{-st}}{-s}\right]_0^{\infty} = \frac{1}{s} \quad (\sigma \gt 0) \end{aligned} \]
+    <p>The same two lines with \(e^{-at}\) inside give the entry used most often:</p>
+    \[ \mathcal{L}\{e^{-at}u(t)\} = \int_{0^-}^{\infty} e^{-(s+a)t}\,dt = \frac{1}{s+a} \]
+    <p>A cosine and a sine are the sum and difference of \(e^{\pm j\omega t}\), so their transforms are sums of two such fractions with \(a = \mp j\omega\). The <strong>impulse</strong> δ(t) (delta) is a pulse of unit area and vanishing width; its transform is 1. It is a useful model for a pulse much shorter than every time constant in the circuit.</p>
+    <div class="tw"><table>
+      <tr><th>f(t), for \(t \gt 0^-\)</th><th>F(s)</th><th>Poles (roots of the denominator)</th></tr>
+      <tr><td>\(\delta(t)\) impulse</td><td>\(1\)</td><td>none</td></tr>
+      <tr><td>\(u(t)\) step</td><td>\(\dfrac{1}{s}\)</td><td>0</td></tr>
+      <tr><td>\(t\) ramp</td><td>\(\dfrac{1}{s^2}\)</td><td>0, twice</td></tr>
+      <tr><td>\(e^{-at}\)</td><td>\(\dfrac{1}{s+a}\)</td><td>\(-a\)</td></tr>
+      <tr><td>\(t\,e^{-at}\)</td><td>\(\dfrac{1}{(s+a)^2}\)</td><td>\(-a\), twice</td></tr>
+      <tr><td>\(\sin\omega t\)</td><td>\(\dfrac{\omega}{s^2+\omega^2}\)</td><td>\(\pm j\omega\)</td></tr>
+      <tr><td>\(\cos\omega t\)</td><td>\(\dfrac{s}{s^2+\omega^2}\)</td><td>\(\pm j\omega\)</td></tr>
+      <tr><td>\(e^{-at}\sin\omega t\)</td><td>\(\dfrac{\omega}{(s+a)^2+\omega^2}\)</td><td>\(-a \pm j\omega\)</td></tr>
+      <tr><td>\(e^{-at}\cos\omega t\)</td><td>\(\dfrac{s+a}{(s+a)^2+\omega^2}\)</td><td>\(-a \pm j\omega\)</td></tr>
+    </table></div>
+    <p>The third column repeats the map of the previous section: the denominator of F(s) vanishes exactly at the values of s that appear in f(t).</p>
+
+    <h3>Properties used on circuits</h3>
+    <p><strong>Linearity.</strong> \(\mathcal{L}\{a f_1 + b f_2\} = aF_1(s) + bF_2(s)\) for constants a and b. Kirchhoff's laws are sums, so they hold for the transforms of the voltages and currents.</p>
+    <p><strong>Derivative.</strong> Integrate by parts, with \(e^{-st}\) differentiated and \(df/dt\) integrated:</p>
+    \[ \begin{aligned} \int_{0^-}^{\infty} \frac{df}{dt}e^{-st}dt &= \Big[f e^{-st}\Big]_{0^-}^{\infty} + s\int_{0^-}^{\infty} f e^{-st}dt \\ &= sF(s) - f(0^-) \end{aligned} \]
+    <p><strong>Integral.</strong> Applying the derivative rule to \(g(t) = \int_{0^-}^{t} f\,dx\), which has \(g(0^-) = 0\) and \(dg/dt = f\), gives \(F(s) = sG(s)\):</p>
+    \[ \mathcal{L}\left\{\int_{0^-}^{t} f(x)\,dx\right\} = \frac{F(s)}{s} \]
+    <p><strong>Time shift.</strong> For \(a \ge 0\), \(\mathcal{L}\{f(t-a)\,u(t-a)\} = e^{-as}F(s)\). A rectangular pulse of height V and width a is \(Vu(t) - Vu(t-a)\), with transform \(V(1-e^{-as})/s\).</p>
+    <div class="def"><span class="tag">The rule that brings in initial conditions</span>
+      \[ \mathcal{L}\left\{\frac{df}{dt}\right\} = sF(s) - f(0^-) \]</div>
+
+    <div class="example">
+      <h3>A differential equation solved by transforming it</h3>
+      <p>A voltage obeys \(dv/dt + 500\,v = 2000\) for \(t \gt 0\), with \(v(0^-) = 1\) V (the numbers are in volts and seconds). Find v(t).</p>
+      <div class="sol">
+        <p>Transform each term. The constant 2000 on the right is a step.</p>
+        \[ \begin{gathered} sV(s) - 1 + 500\,V(s) = \frac{2000}{s} \\[4pt] V(s) = \frac{s + 2000}{s\,(s+500)} \end{gathered} \]
+        <p>Split into table entries: \(V(s) = \dfrac{4}{s} - \dfrac{3}{s+500}\), so \(v(t) = 4 - 3e^{-500t}\) V for \(t \gt 0\).</p>
+        <p>Check: \(v(0) = 1\) V, and \(dv/dt + 500v = 1500e^{-500t} + 2000 - 1500e^{-500t} = 2000\).</p>
+      </div>
+    </div>
+    <details class="try"><summary>Quick question: what is the transform of 6 V switched on at t = 2 ms?</summary>
+      <p>The function is \(6u(t - 0.002)\), so \(V(s) = 6e^{-0.002s}/s\).</p></details>
+  </section>
+
+  <section id="circuits-in-s">
+    <h2>Circuit Elements in the s Domain</h2>
+    <p>Transform the terminal law of each element, with the passive sign convention. A resistor gives \(V = RI\). For an inductor and a capacitor the derivative rule gives</p>
+    \[ \begin{gathered} v = L\frac{di}{dt} \;\to\; V = sLI - LI_0 \\[4pt] i = C\frac{dv}{dt} \;\to\; I = sCV - CV_0 \end{gathered} \]
+    <p>where \(I_0 = i(0^-)\) and \(V_0 = v(0^-)\). With nothing stored, \(I_0 = 0\) and \(V_0 = 0\), and each element has an <strong>impedance</strong> \(Z(s) = V(s)/I(s)\).</p>
+    <div class="def"><span class="tag">Impedance in s, zero initial conditions</span>
+      \[ Z_R = R, \qquad Z_L = sL, \qquad Z_C = \frac{1}{sC} \]
+      <p>Setting \(s = j\omega\) gives the phasor impedances \(R\), \(j\omega L\) and \(1/(j\omega C)\).</p></div>
+    <p>Series and parallel combinations, the voltage and current dividers, node voltages, mesh currents and Thevenin equivalents all follow from Kirchhoff's voltage law (KVL), Kirchhoff's current law (KCL) and a linear \(V = ZI\). They apply unchanged, with polynomials in s where numbers used to be.</p>
+    <p>Stored energy appears as an extra source. Solving the capacitor equation for V gives \(V = \dfrac{1}{sC}I + \dfrac{V_0}{s}\): the impedance \(1/(sC)\) in series with a step source of \(V_0\) volts. The inductor equation is already in series form: \(sL\) in series with a source \(LI_0\) that aids the current.</p>
+    <figure>
+      <div class="row">
+        <div><svg id="schIcC" class="sch sd-sch" viewBox="0 0 320 130" role="img" aria-label="Charged capacitor in the s domain: impedance one over s C in series with a source V zero over s"></svg></div>
+        <div><svg id="schIcL" class="sch sd-sch" viewBox="0 0 320 130" role="img" aria-label="Inductor carrying current in the s domain: impedance s L in series with a source L I zero"></svg></div>
+      </div>
+      <figcaption>Initial-condition sources in series form, for a charged capacitor (left) and an inductor carrying current (right). In each, the current I enters at terminal a.</figcaption>
+    </figure>
+    <div class="warn"><span class="tag">Caution</span>The element voltage V is the voltage across the <em>pair</em>, source and impedance together, from terminal a to terminal b. The voltage across the impedance symbol alone is not the capacitor or inductor voltage.</div>
+
+    <div class="example">
+      <h3>An RC step with stored charge</h3>
+      <p>A 3 V step is applied through R = 4.7 kΩ to C = 220 nF. The capacitor already holds \(V_0 = 1.2\) V. Find the capacitor voltage.</p>
+      <figure><svg id="schRC" class="sch sd-sch" viewBox="0 0 360 200" role="img" aria-label="RC circuit in the s domain: source 3 over s, resistor R, capacitor impedance one over s C in series with source 1.2 over s"></svg>
+        <figcaption>The circuit for \(t \gt 0\), drawn in the s domain.</figcaption></figure>
+      <div class="sol">
+        <p>KVL around the loop, and then the voltage across the capacitor pair:</p>
+        \[ \begin{gathered} I(s) = \frac{3/s - 1.2/s}{R + 1/(sC)} = \frac{1.8/R}{s + 1/(RC)} \\[4pt] V_C(s) = \frac{1}{sC}I(s) + \frac{1.2}{s} \end{gathered} \]
+        <p>The product RC is the time constant: \(\tau = (4.7\,\text{k}\Omega)(220\,\text{nF}) = 1.034\) ms, so \(1/\tau = 967.1\) s⁻¹ and \(1.8/R = 383.0\) µA, where µ (mu) is the prefix micro.</p>
+        \[ \begin{aligned} I(s) &= \frac{383.0 \times 10^{-6}}{s + 967.1} \\ V_C(s) &= \frac{1.8 \times 967.1}{s\,(s+967.1)} + \frac{1.2}{s} \\ &= \frac{3}{s} - \frac{1.8}{s + 967.1} \end{aligned} \]
+        <p>From the table, \(i(t) = 383.0\,e^{-t/\tau}\) µA and \(v_C(t) = 3 - 1.8\,e^{-t/\tau}\) V.</p>
+        <p>Check: \(v_C(0) = 1.2\) V, the stored value, and \(v_C(\infty) = 3\) V, the source. The result is the general first-order solution of <a href="first-order-circuits.html">First-Order Circuits</a>.</p>
+      </div>
+    </div>
+
+    <div class="example">
+      <h3>A series RLC step</h3>
+      <p>A 3 V step drives R = 220 Ω, L = 33 mH and C = 150 nF in series, with nothing stored. Find the current.</p>
+      <figure><svg id="schRLC" class="sch sd-sch" viewBox="0 0 360 200" role="img" aria-label="Series RLC circuit in the s domain: source 3 over s, resistor R, inductor s L, capacitor one over s C"></svg>
+        <figcaption>Series RLC loop in the s domain with zero initial conditions.</figcaption></figure>
+      <div class="sol">
+        <p>One loop with three impedances in series:</p>
+        \[ \begin{aligned} I(s) &= \frac{3/s}{R + sL + 1/(sC)} \\ &= \frac{3/L}{s^2 + (R/L)s + 1/(LC)} \\ &= \frac{90.91}{s^2 + 6667\,s + 2.020 \times 10^8} \end{aligned} \]
+        <p>Complete the square to match the damped-sine entry: \(s^2 + 6667s + 2.020\times10^8\) equals \((s + 3333)^2 + (13\,820)^2\). Then</p>
+        \[ \begin{gathered} I(s) = \frac{90.91}{13\,820}\cdot\frac{13\,820}{(s+3333)^2 + (13\,820)^2} \\[4pt] i(t) = 6.580\,e^{-3333t}\sin(13\,820\,t)\ \text{mA} \end{gathered} \]
+        <p>Check: \(i(0) = 0\), as an inductor requires, and \(di/dt\) at \(0^+\) is \(6.580\,\text{mA} \times 13\,820\,\text{s}^{-1} = 90.9\) A/s, which equals \(3\,\text{V}/33\,\text{mH}\): the whole step is across the inductor at first. No differential equation was written and no constants were fitted. The damping cases are treated in <a href="second-order-circuits.html">Second-Order Circuits</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="partial-fractions">
+    <h2>Back to Time: Partial Fractions</h2>
+    <p>Circuit solutions come out as rational functions, \(F(s) = N(s)/D(s)\), with the degree of the numerator N below that of the denominator D in most cases. The roots \(p_k\) of D are the <strong>poles</strong>. A partial-fraction expansion writes F(s) as one simple term per pole, each of which is in the table.</p>
+    <h3>Distinct real poles</h3>
+    \[ \begin{gathered} F(s) = \frac{N(s)}{(s-p_1)(s-p_2)\cdots} \\[4pt] = \frac{K_1}{s-p_1} + \frac{K_2}{s-p_2} + \cdots \end{gathered} \]
+    <p>Multiply both sides by \((s-p_1)\) and set \(s = p_1\). Every term on the right except \(K_1\) still carries the factor \((s-p_1)\) and vanishes:</p>
+    <div class="def"><span class="tag">Residue of a simple pole (cover-up rule)</span>
+      \[ \begin{gathered} K_k = \Big[(s - p_k)F(s)\Big]_{s = p_k} \\[4pt] f(t) = \sum_k K_k e^{p_k t} \quad (t \gt 0) \end{gathered} \]</div>
+    <p>In practice: cover the factor \((s-p_k)\) in the denominator and evaluate what is left at \(s = p_k\). The numbers \(K_k\) are the <strong>residues</strong>, and ∑ (capital sigma) in the card means the sum over the poles.</p>
+
+    <div class="example">
+      <h3>Two real poles and a step</h3>
+      <p>In the series circuit of the previous example, raise R to 1.5 kΩ and find the capacitor voltage.</p>
+      <div class="sol">
+        <p>The voltage divider gives the transform:</p>
+        \[ \begin{aligned} V_C(s) &= \frac{3}{s}\cdot\frac{1/(sC)}{R + sL + 1/(sC)} \\ &= \frac{3/(LC)}{s\,(s^2 + (R/L)s + 1/(LC))} \end{aligned} \]
+        <p>With \(R/L = 45\,450\) s⁻¹ and \(1/(LC) = 2.020\times10^8\) s⁻², the quadratic has roots \(p_1 = -4993\) s⁻¹ and \(p_2 = -40\,460\) s⁻¹. The third pole, 0, comes from the step source. Cover each factor in turn:</p>
+        \[ \begin{gathered} K_0 = \frac{3/(LC)}{(-p_1)(-p_2)} = 3 \\[4pt] K_1 = \frac{3/(LC)}{p_1(p_1 - p_2)} = -3.422 \\[4pt] K_2 = \frac{3/(LC)}{p_2(p_2-p_1)} = 0.4223 \end{gathered} \]
+        \[ \begin{aligned} v_C(t) = 3 &- 3.422\,e^{-4993t} \\ &+ 0.4223\,e^{-40\,460t}\ \text{V} \end{aligned} \]
+        <p>Check: \(3 - 3.422 + 0.422 = 0\), the uncharged capacitor. At \(t = 0.4\) ms the second exponential has died out and \(v_C = 2.536\) V.</p>
+      </div>
+    </div>
+
+    <h3>A complex pair</h3>
+    <p>The cover-up rule holds for complex poles too. For \(p = -\alpha + j\omega_d\), with α (alpha) the decay rate and \(\omega_d\) the damped frequency, the residue \(\mathbf{K}\) is complex and the residue at \(p^*\) is \(\mathbf{K}^*\). Compute \(\mathbf{K}\) once and use the conjugate-pair identity:</p>
+    <div class="def"><span class="tag">Complex pair of poles</span>
+      \[ \begin{gathered} \frac{\mathbf{K}}{s + \alpha - j\omega_d} + \frac{\mathbf{K}^*}{s+\alpha+j\omega_d} \\[4pt] \longleftrightarrow\; 2|K|\,e^{-\alpha t}\cos(\omega_d t + \theta) \\[4pt] \mathbf{K} = |K|\angle\theta \end{gathered} \]
+      <p>\(\mathbf{K}\) belongs to the pole with the <em>positive</em> imaginary part.</p></div>
+
+    <div class="example">
+      <h3>The underdamped capacitor voltage</h3>
+      <p>Return to R = 220 Ω and find the capacitor voltage after the 3 V step.</p>
+      <div class="sol">
+        <p>Now the poles are \(p, p^* = -3333 \pm j13\,820\) s⁻¹, as found above, and the source pole is 0, with residue 3. The residue at p is</p>
+        \[ \begin{aligned} \mathbf{K} &= \frac{3/(LC)}{p\,(p - p^*)} \\ &= \frac{3 \times 2.020\times10^8}{(-3333 + j13\,820)(j27\,630)} \\ &= 1.543\angle 166.4^\circ \end{aligned} \]
+        \[ \begin{aligned} v_C(t) = 3 &+ 3.086\,e^{-3333t} \\ &\times\cos(13\,820\,t + 166.4^\circ)\ \text{V} \end{aligned} \]
+        <p>Check: at \(t = 0\) the sum is \(3 + 3.086\cos 166.4^\circ = 3 - 3.000 = 0\).</p>
+      </div>
+    </div>
+    <p>A <strong>repeated pole</strong> needs two terms, \(K_2/(s-p)^2 + K_1/(s-p)\), which give \((K_2 t + K_1)e^{pt}\). Multiply F(s) by \((s-p)^2\): setting \(s = p\) gives \(K_2\), and differentiating once before setting \(s = p\) gives \(K_1\).</p>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <p style="margin-top:0">\(H(s) = \dfrac{b_1 s + b_0}{s^2 + a_1 s + a_0}\), with s in 10³ s⁻¹ and t in ms.</p>
+      <div id="pfSliders"></div>
+      <div class="controls">
+        <label><input type="checkbox" id="pfStep"> apply to a unit step: F(s) = H(s)/s (otherwise F = H, the impulse response)</label>
+      </div>
+      <div class="controls">
+        <button id="pfPrev">Previous step</button>
+        <button id="pfNext">Next step</button>
+        <button id="pfAll">Show all</button>
+        <span class="dim" id="pfCount"></span>
+      </div>
+      <div class="sd-steps" id="pfSteps" aria-live="polite"></div>
+      <svg id="pfPlot" class="sd-wide" viewBox="0 0 440 260" role="img" aria-label="The inverse transform f of t against time"></svg>
+      <dl class="readout" id="pfOut"></dl>
+      <figcaption>Choose coefficients, predict the kind of poles, then step through. Try a₁ = 6, a₀ = 8 (real), a₁ = 4, a₀ = 4 (repeated), a₁ = 2, a₀ = 26 (complex), and a₁ = 0 or a negative a₁.</figcaption>
+    </figure>
+    <details class="try"><summary>Quick question: before computing anything, what is the form of f(t) for F(s) = 10 / (s (s + 20))?</summary>
+      <p>One term per pole: a constant from the pole at 0 and an exponential \(e^{-20t}\) from the pole at −20. The residues are \(+0.5\) and \(-0.5\).</p></details>
+  </section>
+
+  <section id="transfer-function">
+    <h2>The Transfer Function</h2>
+    <p>Choose one source in a circuit as the input x and one voltage or current as the output y. With no stored energy and no other independent source, the <strong>transfer function</strong> is the ratio of their transforms.</p>
+    <div class="def"><span class="tag">Transfer function</span>
+      \[ H(s) = \frac{Y(s)}{X(s)} = K\,\frac{(s-z_1)(s-z_2)\cdots}{(s-p_1)(s-p_2)\cdots} \]
+      <p>The roots \(z_k\) of the numerator are the <strong>zeros</strong>, the roots \(p_k\) of the denominator are the <strong>poles</strong>, and K is a constant. For a circuit of resistors, capacitors, inductors and ideal amplifiers, both polynomials have real coefficients, so complex roots come in conjugate pairs.</p></div>
+    <p>H(s) belongs to the circuit, not to the input. Any input has the output \(Y(s) = H(s)X(s)\), and the poles of Y are those of H (the natural response) together with those of X (the forced response). A unit impulse has \(X = 1\), so the inverse transform of H(s) is the <strong>impulse response</strong>; a unit step has \(X = 1/s\), so the <strong>step response</strong> is the inverse transform of \(H(s)/s\).</p>
+    <p>The <strong>pole-zero plot</strong> marks each pole with × and each zero with ○ in the complex plane. Apart from the constant K, it contains everything in H(s). A circuit with two independent energy-storage elements has two poles. Where the output is taken changes the zeros; the poles stay, unless one of them cancels against a zero. For the series RLC loop with the output across the resistor,</p>
+    \[ \begin{aligned} H(s) &= \frac{R}{R + sL + 1/(sC)} \\ &= \frac{(R/L)\,s}{s^2 + (R/L)\,s + 1/(LC)} \end{aligned} \]
+    <p>which has the same two poles as the capacitor voltage and one zero at the origin: no steady output at DC, since the capacitor blocks it.</p>
+
+    <div class="example">
+      <h3>A network with one pole and one zero</h3>
+      <p>R₁ = 18 kΩ with C = 47 nF across it feeds R₂ = 2.0 kΩ to ground. Find H(s) = V_o/V_g, its pole and its zero.</p>
+      <figure><svg id="schLead" class="sch sd-sch" viewBox="0 0 360 220" role="img" aria-label="Source v g feeding R one in parallel with C, then R two to ground, output across R two"></svg>
+        <figcaption>The output is taken across R₂.</figcaption></figure>
+      <div class="sol">
+        <p>The parallel pair has \(Z_1 = \dfrac{R_1 \cdot 1/(sC)}{R_1 + 1/(sC)} = \dfrac{R_1}{1 + sR_1C}\). The voltage divider gives</p>
+        \[ \begin{aligned} H(s) &= \frac{R_2}{Z_1 + R_2} \\ &= \frac{s + \dfrac{1}{R_1C}}{s + \dfrac{R_1+R_2}{R_1R_2C}} \\ &= \frac{s + 1182}{s + 11\,820} \end{aligned} \]
+        <p>One zero at \(-1182\) s⁻¹ and one pole at \(-11\,820\) s⁻¹.</p>
+        <p>Check with the circuit: at \(s = 0\) the capacitor is open and \(H = 1182/11\,820 = 0.100 = R_2/(R_1+R_2)\). For very large s the capacitor is a short and \(H \to 1\).</p>
+      </div>
+    </div>
+    <details class="try"><summary>Quick question: in this network, what is the time constant of the pole?</summary>
+      <p>\(\tau = 1/11\,820\) s = 84.6 µs. It equals C times the parallel combination of R₁ and R₂ (1.8 kΩ), which is the resistance the capacitor sees with the source set to zero.</p></details>
+  </section>
+
+  <section id="pole-locations">
+    <h2>Pole Locations and the Time Response</h2>
+    <p>Every pole contributes a term \(e^{pt}\) to the natural response, so the map of the first section applies to poles directly.</p>
+    <div class="def"><span class="tag">Reading a pole-zero plot in time</span>
+      <ul>
+        <li><b>Negative real pole at −a:</b> a decaying exponential \(e^{-at}\). The rate is the distance from the origin; the time constant is \(1/a\).</li>
+        <li><b>Complex pair at \(-\alpha \pm j\omega_d\):</b> ringing. The imaginary part is the frequency in rad/s, the real part is the decay. The distance from the origin is \(\omega_0 = \sqrt{\alpha^2 + \omega_d^2}\), and the damping ratio \(\zeta = \alpha/\omega_0\) (zeta) is the cosine of the angle measured from the negative real axis.</li>
+        <li><b>Pair on the imaginary axis:</b> a sinusoid that never dies (an ideal inductor-capacitor, or LC, loop).</li>
+        <li><b>Right half plane (\(\sigma \gt 0\)):</b> growth without limit. The circuit is <b>unstable</b>. A passive circuit cannot have such a pole; an amplifier with feedback can, and then grows until it saturates.</li>
+      </ul></div>
+    <p>A circuit is <strong>stable</strong> when every pole of H(s) lies in the left half plane. With several poles, the one closest to the imaginary axis decays last and sets the settling time; it is the <strong>dominant pole</strong> when the others are many times farther left. Zeros do not create new time functions. They change the residues, that is, how much of each term is present. A zero close to a pole nearly cancels that pole's term.</p>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div class="controls" role="group" aria-label="Number of poles">
+        <button id="pzOne">One real pole</button>
+        <button id="pzTwo">Complex pair</button>
+        <label><input type="checkbox" id="pzZeroOn"> add a zero</label>
+      </div>
+      <div id="pzSliders"></div>
+      <svg id="pzPlane" class="sd-drag sd-narrow" viewBox="0 0 360 320" role="img" aria-label="Pole-zero plot with draggable poles and zero"></svg>
+      <div class="row">
+        <div><svg id="pzStepPlot" class="sd-narrow" viewBox="0 0 420 300" role="img" aria-label="Unit step response against time"></svg></div>
+        <div><svg id="pzBode" class="sd-narrow" viewBox="0 0 420 300" role="img" aria-label="Magnitude of H at j omega in decibels against frequency on a logarithmic axis"></svg></div>
+      </div>
+      <dl class="readout" id="pzOut"></dl>
+      <figcaption>H(s) is scaled so that H(0) = 1. Drag a × or the ○, or use the sliders. Move a complex pair toward the imaginary axis and compare the ringing with the peak. Push it across. Add a zero and slide it toward the origin, then onto a single real pole. The frequency plot is in decibels (dB), \(20\log_{10}|H|\).</figcaption>
+    </figure>
+
+    <h3>Initial and final values</h3>
+    <p>Two limits of F(s) give the ends of f(t) without an inverse transform. Both follow from \(\int_{0^-}^{\infty} f'(t)e^{-st}dt = sF(s) - f(0^-)\) by letting s grow very large or go to zero.</p>
+    <div class="def"><span class="tag">Initial and final value theorems</span>
+      \[ \begin{gathered} f(0^+) = \lim_{s\to\infty} sF(s) \\[4pt] \lim_{t\to\infty} f(t) = \lim_{s\to 0} sF(s) \end{gathered} \]
+      <p><b>Conditions.</b> The initial value theorem requires that F(s) have a denominator of higher degree than its numerator (no impulse at \(t = 0\)). The final value theorem requires every pole of sF(s) to be in the left half plane; F(s) itself may have one pole at the origin.</p></div>
+    <div class="warn"><span class="tag">Caution</span>The final value formula returns a number even when there is no final value. For \(F(s) = \omega/(s^2+\omega^2)\) it gives 0, but \(\sin\omega t\) never settles. Find the poles first.</div>
+
+    <div class="example">
+      <h3>Both ends of a response</h3>
+      <p>The network with one pole and one zero receives a 5 V step. Find the output just after the step and long after it.</p>
+      <div class="sol">
+        <p>\(V_o(s) = \dfrac{5}{s}\cdot\dfrac{s+1182}{s+11\,820}\), so \(sV_o(s) = 5\,\dfrac{s+1182}{s+11\,820}\).</p>
+        <p>As \(s \to \infty\): \(v_o(0^+) = 5\) V. As \(s \to 0\): \(v_o(\infty) = 5 \times 0.1 = 0.5\) V. The only pole of \(sV_o\) is at −11 820 s⁻¹, so the final value exists.</p>
+        <p>The two ends and the single time constant give the whole response: \(v_o(t) = 0.5 + 4.5\,e^{-11\,820t}\) V.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="frequency-response">
+    <h2>The Frequency Response: H on the jω Axis</h2>
+    <p>Apply \(x(t) = A\cos\omega t\) to a stable circuit. The output transform is \(H(s)X(s)\), with poles at the circuit's poles and at \(\pm j\omega\). The residue at \(+j\omega\) is \(H(j\omega)A/2\), by the cover-up rule. The terms from the circuit's poles decay, and what remains is</p>
+    <div class="def"><span class="tag">Sinusoidal steady state</span>
+      \[ y_{ss}(t) = A\,|H(j\omega)|\cos\big(\omega t + \angle H(j\omega)\big) \]
+      <p>The <strong>frequency response</strong> is H(s) evaluated at \(s = j\omega\). It is the phasor transfer function.</p></div>
+    <p>The factored form turns this evaluation into geometry. Each factor \(j\omega - p_k\) is an arrow from the pole \(p_k\) to the point \(j\omega\) on the imaginary axis, and similarly for each zero:</p>
+    \[ |H(j\omega)| = |K|\,\frac{\prod \text{distances from zeros}}{\prod \text{distances from poles}} \]
+    \[ \begin{aligned} \angle H(j\omega) &= \sum \text{angles from zeros} \\ &\quad - \sum \text{angles from poles} \end{aligned} \]
+    <p>Here ∏ (capital pi) means the product, the distances and angles are those of the arrows to \(j\omega\), and 180° is added to the angle if K is negative.</p>
+    <p>As ω moves up the axis and passes close to a pole, one distance becomes small and |H| rises to a peak. The closer the pole is to the axis, the sharper the peak. Passing a zero that lies on the axis drives |H| to zero.</p>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="dsSliders"></div>
+      <div class="row">
+        <div><svg id="dsPlane" class="sd-narrow" viewBox="0 0 360 340" role="img" aria-label="Two poles with arrows to the point j omega on the imaginary axis"></svg></div>
+        <div><svg id="dsMag" class="sd-narrow" viewBox="0 0 420 300" role="img" aria-label="Magnitude of H at j omega against frequency, with the current frequency marked"></svg></div>
+      </div>
+      <dl class="readout" id="dsOut"></dl>
+      <figcaption>A second-order low-pass circuit, \(H(s) = \omega_0^2 / \big((s-p)(s-p^*)\big)\), with s, ω and distances in 10³ s⁻¹. Sweep ω and watch the shorter arrow. Then make α small and sweep again. Raise α above 0.71 ω₀ and the peak is gone.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>A gain from two distances</h3>
+      <p>For the series circuit with R = 220 Ω, L = 33 mH and C = 150 nF, find |V_C/V_g| at 2.000 kHz.</p>
+      <div class="sol">
+        <p>\(H(s) = \dfrac{1/(LC)}{(s-p)(s-p^*)}\) with \(p = -3333 + j13\,820\) s⁻¹, and \(\omega = 2\pi(2000) = 12\,570\) rad/s.</p>
+        <p>Distance from p: \(\sqrt{3333^2 + (12\,570 - 13\,820)^2} = 3560\). Distance from \(p^*\): \(\sqrt{3333^2 + (12\,570 + 13\,820)^2} = 26\,590\).</p>
+        \[ |H| = \frac{2.020\times10^8}{3560 \times 26\,590} = 2.134 \]
+        <p>A 1.000 V amplitude at the input gives 2.134 V across the capacitor. Check by phasors: \(1/(1 - \omega^2LC + j\omega RC)\) has real part of the denominator \(0.2182\) and imaginary part \(0.4147\), and \(1/\sqrt{0.2182^2 + 0.4147^2} = 2.134\).</p>
+      </div>
+    </div>
+
+    <h3>The whole plane</h3>
+    <p>|H(s)| is a surface over the complex plane. It rises without limit at each pole and touches zero at each zero. The frequency response is the cut through that surface along the imaginary axis.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="ctSliders"></div>
+      <div class="row">
+        <div><svg id="ctMap" class="sd-narrow" viewBox="0 0 360 360" role="img" aria-label="Contour map of the magnitude of H over the complex plane, with the imaginary axis highlighted"></svg></div>
+        <div><svg id="ctSlice" class="sd-narrow" viewBox="0 0 420 320" role="img" aria-label="Magnitude in decibels along the imaginary axis"></svg></div>
+      </div>
+      <dl class="readout" id="ctOut"></dl>
+      <figcaption>Contour bands of |H(s)| in 6 dB steps for the same two-pole low-pass circuit; darker is larger. The red line is the jω axis, and the plot beside it is |H| along that line. Move the poles toward the axis and the line crosses higher contours.</figcaption>
+    </figure>
+
+    <h3>One function, two experiments</h3>
+    <p>The square-wave measurement and the sine sweep at the bench examine the same H(s).</p>
+    <div class="tw"><table>
+      <tr><th>Feature of H(s)</th><th>Step response</th><th>Frequency response</th></tr>
+      <tr><td>H(0)</td><td>final value for a unit step</td><td>gain at DC</td></tr>
+      <tr><td>H(∞)</td><td>jump at \(0^+\)</td><td>gain at very high frequency</td></tr>
+      <tr><td>real pole at −a</td><td>exponential with \(\tau = 1/a\)</td><td>corner at \(\omega = a\)</td></tr>
+      <tr><td>pair near the axis</td><td>long ringing at \(\omega_d\)</td><td>sharp peak near \(\omega_d\)</td></tr>
+      <tr><td>zero at the origin</td><td>returns to zero</td><td>blocks DC</td></tr>
+    </table></div>
+    <p><a href="first-order-circuits.html">First-Order Circuits</a> and <a href="frequency-response-and-filters.html">Frequency Response and Passive Filters</a> study one real pole from the two sides: the time constant \(\tau\) and the cutoff frequency \(1/\tau\). <a href="second-order-circuits.html">Second-Order Circuits</a> and <a href="resonance.html">Resonance</a> do the same for a pole pair, where light damping means both long ringing and a narrow bandwidth: for the current or resistor voltage of the series RLC circuit the bandwidth is \(R/L = 2\alpha\) and the quality factor is \(\omega_0/(2\alpha)\).</p>
+    <details class="try"><summary>Quick question: a circuit's step response rings for about 30 cycles. What does its frequency response look like?</summary>
+      <p>A tall, narrow peak near the ringing frequency (for a low-pass or band-pass output). Long ringing means α is much smaller than \(\omega_d\), so the poles are close to the axis.</p></details>
+
+    <h3>What a simulator reports</h3>
+    <p>An LTspice alternating-current (AC) sweep (<code>.ac</code>) first finds the DC operating point, replaces nonlinear parts by linear models about that point, and then solves the node equations with \(s = j\omega\) at each listed frequency. The curve it draws is \(H(j\omega)\) in magnitude and phase, for a source with <code>AC 1</code>. A transient run (<code>.tran</code>) integrates the circuit's differential equations in small steps of time Δt (delta t). Neither analysis computes poles or a formula for H(s): poles are inferred from a peak, a corner or the ringing. The calculations themselves are described in <a href="how-a-simulator-works.html">How a Circuit Simulator Works</a>.</p>
+    <p>LTspice also accepts a transfer function as a part: a voltage-controlled voltage source with the value <code>Laplace=1/(1+s*72.6u)</code> behaves as that H(s), which is useful for checking a hand result against the real circuit on one plot.</p>
+    <div class="bench"><span class="tag">At the bench</span>A square wave whose half period is several times the longest time constant shows the step response once per half period. A sine sweep with both channels of the oscilloscope gives |H| from the ratio of amplitudes and ∠H from the time shift. The inductor's winding resistance and the generator's 50 Ω output resistance move the poles of a series RLC circuit farther left than the marked parts predict. See the <a href="../labs/L8-rlc/index.html#explore">series RLC pole explorer</a> and the <a href="../labs/L8-rlc/index.html#ring">ringing bench</a>.</div>
+  </section>
+
+  <section class="summary nonum" id="summary">
+    <h2>Summary</h2>
+    <div class="tw"><table>
+      <tr><th>Item</th><th>Formula or statement</th></tr>
+      <tr><td>Complex frequency</td><td>\(s = \sigma + j\omega\); σ sets growth or decay, ω sets oscillation</td></tr>
+      <tr><td>Laplace transform</td><td>\(F(s) = \int_{0^-}^{\infty} f(t)e^{-st}dt\)</td></tr>
+      <tr><td>Derivative, integral, shift</td><td>\(sF - f(0^-)\); \(F/s\); \(e^{-as}F\)</td></tr>
+      <tr><td>Impedances</td><td>\(R\), \(sL\), \(1/(sC)\), zero initial conditions</td></tr>
+      <tr><td>Initial-condition sources</td><td>series \(V_0/s\) with \(1/(sC)\); series \(LI_0\) with \(sL\)</td></tr>
+      <tr><td>Simple residue</td><td>\(K_k = [(s-p_k)F(s)]_{s=p_k}\)</td></tr>
+      <tr><td>Complex pair</td><td>\(2|K|e^{-\alpha t}\cos(\omega_d t + \theta)\)</td></tr>
+      <tr><td>Transfer function</td><td>\(H(s) = Y(s)/X(s)\) at zero initial state; step response is the inverse of \(H(s)/s\)</td></tr>
+      <tr><td>Stability</td><td>all poles in the left half plane</td></tr>
+      <tr><td>Initial and final values</td><td>\(\lim_{s\to\infty} sF\); \(\lim_{s\to 0} sF\), if the poles of sF are in the left half plane</td></tr>
+      <tr><td>Frequency response</td><td>\(H(j\omega)\); magnitude is distances to zeros over distances to poles, times |K|</td></tr>
+    </table></div>
+  </section>
+
+  <section class="nonum" id="exercises">
+    <h2>Exercises</h2>
+    <ol class="exercises">
+      <li>Give the values of s for \(v(t) = 5e^{-200t}\cos(2\pi\cdot 1000\,t)\) V.
+        <details><summary>Answer</summary><p>\(s = -200 \pm j6283\) s⁻¹.</p></details></li>
+      <li>Find V(s) for \(v(t) = 3 + 2e^{-100t}\) V, \(t \gt 0\), as a single fraction.
+        <details><summary>Answer</summary><p>\(V = \dfrac{3}{s} + \dfrac{2}{s+100} = \dfrac{5s + 300}{s(s+100)}\). Poles 0 and −100, zero −60.</p></details></li>
+      <li>Solve \(dv/dt + 250v = 1500\), \(v(0^-) = 10\) V, with the transform.
+        <details><summary>Answer</summary><p>\(V = \dfrac{10s + 1500}{s(s+250)} = \dfrac{6}{s} + \dfrac{4}{s+250}\), so \(v = 6 + 4e^{-250t}\) V.</p></details></li>
+      <li>A 6 V step drives R = 1.2 kΩ in series with L = 56 mH, no initial current. Find I(s) and i(t).
+        <details><summary>Answer</summary><p>\(I = \dfrac{6/s}{R + sL} = \dfrac{107.1}{s(s + 21\,430)}\). Residues: \(107.1/21\,430 = 5.000\) mA and its negative, so \(i = 5.000(1 - e^{-t/\tau})\) mA with \(\tau = L/R = 46.67\) µs.</p></details></li>
+      <li>Expand \(F(s) = \dfrac{s+8}{s^2+6s+8}\) and invert.
+        <details><summary>Answer</summary><p>\(D = (s+2)(s+4)\). \(K_1 = 6/2 = 3\), \(K_2 = 4/(-2) = -2\). \(f = 3e^{-2t} - 2e^{-4t}\).</p></details></li>
+      <li>Invert \(F(s) = \dfrac{2s+14}{s^2+6s+25}\) and write the result as one cosine.
+        <details><summary>Answer</summary><p>Poles \(-3 \pm j4\). At \(p = -3+j4\): \(\mathbf{K} = \dfrac{2p+14}{p - p^*} = \dfrac{8 + j8}{j8} = 1 - j1 = 1.414\angle{-45^\circ}\). So \(f = 2.828\,e^{-3t}\cos(4t - 45^\circ)\).</p></details></li>
+      <li>A resistor R = 820 Ω in series with L = 15 mH to ground; the input is the source, the output the inductor voltage. Find H(s), the pole and zero, and the unit step response.
+        <details><summary>Answer</summary><p>\(H = \dfrac{sL}{R + sL} = \dfrac{s}{s + 54\,670}\). Zero at 0, pole at −54 670 s⁻¹. Step response: \(H/s = 1/(s + 54\,670)\), so \(e^{-t/\tau}\) with \(\tau = 18.29\) µs.</p></details></li>
+      <li>Describe the natural response for poles at (a) −1000 s⁻¹, (b) ±j5000 s⁻¹, (c) +200 ± j3000 s⁻¹, (d) −4000 ± j400 s⁻¹.
+        <details><summary>Answer</summary><p>(a) Exponential decay with τ = 1 ms. (b) Sinusoid at 5000 rad/s (795.8 Hz) of constant amplitude. (c) Oscillation at 3000 rad/s that grows as \(e^{200t}\): unstable. (d) Heavily damped: the time constant is 250 µs and one ringing period is 15.7 ms, so no oscillation is visible; \(\zeta = 0.995\).</p></details></li>
+      <li>The input of the network in the one-pole, one-zero example is stepped from 0 to 5 V and held there. What does a digital multimeter (DMM) on DC volts read at the output long after the step, and what does an oscilloscope show at the instant of the step?
+        <details><summary>Answer</summary><p>The capacitor is open at DC, so the DMM reads \(5 \times 2/20 = 0.500\) V. At the step the capacitor, still uncharged, passes the whole 5 V: the oscilloscope shows a spike to 5 V that decays with τ = 84.6 µs.</p></details></li>
+      <li>An oscilloscope trace of a ringing voltage has peaks 80 µs apart. One peak is 0.80 V above the final value and the next is 0.20 V above it. Where are the poles?
+        <details><summary>Answer</summary><p>\(\omega_d = 2\pi/80\,\mu\text{s} = 78\,540\) rad/s. \(\alpha = \ln(0.80/0.20)/80\,\mu\text{s} = 17\,330\) s⁻¹. Poles at \(-17\,330 \pm j78\,540\) s⁻¹.</p></details></li>
+      <li>For \(H(s) = \dfrac{25}{s^2+6s+25}\) (s in 10³ s⁻¹), use pole distances to find |H| at ω = 4 × 10³ rad/s.
+        <details><summary>Answer</summary><p>Poles \(-3 \pm j4\). Distances to j4: 3 and \(\sqrt{3^2 + 8^2} = 8.544\). \(|H| = 25/(3 \times 8.544) = 0.9753\).</p></details></li>
+      <li>An RC low-pass circuit has R = 3.3 kΩ and C = 22 nF. (a) Where is the pole? (b) With a 2.000 V root mean square (RMS) sine at 5.000 kHz at the input, what RMS voltage does the oscilloscope measure at the output? (c) With a square wave, what 10 % to 90 % rise time does it show?
+        <details><summary>Answer</summary><p>(a) \(H = \dfrac{1/(RC)}{s + 1/(RC)}\), pole at \(-13\,770\) s⁻¹, τ = 72.6 µs. (b) \(|H| = 1/\sqrt{1 + (31\,420/13\,770)^2} = 0.4015\), so 0.803 V. (c) \(\tau\ln 9 = 160\) µs.</p></details></li>
+      <li>Which of these have a final value: \(F_1 = \dfrac{12}{s(s+3)}\), \(F_2 = \dfrac{5000}{s^2 + 10^8}\), \(F_3 = \dfrac{4}{s(s-2)}\)? Give it where it exists.
+        <details><summary>Answer</summary><p>Only \(F_1\): the final value is \(12/3 = 4\). \(F_2\) is an undamped sinusoid (poles on the axis) and \(F_3\) grows as \(e^{2t}\).</p></details></li>
+    </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="s-domain.js"></script>
+</body>
+</html>

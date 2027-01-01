@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phasors and Impedance · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<style>
+  .sch text{font:13px "Source Sans 3",sans-serif;fill:#26252e}
+  figure svg{width:100%}
+  figure svg.sch{max-width:460px}
+  figure svg.plane{max-width:380px}
+  figure svg.element{max-width:240px}
+  figure svg.scr{max-width:560px}
+  .example figure{margin:10px 0}
+  .row > *{flex-basis:260px}
+  .entry{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:6px 0}
+  .entry input{width:5.5em}
+  .book .readout{font-size:14.5px}
+  .readout dd{overflow-wrap:anywhere}
+</style>
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>Phasors and Impedance</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>A circuit with capacitors or inductors and a sinusoidal source is described by differential equations. Once the starting transient has died out, those equations can be replaced by algebra with complex numbers: each sinusoid becomes a phasor, each element becomes an impedance, and the methods of direct current (DC) circuits apply unchanged.</p>
+    <p><strong>Before this chapter:</strong> <a href="sinusoids-and-signals.html">Sinusoids and Periodic Signals</a> (amplitude, frequency, phase), <a href="capacitors-and-inductors.html">Capacitors and Inductors</a> (their voltage and current relations), and <a href="node-and-mesh-analysis.html">Node Voltages, Mesh Currents and Superposition</a> with <a href="thevenin-and-norton.html">Thevenin and Norton Equivalents</a>.</p>
+    <p><strong>After this chapter you can:</strong></p>
+    <ul>
+      <li>convert complex numbers between rectangular and polar form and do arithmetic in either;</li>
+      <li>move between a sinusoid and its phasor, and add sinusoids of one frequency;</li>
+      <li>write the impedance and admittance of resistors, capacitors, inductors and their combinations;</li>
+      <li>solve a sinusoidal steady-state circuit with Kirchhoff's laws, dividers, node voltages and Thevenin equivalents;</li>
+      <li>draw a phasor diagram and an impedance triangle;</li>
+      <li>predict from a phasor answer what an oscilloscope will show, and work backward from the screen to a phasor.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <section id="the-problem">
+    <h2>A Differential Equation for Every AC Circuit</h2>
+    <p>An alternating current (AC) source produces a voltage that varies sinusoidally. With the cosine as reference,</p>
+    <p>\[ v_s(t) = V_m\cos(\omega t + \phi), \]</p>
+    <p>where \(V_m\) is the amplitude (the peak value), \(\omega\) (omega) \(= 2\pi f\) is the angular frequency in radians per second, \(\pi\) (pi) \(\approx 3.1416\), \(f\) is the frequency in hertz, and \(\phi\) (phi) is the phase angle. Drive a resistor and capacitor in series with this source, taking \(\phi = 0\).</p>
+    <figure>
+      <svg id="rcSch" class="sch" viewBox="0 0 380 190" role="img" aria-label="Sinusoidal voltage source in series with resistor R and capacitor C to ground; capacitor voltage marked"></svg>
+      <figcaption>A series resistor-capacitor (RC) circuit driven by a sinusoidal source. The unknown is the capacitor voltage \(v_C(t)\).</figcaption>
+    </figure>
+    <p>Kirchhoff's voltage law (KVL) around the loop reads \(Ri + v_C = v_s\). The capacitor current is \(i = C\,dv_C/dt\), so</p>
+    <p>\[ RC\,\frac{dv_C}{dt} + v_C = V_m\cos\omega t. \]</p>
+    <p>The complete solution is the sum of two parts. The <em>natural response</em> \(Ke^{-t/RC}\) solves the equation with no source; it depends on the initial charge and dies away within a few time constants \(RC\). The <em>forced response</em> remains for as long as the source is on. It is the <strong>sinusoidal steady state</strong>, and it is what an oscilloscope shows a moment after the source is connected.</p>
+    <details class="try"><summary>Quick question: at \(t = 0\) the steady-state \(v_C\) of this circuit is not zero. How can an initially uncharged capacitor satisfy that?</summary>
+      <p>The natural response supplies the difference: at \(t = 0\) the term \(Ke^{-t/RC}\) is equal and opposite to the forced response, so \(K = -A\).</p>
+    </details>
+    <p>A sinusoid differentiated is a sinusoid of the same frequency, so try</p>
+    <p>\[ v_C = A\cos\omega t + B\sin\omega t . \]</p>
+    <p>Substituting,</p>
+    <p>\[ \begin{gathered} \omega RC\,(-A\sin\omega t + B\cos\omega t) \\[4pt] {} + A\cos\omega t + B\sin\omega t = V_m\cos\omega t. \end{gathered} \]</p>
+    <p>The equation holds at every instant only if the cosine terms match and the sine terms match separately:</p>
+    <p>\[ A + \omega RC\,B = V_m, \qquad B - \omega RC\,A = 0. \]</p>
+    <p>Solving the pair gives</p>
+    <p>\[ A = \frac{V_m}{1+(\omega RC)^2}, \qquad B = \frac{\omega RC\,V_m}{1+(\omega RC)^2}. \]</p>
+    <p>One more step turns the two terms into a single sinusoid. From the identity \(M\cos(\omega t + \theta) = M\cos\theta\cos\omega t - M\sin\theta\sin\omega t\), with \(\theta\) (theta) an angle, we need \(M\cos\theta = A\) and \(M\sin\theta = -B\). Therefore \(M = \sqrt{A^2+B^2}\), \(\tan\theta = -B/A\), and</p>
+    <p>\[ \begin{aligned} v_C(t) = {} & \frac{V_m}{\sqrt{1+(\omega RC)^2}} \\ & \times\cos\big(\omega t - \tan^{-1}\omega RC\big). \end{aligned} \]</p>
+
+    <div class="example">
+      <h3>The long way, with numbers</h3>
+      <p>In the circuit above, \(R = 1.5\,\text{k}\Omega\), \(C = 68\,\text{nF}\), and \(v_s = 3\cos\omega t\,\text{V}\) at \(f = 1.8\,\text{kHz}\). Find \(v_C(t)\) in the steady state.</p>
+      <div class="sol">
+        <p>\(\omega = 2\pi(1800) = 11\,310\,\text{rad/s}\) and \(\omega RC = 11\,310 \times 1500 \times 68\times10^{-9} = 1.154\).</p>
+        <p>\(A = 3/(1 + 1.154^2) = 3/2.331 = 1.287\,\text{V}\) and \(B = 1.154 \times 1.287 = 1.485\,\text{V}\).</p>
+        <p>Amplitude \(\sqrt{1.287^2+1.485^2} = 1.965\,\text{V}\); angle \(-\tan^{-1}(1.154) = -49.08^\circ\).</p>
+        <p>\[ v_C(t) = 1.965\cos(11\,310\,t - 49.08^\circ)\,\text{V}. \]</p>
+        <p>Check: the capacitor voltage is smaller than the source and lags it, as it must, since the capacitor needs time to charge.</p>
+      </div>
+    </div>
+    <p>That was one loop with one energy-storage element. Two capacitors and an inductor give a third-order differential equation and three sets of sine and cosine coefficients to match. The useful observation is that the answer held only two unknowns, an amplitude and a phase, because the frequency was known from the start. One complex number holds both.</p>
+    <details class="try"><summary>Quick question: as \(\omega RC\) grows very large, what do the amplitude and phase of \(v_C\) approach?</summary>
+      <p>The amplitude approaches zero, roughly as \(V_m/\omega RC\), and the phase approaches \(-90^\circ\). The capacitor has no time to charge before the source reverses.</p>
+    </details>
+  </section>
+
+  <section id="complex-numbers">
+    <h2>Complex Numbers for Circuits</h2>
+    <p>Electrical engineers write the imaginary unit as \(j\), with \(j^2 = -1\), because \(i\) already means current. A complex number \(z\) has a <strong>rectangular form</strong></p>
+    <p>\[ z = a + jb, \]</p>
+    <p>with real part \(a = \Re\{z\}\) and imaginary part \(b = \Im\{z\}\). It is a point, or an arrow from the origin, in the complex plane: \(a\) to the right, \(b\) up. The same arrow has a length \(M\), the <strong>magnitude</strong> \(|z|\), and an <strong>angle</strong> \(\theta\) measured counterclockwise from the positive real axis. That is the <strong>polar form</strong>, written \(M\angle\theta\).</p>
+    <div class="def"><span class="tag">Conversion</span>
+      <p>\[ \begin{gathered} a = M\cos\theta, \quad b = M\sin\theta \\[4pt] M = \sqrt{a^2+b^2}, \quad \theta = \operatorname{atan2}(b, a) \end{gathered} \]</p>
+    </div>
+    <div class="warn"><span class="tag">Caution</span>\(\tan^{-1}(b/a)\) on a calculator returns an angle between \(-90^\circ\) and \(90^\circ\). When \(a\) is negative, add or subtract \(180^\circ\). The two-argument arctangent, atan2, and the rectangular-to-polar key of a calculator do this for you. For example, \(-3+j4\) has angle \(126.87^\circ\), not \(-53.13^\circ\).</div>
+    <details class="try"><summary>Quick question: in which quadrant is \(-2 - j2\), and what is its polar form?</summary>
+      <p>The third quadrant: \(2.828\angle{-135^\circ}\). A bare \(\tan^{-1}(b/a)\) would give \(45^\circ\).</p>
+    </details>
+    <p><strong>Euler's identity</strong> links the two forms:</p>
+    <p>\[ e^{j\theta} = \cos\theta + j\sin\theta . \]</p>
+    <p>It follows from the power series: the even powers of \(j\theta\) are real and add up to the series of \(\cos\theta\), and the odd powers are imaginary and add up to \(j\) times the series of \(\sin\theta\). So \(z = Me^{j\theta}\) is the polar form written as an ordinary exponential, and the rules of exponents give the rules for multiplying and dividing:</p>
+    <p>\[ \begin{gathered} (M_1e^{j\theta_1})(M_2e^{j\theta_2}) = M_1M_2\,e^{j(\theta_1+\theta_2)} \\[4pt] \frac{M_1e^{j\theta_1}}{M_2e^{j\theta_2}} = \frac{M_1}{M_2}\,e^{j(\theta_1-\theta_2)} \end{gathered} \]</p>
+    <p>To multiply, multiply the magnitudes and add the angles. To divide, divide the magnitudes and subtract the angles. Addition and subtraction are done in rectangular form, part by part.</p>
+    <p>The <strong>conjugate</strong> of \(z = a+jb = M\angle\theta\) is \(z^* = a - jb = M\angle{-\theta}\), the mirror image in the real axis. Since \(z z^* = a^2+b^2 = M^2\) is real, multiplying numerator and denominator by the conjugate of the denominator clears a complex division in rectangular form:</p>
+    <p>\[ \frac{a+jb}{c+jd} = \frac{(a+jb)(c-jd)}{c^2+d^2}. \]</p>
+    <p>Three facts about \(j\) are used constantly: \(j = 1\angle 90^\circ\), so multiplying by \(j\) turns an arrow \(90^\circ\) counterclockwise; \(1/j = -j\); and \(j\cdot j = -1\), two quarter turns.</p>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div class="controls" id="opButtons" role="group" aria-label="Operation">
+        <button data-op="mul" class="on">A × B</button><button data-op="div">A ÷ B</button><button data-op="add">A + B</button><button data-op="conj">A and A*</button>
+      </div>
+      <div class="row">
+        <div>
+          <div id="cxSliders"></div>
+          <div class="entry">A = <input type="number" step="any" id="aRe" aria-label="real part of A"> + j <input type="number" step="any" id="aIm" aria-label="imaginary part of A"></div>
+          <div class="entry">B = <input type="number" step="any" id="bRe" aria-label="real part of B"> + j <input type="number" step="any" id="bIm" aria-label="imaginary part of B"></div>
+          <dl class="readout" id="cxOut"></dl>
+        </div>
+        <div><svg id="cxPlane" class="plane" viewBox="0 0 360 360" role="img" aria-label="Complex plane showing the numbers A, B and the result"></svg></div>
+      </div>
+      <figcaption>Set the numbers by magnitude and angle, or type their rectangular parts. In multiplication, change only the angle of B and watch the product turn by the same amount; set B to \(1\angle 90^\circ\) to see what \(j\) does. In addition, the dashed arrow shows B carried to the tip of A.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>Arithmetic in both forms</h3>
+      <p>Let \(A = 6 + j2.5\) and \(B = -3 + j7\). Find \(A+B\), \(AB\) and \(A/B\).</p>
+      <div class="sol">
+        <p>Convert: \(A = 6.500\angle 22.62^\circ\). \(B\) lies in the second quadrant: \(B = 7.616\angle 113.20^\circ\).</p>
+        <p>Sum, in rectangular form: \(A + B = 3 + j9.5 = 9.962\angle 72.47^\circ\).</p>
+        <p>Product, in polar form: \(AB = (6.500)(7.616)\angle(22.62^\circ + 113.20^\circ) = 49.50\angle 135.82^\circ\).</p>
+        <p>Quotient: \(A/B = (6.500/7.616)\angle(22.62^\circ - 113.20^\circ) = 0.8535\angle{-90.58^\circ}\).</p>
+        <p>Check the product in rectangular form: \((6+j2.5)(-3+j7) = -18 + j42 - j7.5 - 17.5 = -35.5 + j34.5\), whose magnitude is \(49.50\).</p>
+      </div>
+    </div>
+    <details class="try"><summary>Quick question: what is \(j^3\), and where does \(1/(2\angle 30^\circ)\) point?</summary>
+      <p>\(j^3 = -j\). The reciprocal is \(0.5\angle{-30^\circ}\): the magnitude inverts and the angle changes sign.</p>
+    </details>
+  </section>
+
+  <section id="phasors">
+    <h2>Phasors</h2>
+    <p>Apply Euler's identity with the angle \(\omega t + \phi\):</p>
+    <p>\[ \begin{aligned} V_m\cos(\omega t+\phi) &= \Re\{V_m e^{j(\omega t+\phi)}\} \\ &= \Re\{\underbrace{V_m e^{j\phi}}_{\mathbf{V}}\; e^{j\omega t}\}. \end{aligned} \]</p>
+    <p>The factor \(e^{j\omega t}\) is an arrow of length 1 that rotates counterclockwise, one turn per period \(T = 1/f\). The factor \(V_m e^{j\phi}\) is constant and holds everything that distinguishes this sinusoid from others of the same frequency. It is the <strong>phasor</strong>.</p>
+    <div class="def"><span class="tag">Definition: the phasor transform</span>
+      <p>\[ \begin{aligned} \mathbf{V} &= \mathcal{P}\{V_m\cos(\omega t+\phi)\} \\ &= V_m e^{j\phi} = V_m\angle\phi \end{aligned} \]</p>
+      <p>The inverse transform returns to time: \(\mathcal{P}^{-1}\{\mathbf{V}\} = \Re\{\mathbf{V}e^{j\omega t}\} = V_m\cos(\omega t+\phi)\). The frequency \(\omega\) is not stored in the phasor; carry it alongside. The magnitude used here is the amplitude, not the root mean square (RMS) value.</p>
+    </div>
+    <p>A sine must be rewritten as a cosine before transforming: \(\sin x = \cos(x - 90^\circ)\). A minus sign is a \(180^\circ\) shift: \(-\cos x = \cos(x+180^\circ)\).</p>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="rotSliders"></div>
+      <p class="controls"><button id="playBtn" aria-pressed="false">Play</button> <span class="dim">one period takes 6 s on screen</span></p>
+      <div class="row">
+        <div><svg id="rotPlane" class="plane" viewBox="0 0 300 300" role="img" aria-label="Rotating arrow in the complex plane with its projection on the real axis"></svg></div>
+        <div><svg id="rotWave" class="scr" viewBox="0 0 440 250" role="img" aria-label="Cosine waveform against the angle omega t"></svg></div>
+      </div>
+      <dl class="readout" id="rotOut"></dl>
+      <figcaption>The solid arrow is \(\mathbf{V}e^{j\omega t}\); its shadow on the real axis is \(v(t)\), the dot on the waveform. The dashed arrow is the phasor, the position at \(t = 0\). Change \(\phi\) and see the whole waveform slide sideways: a positive phase moves it earlier.</figcaption>
+    </figure>
+
+    <details class="try"><summary>Quick question: what is the phasor of \(-5\cos(\omega t + 30^\circ)\)?</summary>
+      <p>\(5\angle{-150^\circ}\). The minus sign is a \(180^\circ\) shift; a magnitude is never negative.</p>
+    </details>
+    <h3>Derivatives become multiplications</h3>
+    <p>Differentiate inside the real part:</p>
+    <p>\[ \frac{d}{dt}\Re\{\mathbf{V}e^{j\omega t}\} = \Re\{j\omega\mathbf{V}\,e^{j\omega t}\}. \]</p>
+    <p>The derivative of a sinusoid with phasor \(\mathbf{V}\) has the phasor \(j\omega\mathbf{V}\): the amplitude is multiplied by \(\omega\) and the phase advances \(90^\circ\). In the same way, integrating (the steady-state part) divides by \(j\omega\). The differential equation of the series RC circuit becomes an algebraic one,</p>
+    <p>\[ \begin{gathered} (j\omega RC + 1)\,\mathbf{V}_C = \mathbf{V}_s \\[4pt] \mathbf{V}_C = \frac{\mathbf{V}_s}{1+j\omega RC}. \end{gathered} \]</p>
+    <p>Its magnitude is \(V_m/\sqrt{1+(\omega RC)^2}\) and its angle is \(-\tan^{-1}\omega RC\): the long-way result in one line.</p>
+
+    <h3>Adding sinusoids of one frequency</h3>
+    <p>The real part of a sum is the sum of the real parts, so</p>
+    <p>\[ \begin{aligned} &\Re\{\mathbf{V}_1e^{j\omega t}\} + \Re\{\mathbf{V}_2e^{j\omega t}\} \\ &\quad = \Re\{(\mathbf{V}_1+\mathbf{V}_2)e^{j\omega t}\}. \end{aligned} \]</p>
+    <p>The sum of two sinusoids of frequency \(\omega\) is again a sinusoid of frequency \(\omega\), and its phasor is the vector sum. Amplitudes do not add unless the phases are equal.</p>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div class="row"><div id="addSliders1"></div><div id="addSliders2"></div></div>
+      <div class="row">
+        <div><svg id="addPlane" class="plane" viewBox="0 0 320 320" role="img" aria-label="Two phasors added tip to tail"></svg></div>
+        <div><svg id="addWave" class="scr" viewBox="0 0 440 260" role="img" aria-label="The two sinusoids and their sum against omega t"></svg></div>
+      </div>
+      <dl class="readout" id="addOut"></dl>
+      <figcaption>In both drawings blue is \(v_1\), orange is \(v_2\) and red is the sum. The thin red curve computed from the phasor sum lies on the wide pink curve, which is the point-by-point sum of the two waveforms. Set equal amplitudes and move the phases \(180^\circ\) apart; then try \(120^\circ\) apart.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>A cosine plus a sine</h3>
+      <p>Express \(v(t) = 4\cos(\omega t + 25^\circ) + 2.5\sin\omega t\) volts as one cosine.</p>
+      <div class="sol">
+        <p>\(\mathbf{V}_1 = 4\angle 25^\circ = 3.625 + j1.690\,\text{V}\).</p>
+        <p>The second term is \(2.5\cos(\omega t - 90^\circ)\), so \(\mathbf{V}_2 = 2.5\angle{-90^\circ} = -j2.5\,\text{V}\).</p>
+        <p>\(\mathbf{V} = \mathbf{V}_1 + \mathbf{V}_2 = 3.625 - j0.810 = 3.714\angle{-12.59^\circ}\,\text{V}\).</p>
+        <p>\[ v(t) = 3.714\cos(\omega t - 12.59^\circ)\,\text{V}. \]</p>
+        <p>Check at \(t = 0\): the original gives \(4\cos 25^\circ + 0 = 3.625\), and the result gives \(3.714\cos 12.59^\circ = 3.625\).</p>
+      </div>
+    </div>
+
+    <h3>What phasors cannot do</h3>
+    <div class="warn"><span class="tag">Limits</span>
+      <ul>
+        <li><strong>Different frequencies.</strong> \(5\cos 1000t\) and \(2\cos 3000t\) have arrows that turn at different speeds, so there is no fixed vector sum. In a linear circuit, solve each frequency separately with its own impedances and add the results as functions of time (superposition).</li>
+        <li><strong>Transients.</strong> The phasor solution is the steady state only. The natural response after switching needs the differential equation: see <a href="first-order-circuits.html">First-Order Circuits</a>.</li>
+        <li><strong>Products.</strong> \(\Re\{z_1\}\Re\{z_2\} \ne \Re\{z_1z_2\}\). The product \(p = vi\) of two sinusoids of frequency \(\omega\) contains a constant and a term at \(2\omega\); it has no phasor at \(\omega\). <a href="ac-power.html">Power in AC Circuits</a> builds the correct expressions, which use the conjugate of the current.</li>
+        <li><strong>Nonlinear parts.</strong> A diode or a clipping amplifier creates new frequencies.</li>
+      </ul>
+    </div>
+    <details class="try"><summary>Quick question: can two 5 V amplitude sinusoids of one frequency add to a sinusoid of 5 V amplitude?</summary>
+      <p>Yes, when their phases differ by \(120^\circ\): the two arrows and their sum form an equilateral triangle.</p>
+    </details>
+  </section>
+
+  <section id="impedance">
+    <h2>Impedance and Admittance</h2>
+    <p>Each element relation translates into phasors. Take current and voltage with the passive sign convention (current entering the positive terminal).</p>
+    <ul>
+      <li><strong>Resistor.</strong> \(v = Ri\) gives \(\mathbf{V} = R\,\mathbf{I}\). Voltage and current are in phase.</li>
+      <li><strong>Inductor.</strong> \(v = L\,di/dt\) gives \(\mathbf{V} = j\omega L\,\mathbf{I}\). The voltage leads the current by \(90^\circ\); equivalently the current lags.</li>
+      <li><strong>Capacitor.</strong> \(i = C\,dv/dt\) gives \(\mathbf{I} = j\omega C\,\mathbf{V}\), so \(\mathbf{V} = \mathbf{I}/(j\omega C) = -j\,\mathbf{I}/(\omega C)\). The current leads the voltage by \(90^\circ\).</li>
+    </ul>
+    <details class="try"><summary>Quick question: the current in an inductor peaks at \(t = 0\). When does its voltage peak?</summary>
+      <p>A quarter period earlier, at \(t = -T/4\), and every period from there: the voltage leads by \(90^\circ\).</p>
+    </details>
+    <figure>
+      <div class="row">
+        <div><svg id="pdR" class="element" viewBox="0 0 200 170" role="img" aria-label="Resistor: current phasor along the voltage phasor"></svg></div>
+        <div><svg id="pdL" class="element" viewBox="0 0 200 170" role="img" aria-label="Inductor: current phasor 90 degrees behind the voltage phasor"></svg></div>
+        <div><svg id="pdC" class="element" viewBox="0 0 200 170" role="img" aria-label="Capacitor: current phasor 90 degrees ahead of the voltage phasor"></svg></div>
+      </div>
+      <figcaption>Voltage (blue) and current (red) phasors of the resistor, the inductor and the capacitor, each with the voltage as reference. Both arrows turn counterclockwise together.</figcaption>
+    </figure>
+    <div class="def"><span class="tag">Definition: impedance</span>
+      <p>\[ \begin{gathered} Z = \frac{\mathbf{V}}{\mathbf{I}} = R + jX = |Z|\angle\theta \\[4pt] \mathbf{V} = Z\,\mathbf{I} \end{gathered} \]</p>
+      <p>\(Z\) is measured in ohms, \(\Omega\) (capital omega). Its real part \(R\) is the <strong>resistance</strong> and its imaginary part \(X\) the <strong>reactance</strong>. \(|Z|\) is the ratio of the voltage amplitude to the current amplitude, and \(\theta = \theta_v - \theta_i\) is the angle by which the voltage leads the current. \(Z\) is a complex number but not a phasor: it stands for no sinusoid, so it is not bold.</p>
+    </div>
+    <div class="def"><span class="tag">Definition: admittance</span>
+      <p>\[ Y = \frac{1}{Z} = \frac{\mathbf{I}}{\mathbf{V}} = G + jB \]</p>
+      <p>Measured in siemens (S). \(G\) is the <strong>conductance</strong> and \(B\) the <strong>susceptance</strong>. Note that \(G = R/(R^2+X^2)\), which is not \(1/R\) unless \(X = 0\).</p>
+    </div>
+    <div class="tw">
+    <table>
+      <tr><th>Element</th><th>Impedance Z</th><th>Reactance X</th><th>Admittance Y</th><th>\(\theta\)</th></tr>
+      <tr><td>Resistor</td><td>\(R\)</td><td>\(0\)</td><td>\(1/R\)</td><td>\(0^\circ\)</td></tr>
+      <tr><td>Inductor</td><td>\(j\omega L\)</td><td>\(\omega L\)</td><td>\(-j/(\omega L)\)</td><td>\(+90^\circ\)</td></tr>
+      <tr><td>Capacitor</td><td>\(1/(j\omega C)\)</td><td>\(-1/(\omega C)\)</td><td>\(j\omega C\)</td><td>\(-90^\circ\)</td></tr>
+    </table>
+    </div>
+    <p>An inductor's reactance is proportional to frequency: a short circuit at DC, approaching an open circuit at high frequency. A capacitor is the reverse. The Lab 4 page has a <a href="../labs/L4-impedance/index.html#reactance">plot of both reactances against frequency</a> for any L and C.</p>
+
+    <div class="example">
+      <h3>Three elements at one frequency</h3>
+      <p>A voltage of amplitude 2 V at 1.5 kHz is applied in turn to \(R = 330\,\Omega\), \(L = 22\,\text{mH}\) and \(C = 0.47\,\mu\text{F}\). Find each current phasor.</p>
+      <figure>
+        <svg id="threeSch" class="sch" viewBox="0 0 430 160" role="img" aria-label="Voltage source connected in parallel to a resistor, an inductor and a capacitor, showing the three branch currents"></svg>
+        <figcaption>Connected all at once, each element still has the full source voltage across it.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\(\omega = 2\pi(1500) = 9425\,\text{rad/s}\). Then \(Z_L = j\omega L = j207.3\,\Omega\) and \(Z_C = -j/(\omega C) = -j225.8\,\Omega\).</p>
+        <p>With \(\mathbf{V} = 2\angle 0^\circ\,\text{V}\) and \(\mathbf{I} = \mathbf{V}/Z\):</p>
+        <p>\(\mathbf{I}_R = 6.061\angle 0^\circ\,\text{mA}\), \(\mathbf{I}_L = 9.646\angle{-90^\circ}\,\text{mA}\), \(\mathbf{I}_C = 8.859\angle 90^\circ\,\text{mA}\).</p>
+        <p>Check: the inductor and capacitor currents point in opposite directions, so when the three are in parallel the source supplies only their difference in quadrature with \(\mathbf{I}_R\), about 0.79 mA, although 9.6 mA circulates in the inductor.</p>
+      </div>
+    </div>
+    <div class="bench"><span class="tag">At the bench</span>A real inductor is wire, with a winding resistance in series with its inductance, so its \(\theta\) is less than \(90^\circ\). Capacitors come much closer to \(-90^\circ\). See <a href="../labs/L4-impedance/index.html#real">real parts</a> and the <a href="../labs/L4-impedance/index.html#bench">impedance bench</a> on the Lab 4 page.</div>
+    <details class="try"><summary>Quick question: at what frequency is the reactance magnitude of a capacitor halved?</summary>
+      <p>At twice the frequency, since \(|X_C| = 1/(\omega C)\). An inductor's reactance doubles there.</p>
+    </details>
+  </section>
+
+  <section id="circuit-methods">
+    <h2>Circuit Laws and Methods with Phasors</h2>
+    <p>KVL says that the voltages around a loop sum to zero at every instant. When all of them are sinusoids of one frequency, the previous section's addition rule gives \(\Re\{(\mathbf{V}_1 + \mathbf{V}_2 + \cdots)e^{j\omega t}\} = 0\) for all \(t\), which requires \(\mathbf{V}_1+\mathbf{V}_2+\cdots = 0\). Kirchhoff's current law (KCL) carries over the same way. Together with \(\mathbf{V} = Z\mathbf{I}\), which has the form of Ohm's law, this means every DC method holds with \(Z\) in place of \(R\):</p>
+    <div class="def"><span class="tag">Laws in phasor form</span>
+      <p>\[ \begin{gathered} \text{series: } Z = Z_1 + Z_2 + \cdots \\[4pt] \text{parallel: } Y = Y_1 + Y_2 + \cdots \\[4pt] Z_1 \parallel Z_2 = \frac{Z_1Z_2}{Z_1+Z_2} \\[4pt] \text{voltage divider: } \mathbf{V}_2 = \frac{Z_2}{Z_1+Z_2}\mathbf{V}_s \\[4pt] \text{current divider: } \mathbf{I}_2 = \frac{Z_1}{Z_1+Z_2}\mathbf{I}_s \end{gathered} \]
+    </div>
+    <p>Node voltages, mesh currents, superposition, source transformations and Thevenin and Norton equivalents follow without change. The procedure is always the same: transform the sources, replace each element by its impedance at \(\omega\), solve, and transform back.</p>
+
+    <details class="try"><summary>Quick question: two impedances \(j100\,\Omega\) and \(-j100\,\Omega\) are in series. What is the total? In parallel?</summary>
+      <p>In series \(0\), a short circuit. In parallel the admittances \(-j10\) mS and \(j10\) mS cancel: an open circuit.</p>
+    </details>
+    <div class="example">
+      <h3>Series RC with phasors</h3>
+      <p>Solve the circuit of the first example again (\(R = 1.5\,\text{k}\Omega\), \(C = 68\,\text{nF}\), \(\mathbf{V}_s = 3\angle 0^\circ\,\text{V}\), \(f = 1.8\,\text{kHz}\)), now finding every voltage and the current.</p>
+      <figure>
+        <svg id="ex5Sch" class="sch" viewBox="0 0 380 190" role="img" aria-label="Phasor domain series circuit: source 3 volts, resistor 1500 ohms, capacitor impedance minus j 1300 ohms"></svg>
+        <figcaption>The circuit in the phasor domain: element values replaced by impedances.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>1. \(Z_C = -j/(\omega C) = -j1300\,\Omega\).</p>
+        <p>2. Series impedance: \(Z = 1500 - j1300 = 1985\angle{-40.92^\circ}\,\Omega\).</p>
+        <p>3. Current: \(\mathbf{I} = \mathbf{V}_s/Z = 1.511\angle 40.92^\circ\,\text{mA}\).</p>
+        <p>4. \(\mathbf{V}_R = R\mathbf{I} = 2.267\angle 40.92^\circ\,\text{V}\) and \(\mathbf{V}_C = Z_C\mathbf{I} = 1.965\angle{-49.08^\circ}\,\text{V}\).</p>
+        <p>In time: \(i(t) = 1.511\cos(\omega t + 40.92^\circ)\,\text{mA}\) and \(v_C(t) = 1.965\cos(\omega t - 49.08^\circ)\,\text{V}\), matching the long way.</p>
+        <p>Check KVL: \(\mathbf{V}_R + \mathbf{V}_C = (1.713 + j1.485) + (1.287 - j1.485) = 3.000\,\text{V}\). The amplitudes alone add to 4.23 V, which is not a violation of anything: the two peaks occur at different times.</p>
+      </div>
+    </div>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="rcSliders"></div>
+      <p class="controls"><label><input type="checkbox" id="rcRest"> show the full response from an uncharged capacitor at \(t = 0\)</label></p>
+      <svg id="rcPlot" viewBox="0 0 700 300" role="img" aria-label="Source voltage, long-way capacitor voltage and phasor capacitor voltage against time"></svg>
+      <dl class="readout" id="rcOut"></dl>
+      <figcaption>The thick curve is \(A\cos\omega t + B\sin\omega t\) from the differential equation; the dashed curve on top of it is \(\mathcal{P}^{-1}\{\mathbf{V}_s/(1+j\omega RC)\}\). Turn on the full response to see the natural response die away, which the phasor method does not give. Raise R to make it last longer.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>Parallel RL</h3>
+      <p>A current source \(i_s = 6\cos\omega t\,\text{mA}\) at 3 kHz drives \(R = 820\,\Omega\) in parallel with \(L = 33\,\text{mH}\). Find the voltage and both branch currents.</p>
+      <figure>
+        <svg id="rlSch" class="sch" viewBox="0 0 380 190" role="img" aria-label="Current source feeding a resistor and an inductor in parallel"></svg>
+        <figcaption>A parallel resistor-inductor (RL) circuit driven by a current source.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\(Z_L = j2\pi(3000)(0.033) = j622.0\,\Omega\). In parallel, admittances add:</p>
+        <p>\[ \begin{aligned} Y &= \frac{1}{820} + \frac{1}{j622.0} \\ &= (1.220 - j1.608)\,\text{mS} \\ &= 2.018\angle{-52.82^\circ}\,\text{mS}. \end{aligned} \]</p>
+        <p>\(Z = 1/Y = 495.6\angle 52.82^\circ\,\Omega\), so \(\mathbf{V} = Z\mathbf{I}_s = 2.973\angle 52.82^\circ\,\text{V}\).</p>
+        <p>\(\mathbf{I}_R = \mathbf{V}/R = 3.626\angle 52.82^\circ\,\text{mA}\) and \(\mathbf{I}_L = \mathbf{V}/Z_L = 4.780\angle{-37.18^\circ}\,\text{mA}\).</p>
+        <p>Check: the branch currents are \(90^\circ\) apart and \(\sqrt{3.626^2 + 4.780^2} = 6.00\,\text{mA}\). The voltage leads the source current, as in any inductive load.</p>
+      </div>
+    </div>
+
+    <div class="example">
+      <h3>A Thevenin equivalent</h3>
+      <p>In the circuit below, \(\mathbf{V}_s = 5\angle 0^\circ\,\text{V}\) at 2.5 kHz, \(R_1 = 470\,\Omega\), \(C = 220\,\text{nF}\), \(L = 15\,\text{mH}\) and the load is \(R_L = 680\,\Omega\). Find the Thevenin equivalent seen by the load, then the load voltage.</p>
+      <figure>
+        <svg id="thSch" class="sch" viewBox="0 0 440 190" role="img" aria-label="Source, R1 to a node, capacitor from the node to ground, inductor from the node to terminal a, load resistor from terminal a to ground"></svg>
+        <figcaption>The load \(R_L\) is connected at terminals a and b.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\(Z_C = -j289.4\,\Omega\) and \(Z_L = j235.6\,\Omega\).</p>
+        <p>Open circuit (load removed): no current flows in \(L\), so a voltage divider gives \(\mathbf{V}_{Th} = \dfrac{Z_C}{R_1+Z_C}\mathbf{V}_s = 2.621\angle{-58.38^\circ}\,\text{V}\).</p>
+        <p>Source replaced by a short circuit: \(Z_{Th} = Z_L + (R_1\parallel Z_C) = j235.6 + (129.2 - j209.8) = 129.2 + j25.8\,\Omega\).</p>
+        <p>With the load: \(\mathbf{I}_L = \mathbf{V}_{Th}/(Z_{Th} + R_L) = 3.238\angle{-60.21^\circ}\,\text{mA}\) and \(\mathbf{V}_L = R_L\mathbf{I}_L = 2.202\angle{-60.21^\circ}\,\text{V}\).</p>
+        <p>Check: one node equation at the capacitor, \((\mathbf{V}_1 - 5)/470 + \mathbf{V}_1/Z_C + \mathbf{V}_1/(Z_L + 680) = 0\), followed by the divider \(\mathbf{V}_L = \mathbf{V}_1 \cdot 680/(680+Z_L)\), gives the same \(2.202\angle{-60.21^\circ}\,\text{V}\).</p>
+      </div>
+    </div>
+    <div class="warn"><span class="tag">Caution</span>\(Z_{Th}\) and \(\mathbf{V}_{Th}\) belong to one frequency. At another frequency the impedances change and the equivalent must be found again.</div>
+    <details class="try"><summary>Quick question: a series circuit has \(|V_R| = 3\,\text{V}\) and \(|V_C| = 4\,\text{V}\). What is the source amplitude?</summary>
+      <p>5 V. The two voltages are \(90^\circ\) apart because they share one current.</p>
+    </details>
+  </section>
+
+  <section id="diagrams">
+    <h2>Phasor Diagrams and the Impedance Triangle</h2>
+    <p>A <strong>phasor diagram</strong> draws the phasors of one circuit in one complex plane. It shows at a glance which quantity leads which and how KVL or KCL closes. A common choice of reference (angle \(0^\circ\)) is the quantity the elements share: the current of a series circuit, or the voltage of a parallel one. Choosing another reference turns the whole diagram rigidly and changes nothing physical.</p>
+    <p>For a series circuit, \(Z = R + j(X_L + X_C)\) with \(X_L = \omega L\) and \(X_C = -1/(\omega C)\). Drawing \(R\) along the real axis and the net reactance \(X\) at its tip gives a right triangle whose hypotenuse is \(Z\):</p>
+    <div class="def"><span class="tag">Impedance triangle</span>
+      <p>\[ \begin{gathered} |Z| = \sqrt{R^2+X^2}, \qquad \theta = \tan^{-1}\frac{X}{R} \\[4pt] R = |Z|\cos\theta, \qquad X = |Z|\sin\theta \end{gathered} \]</p>
+      <p>\(X \gt 0\): the circuit is <strong>inductive</strong> and its current lags the voltage. \(X \lt 0\): it is <strong>capacitive</strong> and its current leads.</p>
+    </div>
+    <p>Multiplying every side by \(\mathbf{I}\) turns the impedance triangle into the voltage triangle: \(R\mathbf{I} + jX\mathbf{I} = \mathbf{V}_s\). In a series resistor, inductor and capacitor (RLC) circuit, \(\mathbf{V}_L\) and \(\mathbf{V}_C\) point in opposite directions and partly cancel.</p>
+
+    <details class="try"><summary>Quick question: \(Z = 300 - j400\,\Omega\). What are \(|Z|\) and \(\theta\)?</summary>
+      <p>500 Ω and \(-53.13^\circ\): capacitive.</p>
+    </details>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="rlcSliders"></div>
+      <div class="row">
+        <div><p class="dim" style="margin:0">Impedances (Ω)</p><svg id="zPlane" class="plane" viewBox="0 0 340 340" role="img" aria-label="Impedance plane with R, inductive reactance, capacitive reactance and their sum Z"></svg></div>
+        <div><p class="dim" style="margin:0">Voltage phasors (V)</p><svg id="vPlane" class="plane" viewBox="0 0 340 340" role="img" aria-label="Voltages across R, L and C added tip to tail to equal the source voltage"></svg></div>
+      </div>
+      <dl class="readout" id="rlcOut"></dl>
+      <figcaption>Series RLC with \(L = 22\,\text{mH}\), \(C = 0.22\,\mu\text{F}\) and a 2 V amplitude source as reference. Sweep the frequency through 2.29 kHz, where \(X_L\) and \(X_C\) cancel and \(Z = R\). With a small R near that frequency, \(|\mathbf{V}_L|\) and \(|\mathbf{V}_C|\) are several times the source amplitude. This is <a href="resonance.html">resonance</a>.</figcaption>
+    </figure>
+    <details class="try"><summary>Quick question: below the frequency where the reactances cancel, is the series RLC circuit inductive or capacitive?</summary>
+      <p>Capacitive: \(1/(\omega C)\) is the larger reactance at low frequency, so the current leads the source voltage.</p>
+    </details>
+  </section>
+
+  <section id="frequency-and-scope">
+    <h2>Frequency Dependence and the Oscilloscope</h2>
+    <p>Because impedances depend on \(\omega\), so does every phasor answer. For the series RC circuit, the ratio of an output phasor to the source phasor is the <strong>transfer function</strong> \(H(j\omega)\). Taking the output across the capacitor or across the resistor,</p>
+    <p>\[ \frac{\mathbf{V}_C}{\mathbf{V}_s} = \frac{1}{1+j\omega RC}, \qquad \frac{\mathbf{V}_R}{\mathbf{V}_s} = \frac{j\omega RC}{1+j\omega RC}. \]</p>
+    <p>The first passes low frequencies and attenuates high ones (low-pass); the second does the opposite (high-pass). At \(\omega = 1/RC\) both magnitudes equal \(1/\sqrt2 = 0.707\). <a href="frequency-response-and-filters.html">Frequency Response and Passive Filters</a> takes this up with decibels and Bode plots.</p>
+    <details class="try"><summary>Quick question: at \(\omega = 1/RC\), what are the phases of \(\mathbf{V}_C\) and \(\mathbf{V}_R\) relative to the source?</summary>
+      <p>\(-45^\circ\) and \(+45^\circ\).</p>
+    </details>
+    <h3>From phasor to screen and back</h3>
+    <p>With channel 1 (CH1) on the source and channel 2 (CH2) on the output, the screen shows two sinusoids, and the complex ratio \(H\) is visible as two readings:</p>
+    <div class="def"><span class="tag">Phasor ratio and the screen</span>
+      <p>\[ \begin{gathered} |H| = \frac{\text{CH2 peak-to-peak}}{\text{CH1 peak-to-peak}} \\[4pt] \angle H = 360^\circ\times\frac{\Delta t}{T} \end{gathered} \]</p>
+      <p>\(\Delta t\) (delta t) is the time by which a rising zero crossing of CH2 comes <em>before</em> the corresponding one of CH1. It is positive when CH2 leads and negative when CH2 lags.</p>
+    </div>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="frSliders"></div>
+      <div class="controls" role="group" aria-label="Output element"><button data-out="C" class="on">Output across C</button><button data-out="R">Output across R</button></div>
+      <div class="row">
+        <div><svg id="magPlot" class="scr" viewBox="0 0 440 240" role="img" aria-label="Magnitude of the transfer function against frequency"></svg>
+             <svg id="phPlot" class="scr" viewBox="0 0 440 240" role="img" aria-label="Phase of the transfer function against frequency"></svg></div>
+        <div><svg id="frScope" class="scr" viewBox="0 0 500 380" role="img" aria-label="Oscilloscope screen with source on channel 1 and output on channel 2"></svg></div>
+      </div>
+      <dl class="readout" id="frOut"></dl>
+      <figcaption>The same 1.5 kΩ and 68 nF, driven with 3 V amplitude (ideal source). Move the frequency from one end to the other and watch the dot on each curve, the height of CH2 and its shift against CH1. The dashed line marks \(f = 1/(2\pi RC)\).</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>What the scope will show</h3>
+      <p>A function generator supplies 4 V peak-to-peak at 2.5 kHz to \(R = 2.2\,\text{k}\Omega\) in series with \(C = 33\,\text{nF}\). CH1 is on the generator output and CH2 across the capacitor. Predict the CH2 reading and the time shift.</p>
+      <figure>
+        <svg id="ex8Scope" class="scr" viewBox="0 0 500 380" role="img" aria-label="Oscilloscope screen showing the source and the smaller, delayed capacitor voltage"></svg>
+        <figcaption>The predicted screen.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\(\omega RC = 2\pi(2500)(2200)(33\times10^{-9}) = 1.140\).</p>
+        <p>\(H = 1/(1 + j1.140) = 0.6593\angle{-48.75^\circ}\).</p>
+        <p>CH2 reads \(0.6593 \times 4 = 2.637\,\text{V}\) peak-to-peak. With \(T = 400\,\mu\text{s}\), \(\Delta t = (-48.75/360)\times 400 = -54.2\,\mu\text{s}\): CH2 crosses zero \(54.2\,\mu\text{s}\) after CH1.</p>
+        <p>Check the sign: a capacitor voltage lags the source in an RC circuit, so CH2 is later.</p>
+      </div>
+    </div>
+    <div class="bench"><span class="tag">At the bench</span>Only ratios and differences matter, so peak-to-peak readings serve as well as amplitudes. Measure CH1 rather than trusting the generator setting: its 50 Ω output resistance drops some voltage when the load impedance is small. The <a href="../labs/E2-scope/index.html">oscilloscope page</a> covers the controls, and the Lab 4 page has a <a href="../labs/L4-impedance/index.html#bench">simulated bench</a> for finding an unknown impedance from these readings.</div>
+    <details class="try"><summary>Quick question: CH2 peaks a quarter period before CH1. What is the angle of \(H\)?</summary>
+      <p>\(+90^\circ\): CH2 leads.</p>
+    </details>
+  </section>
+
+  <section class="summary nonum" id="summary">
+    <h2>Summary</h2>
+    <div class="tw">
+    <table>
+      <tr><th>Idea</th><th>Formula or statement</th></tr>
+      <tr><td>Euler's identity</td><td>\(e^{j\theta} = \cos\theta + j\sin\theta\)</td></tr>
+      <tr><td>Rectangular and polar</td><td>\(a+jb = M\angle\theta\), \(M = \sqrt{a^2+b^2}\), \(\theta = \operatorname{atan2}(b,a)\)</td></tr>
+      <tr><td>Product, quotient</td><td>magnitudes multiply or divide; angles add or subtract</td></tr>
+      <tr><td>Conjugate</td><td>\((M\angle\theta)^* = M\angle{-\theta}\), \(zz^* = M^2\)</td></tr>
+      <tr><td>Phasor transform</td><td>\(V_m\cos(\omega t+\phi) \leftrightarrow V_m\angle\phi\)</td></tr>
+      <tr><td>Derivative</td><td>\(d/dt \leftrightarrow j\omega\)</td></tr>
+      <tr><td>Element impedances</td><td>\(R\), \(j\omega L\), \(1/(j\omega C)\)</td></tr>
+      <tr><td>Impedance, admittance</td><td>\(Z = \mathbf{V}/\mathbf{I} = R+jX\), \(Y = 1/Z = G+jB\)</td></tr>
+      <tr><td>Circuit laws</td><td>KVL, KCL, series, parallel, dividers, node, mesh, Thevenin hold for phasors</td></tr>
+      <tr><td>Impedance triangle</td><td>\(|Z| = \sqrt{R^2+X^2}\), \(\theta = \tan^{-1}(X/R)\)</td></tr>
+      <tr><td>RC ratios</td><td>\(\mathbf{V}_C/\mathbf{V}_s = 1/(1+j\omega RC)\), \(\mathbf{V}_R/\mathbf{V}_s = j\omega RC/(1+j\omega RC)\)</td></tr>
+      <tr><td>Screen readings</td><td>amplitude ratio \(= |H|\), \(\angle H = 360^\circ\,\Delta t/T\)</td></tr>
+      <tr><td>Conditions</td><td>linear circuit, one frequency at a time, steady state</td></tr>
+    </table>
+    </div>
+  </section>
+
+  <section class="nonum" id="exercises">
+    <h2>Exercises</h2>
+    <ol class="exercises">
+      <li>Convert \(5 - j12\) to polar form and \(8\angle 150^\circ\) to rectangular form.
+        <details><summary>Answer</summary><p>\(13\angle{-67.38^\circ}\); \(-6.928 + j4\).</p></details></li>
+      <li>Evaluate \((3+j4)(2\angle{-30^\circ})\) and \((10\angle 20^\circ)/(4+j3)\).
+        <details><summary>Answer</summary><p>\(3+j4 = 5\angle 53.13^\circ\), so the product is \(10\angle 23.13^\circ\). \(4+j3 = 5\angle 36.87^\circ\), so the quotient is \(2\angle{-16.87^\circ}\).</p></details></li>
+      <li>Write the phasor of \(v = 6\sin(\omega t + 40^\circ)\,\text{V}\), and the time function of \(\mathbf{I} = 3 - j3\,\text{mA}\).
+        <details><summary>Answer</summary><p>\(v = 6\cos(\omega t - 50^\circ)\), so \(\mathbf{V} = 6\angle{-50^\circ}\,\text{V}\). \(\mathbf{I} = 4.243\angle{-45^\circ}\,\text{mA}\), so \(i = 4.243\cos(\omega t - 45^\circ)\,\text{mA}\).</p></details></li>
+      <li>Add \(5\cos\omega t\) and \(5\cos(\omega t + 120^\circ)\).
+        <details><summary>Answer</summary><p>\(5 + 5\angle 120^\circ = 2.5 + j4.330 = 5\angle 60^\circ\), so the sum is \(5\cos(\omega t + 60^\circ)\).</p></details></li>
+      <li>Find the impedances of 47 nF and 6.8 mH at 5 kHz, and the frequency at which their magnitudes are equal.
+        <details><summary>Answer</summary><p>\(Z_C = -j677.3\,\Omega\), \(Z_L = j213.6\,\Omega\). Equal when \(\omega L = 1/(\omega C)\): \(f = 1/(2\pi\sqrt{LC}) = 8.903\,\text{kHz}\).</p></details></li>
+      <li>A 560 Ω resistor and a 47 mH inductor are in series across a 4 V amplitude source at 1.5 kHz. Find \(Z\) and the current phasor.
+        <details><summary>Answer</summary><p>\(Z = 560 + j443.0 = 714.0\angle 38.34^\circ\,\Omega\). \(\mathbf{I} = 4/Z = 5.602\angle{-38.34^\circ}\,\text{mA}\): the current lags.</p></details></li>
+      <li>A 3.3 kΩ resistor and a 47 nF capacitor are in series across a sinusoidal source of 5 V amplitude at 1.2 kHz. What does a digital multimeter (DMM) on AC volts read across the source, the resistor and the capacitor? Take the meter as ideal and reading RMS, which is amplitude divided by \(\sqrt2\) for a sinusoid. Why do the last two not add to the first?
+        <details><summary>Answer</summary><p>\(Z_C = -j2822\,\Omega\), \(\mathbf{I} = 5/(3300 - j2822) = 1.151\angle 40.53^\circ\,\text{mA}\). Readings: source 3.536 V, resistor 2.687 V, capacitor 2.298 V. The meter reports magnitudes only, and the two voltages are \(90^\circ\) apart: \(\sqrt{2.687^2 + 2.298^2} = 3.536\). A handheld meter's AC range is accurate only up to a limited frequency, so check its specification first.</p></details></li>
+      <li>Find the admittance and impedance of 1.2 kΩ in parallel with 100 nF at 2.5 kHz.
+        <details><summary>Answer</summary><p>\(Y = 1/1200 + j\omega C = (0.8333 + j1.571)\,\text{mS}\). \(Z = 1/Y = 562.4\angle{-62.05^\circ}\,\Omega = 263.6 - j496.8\,\Omega\).</p></details></li>
+      <li>A 1.5 kΩ resistor is in series with an unknown ideal element. At 3.5 kHz, CH1 (source) reads 4.00 V peak-to-peak and CH2 (across the resistor) reads 3.20 V peak-to-peak, crossing zero 29.3 µs before CH1. What is the element, and what is its value?
+        <details><summary>Answer</summary><p>\(T = 285.7\,\mu\text{s}\), so the resistor voltage, and hence the current, leads the source by \(360 \times 29.3/285.7 = 36.9^\circ\): the element is a capacitor. Consistent with this, \(3.20/4.00 = 0.800 = \cos 36.9^\circ\). From \(\tan 36.9^\circ = |X_C|/R = 0.750\), \(|X_C| = 1125\,\Omega\) and \(C = 1/(2\pi(3500)(1125)) = 40.4\,\text{nF}\), close to the standard value 39 nF.</p></details></li>
+      <li>A 6 V peak-to-peak source at 4.7 kHz drives 6.8 kΩ in series with 10 nF. CH2 is across the capacitor. Predict its reading and time shift, and choose volts per division and time per division for a screen of 8 by 10 divisions.
+        <details><summary>Answer</summary><p>\(\omega RC = 2.008\), \(H = 0.4458\angle{-63.53^\circ}\). CH2: 2.675 V peak-to-peak, \(37.5\,\mu\text{s}\) after CH1. At 500 mV/div CH2 spans 5.3 divisions (use 1 V/div on CH1, 6 divisions). \(T = 212.8\,\mu\text{s}\), so \(50\,\mu\text{s/div}\) shows 2.35 periods.</p></details></li>
+      <li>A series circuit has \(R = 150\,\Omega\), \(L = 33\,\text{mH}\) and \(C = 0.1\,\mu\text{F}\), with a 5 V amplitude source at 3.3 kHz. Find \(Z\), the current and the three element voltages. Is the circuit inductive or capacitive?
+        <details><summary>Answer</summary><p>\(Z = 150 + j(684.2 - 482.3) = 251.6\angle 53.40^\circ\,\Omega\), inductive. \(\mathbf{I} = 19.88\angle{-53.40^\circ}\,\text{mA}\). \(\mathbf{V}_R = 2.981\angle{-53.40^\circ}\,\text{V}\), \(\mathbf{V}_L = 13.60\angle 36.60^\circ\,\text{V}\), \(\mathbf{V}_C = 9.586\angle{-143.40^\circ}\,\text{V}\). Both reactive voltages exceed the source.</p></details></li>
+      <li>At \(\omega = 10\,000\,\text{rad/s}\), a source \(10\angle 0^\circ\,\text{V}\) feeds a node through 1 kΩ, a second source \(5\angle 90^\circ\,\text{V}\) feeds the same node through 2.2 kΩ, and 0.1 µF connects the node to ground. Find the node voltage.
+        <details><summary>Answer</summary><p>\(Z_C = -j1000\,\Omega\). KCL: \(\dfrac{\mathbf{V}-10}{1000} + \dfrac{\mathbf{V}}{-j1000} + \dfrac{\mathbf{V} - j5}{2200} = 0\). Solving, \(\mathbf{V} = 5.398 - j2.149 = 5.810\angle{-21.70^\circ}\,\text{V}\).</p></details></li>
+      <li>For \(R = 1\,\text{k}\Omega\) in series with \(C = 220\,\text{nF}\), at what frequency is the capacitor amplitude half the source amplitude? What is the phase there?
+        <details><summary>Answer</summary><p>\(1/\sqrt{1+(\omega RC)^2} = 1/2\) gives \(\omega RC = \sqrt3\), so \(f = \sqrt3/(2\pi RC) = 1.253\,\text{kHz}\). The phase is \(-60^\circ\).</p></details></li>
+      <li>The source \(v_s = 3\cos(2\pi\,1000\,t) + 4\cos(2\pi\,3000\,t)\,\text{V}\) drives 1.5 kΩ in series with 68 nF. Find the steady-state capacitor voltage.
+        <details><summary>Answer</summary><p>Treat each frequency separately. At 1 kHz, \(\mathbf{V}_C = 2.526\angle{-32.66^\circ}\,\text{V}\); at 3 kHz, \(\mathbf{V}_C = 1.846\angle{-62.52^\circ}\,\text{V}\). Add in time: \(v_C = 2.526\cos(2\pi\,1000t - 32.66^\circ) + 1.846\cos(2\pi\,3000t - 62.52^\circ)\,\text{V}\). The two phasors must not be added.</p></details></li>
+    </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="phasors-and-impedance.js"></script>
+</body>
+</html>

@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power in AC Circuits · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+<style>
+  .sch{width:100%;max-width:420px}
+  .plotsvg{width:100%}
+  .pair{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+  .pair > div{flex:1 1 240px;min-width:0}
+  .pair svg{width:100%;max-width:360px}
+  .tw th{text-transform:none;letter-spacing:0}
+  .live .readout{grid-template-columns:auto minmax(0,1fr)}
+  .plotkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;font-weight:700;justify-content:center}
+  #exGscope{max-width:620px}
+</style>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>Power in AC Circuits</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>In an alternating-current (AC) circuit the voltage and the current of an element change together, but in general not in step, so the power they carry changes sign during each cycle. This chapter separates that power into the part that is delivered for good and the part that is borrowed and returned, and follows both through loads, supply lines and sources.</p>
+    <p><b>Before this chapter:</b> <a href="sinusoids-and-signals.html">Sinusoids and Periodic Signals</a> (amplitude, phase, root mean square values), <a href="capacitors-and-inductors.html">Capacitors and Inductors</a> (stored energy), <a href="phasors-and-impedance.html">Phasors and Impedance</a>, and <a href="thevenin-and-norton.html">Thevenin and Norton Equivalents</a>.</p>
+    <p><b>After this chapter you can:</b></p>
+    <ul>
+      <li>compute the average and reactive power of an element from its voltage and current;</li>
+      <li>write the complex power of a load and draw its power triangle with the correct signs;</li>
+      <li>add the powers of several loads and of the line that feeds them;</li>
+      <li>choose a parallel capacitor that raises a load's power factor to a given value;</li>
+      <li>choose the load that draws the most average power from a source;</li>
+      <li>find the power in a load from voltage measurements and a sense resistor.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <!-- ─────────────── 1 ─────────────── -->
+  <section id="instantaneous">
+    <h2>Instantaneous Power</h2>
+    <p>Take any two-terminal element or network, with the current i defined as entering the terminal marked + for the voltage v. This is the <a href="circuit-variables.html">passive sign convention</a>. The <strong>instantaneous power</strong> delivered <em>into</em> the element is</p>
+    \[ p(t) = v(t)\,i(t) \]
+    <p>in watts (W). When \(p > 0\) energy flows into the element; when \(p &lt; 0\) the element returns energy to the rest of the circuit.</p>
+    <figure>
+      <svg id="figSign" class="sch" viewBox="0 0 340 150" role="img" aria-label="A two-terminal load with voltage v across it, plus at the top, and current i entering the plus terminal"></svg>
+      <figcaption>The passive sign convention: the current enters the + terminal, and \(p = vi\) is the power absorbed by the load.</figcaption>
+    </figure>
+    <p>In the sinusoidal steady state both waveforms have the same radian frequency \(\omega\) (omega) \(= 2\pi f\), where \(\pi\) (pi) \(\approx 3.1416\) and f is the frequency in hertz (Hz):</p>
+    \[ \begin{gathered} v(t) = V_m\cos(\omega t + \theta_v) \\[4pt] i(t) = I_m\cos(\omega t + \theta_i) \end{gathered} \]
+    <p>\(V_m\) and \(I_m\) are amplitudes (peak values), and \(\theta_v\), \(\theta_i\) are phase angles; \(\theta\) is the Greek letter theta. Only the difference between the two angles matters for power, so name it</p>
+    \[ \theta = \theta_v - \theta_i \]
+    <p>and choose the time origin so that \(\theta_i = 0\). Then \(p = V_m I_m \cos(\omega t + \theta)\cos\omega t\). The product identity</p>
+    \[ \cos\alpha\cos\beta = \tfrac12\cos(\alpha - \beta) + \tfrac12\cos(\alpha + \beta) \]
+    <p>with \(\alpha\) (alpha) \(= \omega t + \theta\) and \(\beta\) (beta) \(= \omega t\) turns the product into a sum:</p>
+    \[ p(t) = \underbrace{\frac{V_m I_m}{2}\cos\theta}_{\text{constant}} + \underbrace{\frac{V_m I_m}{2}\cos(2\omega t + \theta)}_{\text{frequency } 2f} \]
+    <p>Expanding the second term with \(\cos(2\omega t + \theta) = \cos 2\omega t\cos\theta - \sin 2\omega t \sin\theta\) and collecting gives</p>
+    <div class="def"><span class="tag">Instantaneous power, current as reference</span>
+      \[ p(t) = P + P\cos 2\omega t - Q\sin 2\omega t \]
+      \[ \begin{gathered} P = \frac{V_m I_m}{2}\cos\theta \\[4pt] Q = \frac{V_m I_m}{2}\sin\theta \\[4pt] \theta = \theta_v - \theta_i \end{gathered} \]
+    </div>
+    <p>Three facts follow. The power pulsates at <strong>twice</strong> the source frequency. Its average over a cycle is P, because the average of a sinusoid over whole cycles is zero. And it swings from \(P - \tfrac12 V_mI_m\) to \(P + \tfrac12 V_mI_m\), so it is negative for part of each cycle whenever \(\theta \ne 0\).</p>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="s1Sliders"></div>
+      <svg id="s1Wave" class="plotsvg" viewBox="0 0 620 190" role="img" aria-label="Voltage and current waveforms against angle"></svg>
+      <svg id="s1Power" class="plotsvg" viewBox="0 0 620 250" role="img" aria-label="Instantaneous power against angle, with positive lobes shaded green and negative lobes shaded red"></svg>
+      <dl class="readout" id="s1Out"></dl>
+      <figcaption>A 10 V amplitude and a 100 mA amplitude with an adjustable angle \(\theta = \theta_v - \theta_i\). Green lobes are energy into the load, red lobes energy back out. Try \(0^\circ\), \(60^\circ\), \(90^\circ\) and \(-90^\circ\): the red area grows from nothing to as large as the green, the average falls from its largest value to zero, and the peak-to-peak swing of p never changes.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>Average and extreme power of a load</h3>
+      <p>A load has \(v(t) = 12\cos\omega t\) V and \(i(t) = 40\cos(\omega t - 50^\circ)\) mA. Find P, Q, the largest and smallest values of p, and the fraction of each cycle during which the load returns energy.</p>
+      <figure>
+        <svg id="exA" class="sch" viewBox="0 0 340 150" role="img" aria-label="Load with 12 volt amplitude across it and 40 milliampere amplitude into it"></svg>
+        <figcaption>The load, with amplitudes.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\(\theta = \theta_v - \theta_i = 0 - (-50^\circ) = 50^\circ\), and \(\tfrac12 V_mI_m = \tfrac12(12)(0.040) = 0.240\) W.</p>
+        \[ \begin{gathered} P = 0.240\cos 50^\circ = 154.3\,\text{mW} \\[4pt] Q = 0.240\sin 50^\circ = 183.9\,\text{mVAR} \end{gathered} \]
+        <p>where VAR, volt-ampere reactive, is the unit of reactive power. The extremes are \(P \pm 0.240\) W, that is, \(394.3\) mW and \(-85.7\) mW.</p>
+        <p>The power is negative when v and i have opposite signs. Two sinusoids shifted by \(\theta\) differ in sign for an angle \(\theta\) twice per cycle, a fraction \(2\theta/360^\circ = \theta/180^\circ = 27.8\%\) of the time.</p>
+        <p><b>Check:</b> at \(t = 0\), \(v = 12\) V and \(i = 40\cos(-50^\circ) = 25.71\) mA, so \(p = 308.5\) mW. This agrees with the formula, \(p(0) = P + P = 2P = 308.5\) mW.</p>
+      </div>
+    </div>
+    <details class="try"><summary>A 60 Hz source feeds a lamp. At what frequency does the power pulsate?</summary>
+      <p>120 Hz. The product of two 60 Hz sinusoids contains a constant and a 120 Hz term.</p></details>
+    <details class="try"><summary>Can p be negative for a resistor?</summary>
+      <p>No. \(v = Ri\), so \(p = Ri^2 \ge 0\). In the formula, \(\theta = 0\) and the swing runs from 0 to \(V_mI_m\).</p></details>
+  </section>
+
+  <!-- ─────────────── 2 ─────────────── -->
+  <section id="average">
+    <h2>Average Power and Reactive Elements</h2>
+    <p>The <strong>average power</strong>, also called <strong>real power</strong>, is the mean of \(p(t)\) over one period T. It is the rate at which energy leaves the electrical circuit for good, as heat, light or mechanical work.</p>
+    <p>The root mean square (RMS) value of a sinusoid is \(V_{rms} = V_m/\sqrt2\) (derived in <a href="sinusoids-and-signals.html">Sinusoids and Periodic Signals</a>). Since \(\tfrac12 V_mI_m = (V_m/\sqrt2)(I_m/\sqrt2)\), every power formula loses its factor of one half when written with RMS values.</p>
+    <div class="def"><span class="tag">Average power</span>
+      \[ \begin{aligned} P &= \frac{1}{T}\int_0^T p(t)\,dt \\ &= \tfrac12 V_m I_m \cos(\theta_v - \theta_i) \\ &= V_{rms} I_{rms}\cos(\theta_v - \theta_i) \end{aligned} \]
+    </div>
+    <div class="warn"><span class="tag">Caution</span>\(V_m\), \(V_{rms}\) and the peak-to-peak value \(V_{pp} = 2V_m\) differ by fixed factors. Using amplitudes in \(V_{rms}I_{rms}\cos\theta\) doubles the power. A multimeter on its AC ranges reads RMS; an oscilloscope screen is read in peak or peak-to-peak.</div>
+    <p>For the three ideal elements the angle \(\theta\) is fixed by the element law (see <a href="phasors-and-impedance.html">Phasors and Impedance</a>).</p>
+    <div class="tw"><table>
+      <tr><th>Element</th><th>\(\theta\)</th><th>\(p(t)\), current as reference</th><th>P</th><th>Q</th></tr>
+      <tr><td>Resistor R</td><td>\(0^\circ\)</td><td>\(I_{rms}^2R\,(1 + \cos 2\omega t)\)</td><td>\(I_{rms}^2R\)</td><td>0</td></tr>
+      <tr><td>Inductor L</td><td>\(+90^\circ\) (current lags)</td><td>\(-I_{rms}^2\,\omega L\,\sin 2\omega t\)</td><td>0</td><td>\(+I_{rms}^2\,\omega L\)</td></tr>
+      <tr><td>Capacitor C</td><td>\(-90^\circ\) (current leads)</td><td>\(+\dfrac{I_{rms}^2}{\omega C}\sin 2\omega t\)</td><td>0</td><td>\(-\dfrac{I_{rms}^2}{\omega C}\)</td></tr>
+    </table></div>
+    <p>An ideal inductor or capacitor has no average power. It takes in energy for a quarter cycle, stores it in its magnetic or electric field, and gives all of it back in the next quarter cycle. The stored energy is</p>
+    \[ w_L = \tfrac12 L i^2, \qquad w_C = \tfrac12 C v^2 \]
+    <p>in joules (J), and \(p = dw/dt\). The largest stored energy ties to Q: for a capacitor \(W_{peak} = \tfrac12 CV_m^2 = CV_{rms}^2\), so \(|Q| = \omega CV_{rms}^2 = \omega W_{peak}\). The same relation holds for an inductor.</p>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div class="controls" role="group" aria-label="Reactive element">
+        <button id="s2C" class="on" aria-pressed="true">Capacitor 470 nF</button>
+        <button id="s2L" aria-pressed="false">Inductor 56 mH</button>
+        <button id="s2Play" aria-pressed="false">Play</button>
+      </div>
+      <div id="s2Slider"></div>
+      <div class="pair">
+        <div><svg id="s2Circ" viewBox="0 0 320 250" role="img" aria-label="Source and reactive element, with an arrow showing which way energy flows and a bar showing the stored energy"></svg></div>
+        <div><svg id="s2Plot" viewBox="0 0 320 250" role="img" aria-label="Instantaneous power and stored energy over one cycle, with a marker at the chosen angle"></svg>
+        <div class="plotkey"><span style="color:#2a62a8">v (dotted)</span> <span style="color:#b8521c">i (dashed)</span> <span style="color:#217a4e">p</span> <span style="color:#6446b9">stored w</span></div></div>
+      </div>
+      <dl class="readout" id="s2Out"></dl>
+      <figcaption>A 5 V RMS, 1 kHz source across one reactive element. Step through a cycle with the slider, or press Play. Notice that the energy arrow reverses every quarter cycle, that the bar is full when p crosses zero, and that for the capacitor the energy peaks with the voltage while for the inductor it peaks with the current.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>Energy exchanged by a capacitor</h3>
+      <p>A 470 nF capacitor is connected across a 5.00 V RMS, 1.00 kHz source. Find the RMS current, Q, the largest stored energy, and the average power.</p>
+      <figure>
+        <svg id="exB" class="sch" viewBox="0 0 340 160" role="img" aria-label="Sinusoidal source across a 470 nanofarad capacitor"></svg>
+        <figcaption>One capacitor on an AC source.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\(\omega = 2\pi(1000) = 6283\) rad/s, so \(\omega C = 2.953\) mS (millisiemens) and \(I_{rms} = \omega C V_{rms} = 14.77\) mA.</p>
+        \[ \begin{aligned} Q &= -\omega C V_{rms}^2 \\ &= -(2.953\times10^{-3})(25) \\ &= -73.83\,\text{mVAR} \end{aligned} \]
+        \[ \begin{aligned} W_{peak} &= C V_{rms}^2 \\ &= (470\times10^{-9})(25) = 11.75\,\mu\text{J} \end{aligned} \]
+        <p>where \(\mu\) (mu) means micro, \(10^{-6}\). The average power is zero.</p>
+        <p><b>Check:</b> \(|Q| = \omega W_{peak} = 6283 \times 11.75\times10^{-6} = 73.83\) mVAR.</p>
+      </div>
+    </div>
+    <div class="bench"><span class="tag">Bench</span>A real inductor is wound from wire and has a series resistance, so it has a small positive P besides its Q. The returned energy goes back into the function generator, where its output stage and its 50 &Omega; (capital omega, ohms) output resistance turn it into heat.</div>
+    <details class="try"><summary>The frequency of the source in the example doubles. What happens to Q and to the peak stored energy?</summary>
+      <p>\(|Q| = \omega CV_{rms}^2\) doubles. The peak energy \(CV_{rms}^2\) does not change; the same energy is moved in and out twice as often.</p></details>
+    <details class="try"><summary>An ideal inductor carries 20 mA RMS. How much energy does it take from the source over one full cycle?</summary>
+      <p>None. The energy taken in during two quarter cycles is returned during the other two.</p></details>
+  </section>
+
+  <!-- ─────────────── 3 ─────────────── -->
+  <section id="complex-power">
+    <h2>Reactive, Apparent and Complex Power</h2>
+    <p>For a pure inductor or capacitor, Q is the amplitude of the back-and-forth power. For a general load, Q is the amplitude of the part of \(p(t)\) that averages to zero and comes from energy storage. It is called the <strong>reactive power</strong>. Its unit is dimensionally a watt, but it is written <strong>volt-ampere reactive (VAR)</strong> so that it is never taken for power that does work.</p>
+    <p>P and Q are the two legs of a right triangle. Both can be read from one complex number. With the phasors \(\mathbf{V} = V_m\angle\theta_v\) and \(\mathbf{I} = I_m\angle\theta_i\), the product with the <em>conjugate</em> of the current subtracts the angles:</p>
+    \[ \begin{aligned} \tfrac12\mathbf{V}\mathbf{I}^* &= \tfrac12 V_m I_m \angle(\theta_v - \theta_i) \\ &= \tfrac12 V_mI_m(\cos\theta + j\sin\theta) \\ &= P + jQ \end{aligned} \]
+    <p>Here j is the imaginary unit and \(\mathbf{I}^*\) is the complex conjugate of \(\mathbf{I}\), the same magnitude with the opposite angle. The product \(\mathbf{V}\mathbf{I}\) without the conjugate would add the two angles and depend on where the time origin was put.</p>
+    <div class="def"><span class="tag">Complex power</span>
+      \[ S = P + jQ = \tfrac12\mathbf{V}\mathbf{I}^* = \mathbf{V}_{rms}\mathbf{I}_{rms}^* \]
+      <p>\(\mathbf{V}_{rms} = (V_m/\sqrt2)\angle\theta_v\) is the RMS phasor. The magnitude \(|S| = V_{rms}I_{rms} = \sqrt{P^2 + Q^2}\) is the <strong>apparent power</strong>, in volt-amperes (VA).</p>
+    </div>
+    <p>A load with impedance \(Z = R + jX\) has \(\mathbf{V}_{rms} = Z\,\mathbf{I}_{rms}\), where X is the reactance. Substituting, and using \(\mathbf{I}\mathbf{I}^* = |\mathbf{I}|^2\):</p>
+    \[ S = Z\,I_{rms}^2 = I_{rms}^2R + jI_{rms}^2X = \frac{V_{rms}^2}{Z^*} \]
+    <p>So \(\theta\) is also the angle of the impedance, the power triangle is the impedance triangle (R, X, \(|Z|\)) scaled by \(I_{rms}^2\), and the sign of Q is the sign of X.</p>
+    <div class="tw"><table>
+      <tr><th>Load</th><th>X, Q</th><th>\(\theta\)</th><th>Power factor is called</th></tr>
+      <tr><td>Inductive (motor, winding, relay coil)</td><td>positive: absorbs reactive power</td><td>\(0^\circ\) to \(+90^\circ\)</td><td><strong>lagging</strong> (current lags voltage)</td></tr>
+      <tr><td>Resistive (heater)</td><td>zero</td><td>\(0^\circ\)</td><td>unity</td></tr>
+      <tr><td>Capacitive (capacitor, long cable)</td><td>negative: supplies reactive power</td><td>\(-90^\circ\) to \(0^\circ\)</td><td><strong>leading</strong> (current leads voltage)</td></tr>
+    </table></div>
+    <figure>
+      <svg id="figTri" class="sch" viewBox="0 0 340 220" role="img" aria-label="Two power triangles: a lagging load with Q drawn upward and a leading load with Q drawn downward"></svg>
+      <figcaption>The power triangle for a lagging load (Q upward) and a leading load (Q downward). P is to the right for any load that absorbs average power.</figcaption>
+    </figure>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div class="controls" role="group" aria-label="How the load is described">
+        <button id="s3RX" class="on" aria-pressed="true">Load given by R and X</button>
+        <button id="s3PF" aria-pressed="false">Load given by |S| and power factor</button>
+      </div>
+      <div id="s3SlidersRX"></div>
+      <div id="s3SlidersPF" hidden>
+        <div id="s3PFbox"></div>
+        <label><input type="checkbox" id="s3Lead"> leading (capacitive)</label>
+      </div>
+      <div class="pair">
+        <div><svg id="s3Tri" viewBox="0 0 360 300" role="img" aria-label="Power triangle of the chosen load"></svg></div>
+        <div><dl class="readout" id="s3Out"></dl></div>
+      </div>
+      <figcaption>A load on a 10 V RMS source. Two numbers fix the triangle, either R and X or the apparent power and the power factor (\(P/|S|\)). Set X to zero; then make X equal to R and read the angle; then make X negative and watch the triangle turn over.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>Complex power of a series RL load</h3>
+      <p>A 220 &Omega; resistor in series with a 33 mH inductor is driven at 1.00 kHz by 5.00 V RMS. Find S and \(|S|\).</p>
+      <figure>
+        <svg id="exC" class="sch" viewBox="0 0 340 170" role="img" aria-label="Source of 5 volts RMS driving 220 ohms in series with 33 millihenries"></svg>
+        <figcaption>Series resistor-inductor (RL) load.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\(X = \omega L = 2\pi(1000)(0.033) = 207.3\,\Omega\), so \(Z = 220 + j207.3 = 302.3\angle43.3^\circ\,\Omega\).</p>
+        <p>With the source voltage as reference, \(\mathbf{I}_{rms} = \mathbf{V}_{rms}/Z = 16.54\angle{-43.3^\circ}\) mA, and</p>
+        \[ \begin{aligned} S &= \mathbf{V}_{rms}\mathbf{I}_{rms}^* \\ &= (5)(0.01654\angle{+43.3^\circ}) \\ &= 60.18 + j56.72\,\text{mVA} \end{aligned} \]
+        <p>so \(P = 60.18\) mW, \(Q = 56.72\) mVAR (lagging) and \(|S| = 82.70\) mVA.</p>
+        <p><b>Check:</b> \(I_{rms}^2R = (0.01654)^2(220) = 60.2\) mW and \(I_{rms}^2X = (0.01654)^2(207.3) = 56.7\) mVAR.</p>
+      </div>
+    </div>
+    <p>The <a href="../labs/L5-ac-power/index.html#ptool">power explorer on the Lab 5 page</a> shows the waveforms and triangle for series and parallel RL loads as the parts and frequency change.</p>
+    <details class="try"><summary>A load has Q = 0. Must it be a resistor?</summary>
+      <p>No. A resistor-inductor-capacitor (RLC) network at <a href="resonance.html">resonance</a> has \(Q = 0\) at its terminals: the inductor and capacitor exchange energy with each other and the source sees none of it.</p></details>
+    <details class="try"><summary>What are the units of \(I_{rms}^2X\)?</summary>
+      <p>A&sup2;&middot;&Omega; = V&middot;A, written VAR because it is reactive power.</p></details>
+  </section>
+
+  <!-- ─────────────── 4 ─────────────── -->
+  <section id="conservation">
+    <h2>Conservation of Complex Power</h2>
+    <p>In any circuit in the sinusoidal steady state, the complex powers absorbed by all elements, sources included, add to zero. Equivalently, what the sources deliver equals what everything else absorbs. The real parts must balance because energy is conserved. The imaginary parts balance too, because the RMS phasor currents obey Kirchhoff's current law (KCL) and so do their conjugates.</p>
+    <div class="def"><span class="tag">Conservation of complex power</span>
+      \[ \begin{gathered} S_{source} = \sum_k S_k \\[4pt] P_{source} = \sum_k P_k \\[4pt] Q_{source} = \sum_k Q_k \end{gathered} \]
+      <p>\(\sum\) (capital sigma) is the sum over all the other elements k.</p>
+    </div>
+    <div class="warn"><span class="tag">Caution</span>Apparent powers do <strong>not</strong> add. \(|S_1 + S_2| = |S_1| + |S_2|\) only when both loads have the same \(\theta\). Add P and Q separately, then take the magnitude. RMS currents of parallel loads do not add either.</div>
+
+    <div class="example">
+      <h3>Three loads and a supply line</h3>
+      <p>Three loads in parallel are each at 120 V RMS: a heater taking 600 W, a motor taking 400 W at a power factor of 0.70 lagging, and an electronic supply taking 150 W at 0.80 leading. The line feeding them has a resistance of 0.40 &Omega;. (The power factor, pf, is \(P/|S|\).) Find the line current and what the source delivers.</p>
+      <figure>
+        <svg id="exD" class="sch" viewBox="0 0 340 190" role="img" aria-label="Source feeding, through a 0.4 ohm line resistance, three parallel loads: heater, motor and electronic supply"></svg>
+        <figcaption>The loads share the 120 V; the line carries the sum of their currents.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>For each load \(|S| = P/\text{pf}\) and \(Q = \pm\sqrt{|S|^2 - P^2}\), positive when lagging.</p>
+        <div class="tw"><table>
+          <tr><th>Load</th><th>P (W)</th><th>Q (VAR)</th><th>\(|S|\) (VA)</th></tr>
+          <tr><td>Heater</td><td>600</td><td>0</td><td>600</td></tr>
+          <tr><td>Motor</td><td>400</td><td>+408.1</td><td>571.4</td></tr>
+          <tr><td>Supply</td><td>150</td><td>&minus;112.5</td><td>187.5</td></tr>
+          <tr><td><b>Loads together</b></td><td><b>1150</b></td><td><b>+295.6</b></td><td><b>1187</b></td></tr>
+        </table></div>
+        <p>\(I_{rms} = |S|/V_{rms} = 1187/120 = 9.895\) A. The line absorbs \(I_{rms}^2 R = (9.895)^2(0.40) = 39.16\) W and no reactive power, so the source delivers</p>
+        \[ \begin{aligned} S_{source} &= (1150 + 39.16) + j295.6 \\ &= 1189 + j295.6\,\text{VA} \\ |S_{source}| &= 1225\,\text{VA} \end{aligned} \]
+        <p>The source voltage is \(|S_{source}|/I_{rms} = 123.8\) V RMS.</p>
+        <p><b>Check:</b> the apparent powers of the three loads sum to 1359 VA, which is more than the 1187 VA of the combination, as it must be when the angles differ. Directly, \(\mathbf{I} = S^*/120 = 9.583 - j2.463\) A and \(|120 + 0.40\,\mathbf{I}| = 123.8\) V.</p>
+      </div>
+    </div>
+    <details class="try"><summary>Two loads each have \(|S| = 100\) VA, one with pf = 0.6 lagging and one with pf = 0.6 leading. What is the apparent power of the pair?</summary>
+      <p>\(S_1 + S_2 = (60 + j80) + (60 - j80) = 120\) VA, not 200 VA.</p></details>
+    <details class="try"><summary>A circuit has one source, one resistor and one capacitor. Where does the capacitor's negative Q go?</summary>
+      <p>The source absorbs it: the reactive power delivered by the source equals that absorbed by the loads, which is negative.</p></details>
+  </section>
+
+  <!-- ─────────────── 5 ─────────────── -->
+  <section id="power-factor">
+    <h2>Power Factor and Its Correction</h2>
+    <div class="def"><span class="tag">Power factor</span>
+      \[ \text{pf} = \frac{P}{|S|} = \cos(\theta_v - \theta_i) \]
+      <p>between 0 and 1 for a passive load, stated with the word lagging or leading, because the cosine hides the sign of \(\theta\).</p>
+    </div>
+    <p>A load that needs average power P at voltage \(V_{rms}\) draws</p>
+    \[ I_{rms} = \frac{P}{V_{rms}\cdot\text{pf}} \]
+    <p>At a power factor of 0.5 the current is twice what unity power factor would need for the same useful power. That current is what heats things:</p>
+    <ul>
+      <li><strong>Lines.</strong> The loss in a line of resistance \(R_{line}\) is \(I_{rms}^2R_{line}\), proportional to \(1/\text{pf}^2\). The voltage drop along the line grows as well.</li>
+      <li><strong>Equipment ratings.</strong> Transformers, generators, wiring and breakers are limited by voltage and current, so they are rated in VA or kilovolt-amperes (kVA), not in watts. A 1 kVA source supplies 1 kW only to a unity power factor load.</li>
+      <li><strong>Utility bills.</strong> Utilities commonly add a charge for large customers whose power factor is low, since the utility supplies the current whether or not it does work.</li>
+    </ul>
+    <h3>Correction with a parallel capacitor</h3>
+    <p>Put a capacitor across an inductive load. The load voltage is unchanged (with an ideal source), so the load draws the same current and has the same P and \(Q_L\) as before. The capacitor adds no average power and supplies reactive power:</p>
+    \[ \begin{gathered} S_{new} = P + j(Q_L + Q_C) \\[4pt] Q_C = -\omega C V_{rms}^2 \end{gathered} \]
+    <p>Suppose the target power factor is \(\text{pf}_2\), lagging. The triangle of the combination has the same base P and a smaller angle \(\theta_2 = \cos^{-1}\text{pf}_2\), so its height must be \(Q_2 = P\tan\theta_2\). The capacitor must remove the difference between \(Q_L = P\tan\theta_1\) and \(Q_2\). Setting \(\omega CV_{rms}^2 = Q_L - Q_2\) and solving:</p>
+    <div class="def"><span class="tag">Correction capacitor</span>
+      \[ C = \frac{Q_L - Q_2}{\omega V_{rms}^2} = \frac{P(\tan\theta_1 - \tan\theta_2)}{\omega V_{rms}^2} \]
+    </div>
+    <figure>
+      <svg id="figPfc" class="sch" viewBox="0 0 340 180" role="img" aria-label="Source, line resistance, correction capacitor in parallel with an inductive load"></svg>
+      <figcaption>The capacitor goes across the load, at the load end of the line. The reactive current then circulates between load and capacitor and does not pass through the line or the source.</figcaption>
+    </figure>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="s5Sliders"></div>
+      <div class="pair">
+        <div><svg id="s5Phasor" viewBox="0 0 300 340" role="img" aria-label="Phasor diagram: load current plus capacitor current gives line current"></svg></div>
+        <div><svg id="s5Tri" viewBox="0 0 300 340" role="img" aria-label="Power triangle of the load and of the load with capacitor"></svg></div>
+      </div>
+      <dl class="readout" id="s5Out"></dl>
+      <figcaption>An 800 W inductive load on 120 V RMS, 60 Hz, through a line of 0.30 &Omega; (the line's effect on the load voltage is neglected). Left, the current phasors with the voltage pointing right; right, the power triangle. Raise C from zero: the capacitor current stacks onto the tip of the load current, the line current shrinks until it is horizontal, then grows again as the load becomes overcorrected. Notice how little current the last few percent of power factor save.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>Correcting a motor to 0.95 and to unity</h3>
+      <p>A motor takes 800 W at 0.65 lagging from 120 V RMS, 60 Hz. Find the capacitance for a power factor of 0.95 lagging, the capacitance for unity, and the line currents.</p>
+      <figure>
+        <svg id="exE" class="sch" viewBox="0 0 340 180" role="img" aria-label="120 volt 60 hertz source with capacitor C in parallel with an 800 watt motor at power factor 0.65"></svg>
+        <figcaption>Motor with correction capacitor.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\(\theta_1 = \cos^{-1}0.65 = 49.46^\circ\), so \(Q_L = 800\tan 49.46^\circ = 935.3\) VAR. The denominator is \(\omega V_{rms}^2 = (377.0)(120)^2 = 5.429\times10^6\).</p>
+        <p>For 0.95: \(Q_2 = 800\tan(\cos^{-1}0.95) = 262.9\) VAR and \(C = (935.3 - 262.9)/5.429\times10^6 = 123.9\,\mu\)F.</p>
+        <p>For unity: \(Q_2 = 0\) and \(C = 935.3/5.429\times10^6 = 172.3\,\mu\)F.</p>
+        <p>Line currents \(P/(V_{rms}\,\text{pf})\): 10.26 A uncorrected, 7.018 A at 0.95, 6.667 A at unity.</p>
+        <p><b>Check:</b> the capacitor current at 123.9 &mu;F is \(\omega CV = 5.603\) A. The motor current has parts \(10.26\times0.65 = 6.667\) A in phase and \(-7.794\) A at \(90^\circ\). Adding \(+j5.603\) leaves \(6.667 - j2.191\) A, magnitude 7.018 A.</p>
+        <p>The first 123.9 &mu;F saves 3.24 A; the further 48 &mu;F needed for unity saves 0.35 A. A capacitor for this job must be rated for continuous AC line voltage; an electrolytic capacitor is not suitable.</p>
+      </div>
+    </div>
+    <p>The <a href="../labs/L5-ac-power/index.html#pfctool">correction tool on the Lab 5 page</a> describes the load by R and L and plots source current against capacitance.</p>
+    <details class="try"><summary>Does the capacitor reduce the average power that the motor draws?</summary>
+      <p>No. Its voltage and current are unchanged. Only the current in the line and source falls, and with it the line loss.</p></details>
+    <details class="try"><summary>Why not put the capacitor in series with the load?</summary>
+      <p>A series capacitor changes the voltage across the load, so the load no longer gets its rated voltage and power.</p></details>
+  </section>
+
+  <!-- ─────────────── 6 ─────────────── -->
+  <section id="max-power">
+    <h2>Maximum Average Power Transfer</h2>
+    <p>A source network, seen from two terminals, is a <a href="thevenin-and-norton.html">Thevenin equivalent</a> \(\mathbf{V}_{Th}\) in series with \(Z_{Th} = R_{Th} + jX_{Th}\). Which load \(Z_L = R_L + jX_L\) takes the most average power from it? With \(V_{Th}\) the RMS magnitude, the load current is \(V_{Th}/|Z_{Th} + Z_L|\), so</p>
+    \[ P_L = I_{rms}^2R_L = \frac{V_{Th}^2\,R_L}{(R_{Th}+R_L)^2 + (X_{Th}+X_L)^2} \]
+    <p><strong>Step 1.</strong> \(X_L\) appears only in the second square of the denominator, which is smallest, zero, when \(X_L = -X_{Th}\). This holds for any \(R_L\).</p>
+    <p><strong>Step 2.</strong> What remains is \(V_{Th}^2R_L/(R_{Th}+R_L)^2\). Its derivative with respect to \(R_L\) is</p>
+    \[ V_{Th}^2\,\frac{(R_{Th}+R_L) - 2R_L}{(R_{Th}+R_L)^3} = V_{Th}^2\,\frac{R_{Th}-R_L}{(R_{Th}+R_L)^3} \]
+    <p>which is zero at \(R_L = R_{Th}\), positive below and negative above: a maximum.</p>
+    <div class="def"><span class="tag">Conjugate match</span>
+      \[ \begin{gathered} Z_L = Z_{Th}^* = R_{Th} - jX_{Th} \\[4pt] P_{max} = \frac{|\mathbf{V}_{Th,rms}|^2}{4R_{Th}} = \frac{V_{Th,m}^2}{8R_{Th}} \end{gathered} \]
+    </div>
+    <p>The load reactance cancels the source reactance, so the loop is purely resistive, and then the direct-current (DC) result applies. The match holds at <em>one frequency</em>, since both reactances depend on \(\omega\). At the match \(R_{Th}\) absorbs as much as the load: the transfer is 50% efficient. That suits signal circuits, where the available power is small; power distribution instead keeps \(R_{Th}\) far below the load resistance.</p>
+    <h3>When the load can only be a resistor</h3>
+    <p>With \(X_L = 0\) fixed, differentiate \(P_L = V_{Th}^2R_L/\big((R_{Th}+R_L)^2 + X_{Th}^2\big)\). The numerator of the derivative is</p>
+    \[ \begin{aligned} &(R_{Th}+R_L)^2 + X_{Th}^2 - 2R_L(R_{Th}+R_L) \\ &\quad = R_{Th}^2 + X_{Th}^2 - R_L^2 \end{aligned} \]
+    <div class="def"><span class="tag">Resistive load</span>
+      \[ R_L = |Z_{Th}| = \sqrt{R_{Th}^2 + X_{Th}^2} \]
+      <p>The power is less than \(P_{max}\) unless \(X_{Th} = 0\). The same rule, \(|Z_L| = |Z_{Th}|\), applies whenever the load angle is fixed and only its magnitude can be chosen.</p>
+    </div>
+    <figure>
+      <svg id="figThev" class="sch" viewBox="0 0 340 180" role="img" aria-label="Thevenin source V Th with series impedance Z Th driving load Z L"></svg>
+      <figcaption>Source network as a Thevenin equivalent, with the load to be chosen.</figcaption>
+    </figure>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="s6Sliders"></div>
+      <div class="controls">
+        <button id="s6Conj">Conjugate match</button>
+        <button id="s6Res">Best resistor alone</button>
+      </div>
+      <svg id="s6Plot" class="plotsvg" viewBox="0 0 620 380" role="img" aria-label="Load resistance and reactance plane with contours of constant load power and the chosen load marked"></svg>
+      <div class="plotkey"><span>Fraction of \(P_{max}\):</span> <span style="color:#217a4e">95 %</span> <span style="color:#2a62a8">75 %</span> <span style="color:#6446b9">50 %</span> <span style="color:#6f6e7a">25 %</span></div>
+      <dl class="readout" id="s6Out"></dl>
+      <figcaption>Source: \(V_{Th} = 6\) V RMS, \(Z_{Th} = 150 + j200\,\Omega\). The plane holds every load \(R_L + jX_L\); each curve joins loads that receive the same fraction of \(P_{max}\). Move the sliders and watch the marked load. The curves are circles (they look stretched when the two axes have different scales) with centers on the line \(X_L = -200\,\Omega\). The horizontal dashed line is the set of resistive loads: its best point does not reach the center.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>Matching a load to a source</h3>
+      <p>A source network has \(\mathbf{V}_{Th} = 6.00\angle0^\circ\) V RMS and \(Z_{Th} = 150 + j200\,\Omega\) at 5.00 kHz. Find the best load, build it from a resistor and a capacitor, and compare with the best resistor alone.</p>
+      <figure>
+        <svg id="exF" class="sch" viewBox="0 0 340 180" role="img" aria-label="6 volt RMS source with 150 ohms and positive reactance 200 ohms driving a series resistor and capacitor load"></svg>
+        <figcaption>The load is a 150 &Omega; resistor in series with a capacitor.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\(Z_L = 150 - j200\,\Omega\), and \(P_{max} = 6^2/(4\times150) = 60.00\) mW. The reactance needs \(C = 1/(\omega\times200) = 159.2\) nF.</p>
+        <p>With the standard 150 nF instead, \(X_L = -212.2\,\Omega\), the net reactance is \(-12.2\,\Omega\), and</p>
+        \[ P_L = \frac{36\times150}{300^2 + 12.2^2} = 59.90\,\text{mW} \]
+        <p>A resistor alone is best at \(R_L = |Z_{Th}| = 250\,\Omega\):</p>
+        \[ P_L = \frac{36\times250}{400^2 + 200^2} = 45.00\,\text{mW} \]
+        <p><b>Check:</b> the maximum is flat. A capacitor 6% low costs only 0.2% of the power, while the best resistor alone gives up 25%.</p>
+      </div>
+    </div>
+    <details class="try"><summary>A function generator has a 50 &Omega; output resistance. What load takes the most power, and what fraction of the open-circuit voltage appears across it?</summary>
+      <p>50 &Omega;. Half the open-circuit voltage.</p></details>
+    <details class="try"><summary>With a conjugate match, can the voltage across the capacitor in the load exceed \(V_{Th}\)?</summary>
+      <p>Yes, when \(|X_{Th}| > 2R_{Th}\): the current is \(V_{Th}/2R_{Th}\), so the reactance carries \(V_{Th}|X_{Th}|/2R_{Th}\). This is <a href="resonance.html">resonance</a>.</p></details>
+  </section>
+
+  <!-- ─────────────── 7 ─────────────── -->
+  <section id="measuring">
+    <h2>Measuring Power at the Bench</h2>
+    <p>An oscilloscope measures voltage. To get the current of a load, put a small resistor \(R_s\), the <strong>sense resistor</strong>, in series with it, between the load and ground. Its voltage is \(v_s = R_si\), in phase with the current. Channel 1 (CH1) probes the top of the load and channel 2 (CH2) the top of the sense resistor, both ground clips on circuit ground.</p>
+    <figure>
+      <svg id="figBench" class="sch" viewBox="0 0 340 210" role="img" aria-label="Function generator driving a load in series with a sense resistor to ground. CH1 probes the top of the load and CH2 the top of the sense resistor."></svg>
+      <figcaption>CH1 reads the load and sense resistor together (\(v_1\)); CH2 reads the sense resistor (\(v_s\)). The load voltage is \(v_1 - v_s\).</figcaption>
+    </figure>
+    <ol class="steps">
+      <li>Read the amplitudes \(V_{1m}\) and \(V_{sm}\). The current amplitude is \(I_m = V_{sm}/R_s\), with \(R_s\) measured on the ohms range of a digital multimeter (DMM).</li>
+      <li>Read the time \(\Delta t\) (delta t, a time difference) between matching zero crossings of the two traces. The phase of CH1 relative to CH2 is \(\varphi = 360^\circ f\,\Delta t\), where \(\varphi\) is the Greek letter phi; it is positive when CH1 crosses first.</li>
+      <li>The generator terminals see \(P_1 = \tfrac12 V_{1m}I_m\cos\varphi\) and \(Q = \tfrac12 V_{1m}I_m\sin\varphi\).</li>
+      <li>Subtract the sense resistor: \(P_{load} = P_1 - \tfrac12 I_m^2R_s\). It has no reactive power, so \(Q_{load} = Q\). This is conservation of complex power.</li>
+    </ol>
+    <p>Alternatively, display the math trace CH1 &minus; CH2, which is the load voltage itself, and read its amplitude and its phase against CH2. Subtracting the two amplitudes does not give the amplitude of the difference, because the signals are not in phase.</p>
+    <div class="bench"><span class="tag">Bench</span>Choose \(R_s\) much smaller than the load impedance, so that it hardly changes the current, but large enough that CH2 stands clear of the noise. Give CH2 its own volts per division and use averaging. The <a href="../labs/L5-ac-power/index.html#scope">Lab 5 page</a> lists the common reading errors, and its <a href="../labs/L5-ac-power/index.html#zbench">impedance bench</a> practices the amplitude and time readings.</div>
+    <div class="warn"><span class="tag">Safety</span>These methods are for low-voltage signal circuits. Never connect a bench oscilloscope or its ground clip to the power line; line power is measured with rated, isolated probes or a power meter.</div>
+
+    <div class="example">
+      <h3>Load power from two scope traces</h3>
+      <p>At 1.50 kHz, CH1 has an amplitude of 2.50 V and CH2, across \(R_s = 22.1\,\Omega\), has 221 mV. CH1 crosses zero 75.0 &mu;s before CH2. Find the load's P, Q and power factor.</p>
+      <figure>
+        <svg id="exG" class="sch" viewBox="0 0 340 210" role="img" aria-label="Load in series with a 22.1 ohm sense resistor, with the measured amplitudes at CH1 and CH2"></svg>
+        <figcaption>The measurement, with its readings.</figcaption>
+      </figure>
+      <figure>
+        <svg id="exGscope" class="plotsvg" viewBox="0 0 520 340" role="img" aria-label="Oscilloscope screen with CH1 leading CH2 by 75 microseconds"></svg>
+        <figcaption>The screen. The dashed cursors mark the two rising zero crossings.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\(I_m = 0.221/22.1 = 10.00\) mA and \(\varphi = 360^\circ(1500)(75.0\times10^{-6}) = 40.5^\circ\).</p>
+        \[ \begin{aligned} P_1 &= \tfrac12(2.50)(0.01000)\cos40.5^\circ \\ &= 9.505\,\text{mW} \end{aligned} \]
+        \[ \begin{aligned} P_{load} &= 9.505 - \tfrac12(0.01000)^2(22.1) \\ &= 9.505 - 1.105 = 8.400\,\text{mW} \end{aligned} \]
+        \[ \begin{aligned} Q_{load} &= \tfrac12(2.50)(0.01000)\sin40.5^\circ \\ &= 8.118\,\text{mVAR} \end{aligned} \]
+        <p>Then \(|S_{load}| = 11.68\) mVA and pf \(= P_{load}/|S_{load}| = 0.719\), lagging since the voltage comes first.</p>
+        <p><b>Check:</b> the load voltage phasor is \(2.50\angle40.5^\circ - 0.221\angle0^\circ = 2.336\angle44.0^\circ\) V, and \(\tfrac12(2.336)(0.010)\cos44.0^\circ = 8.40\) mW. Using CH1 alone as the load voltage would have overstated P by 13%.</p>
+      </div>
+    </div>
+    <details class="try"><summary>CH2 crosses zero before CH1. What kind of load is it?</summary>
+      <p>Capacitive: the current leads, \(\varphi &lt; 0\), and Q is negative.</p></details>
+    <details class="try"><summary>The screen amplitudes are used directly in \(V I\cos\varphi\) with no factor of one half. How large is the error?</summary>
+      <p>The result is twice the true power.</p></details>
+  </section>
+
+  <!-- ─────────────── summary ─────────────── -->
+  <section class="summary nonum" id="summary">
+    <h2>Summary</h2>
+    <div class="tw"><table>
+      <tr><th>Quantity</th><th>Relation</th></tr>
+      <tr><td>Phase angle</td><td>\(\theta = \theta_v - \theta_i\), equal to the angle of the load impedance</td></tr>
+      <tr><td>Instantaneous power</td><td>\(p = vi = P + P\cos 2\omega t - Q\sin 2\omega t\) (current as reference)</td></tr>
+      <tr><td>Average (real) power, W</td><td>\(P = \tfrac12V_mI_m\cos\theta = V_{rms}I_{rms}\cos\theta\)</td></tr>
+      <tr><td>Reactive power, VAR</td><td>\(Q = \tfrac12V_mI_m\sin\theta = V_{rms}I_{rms}\sin\theta\); positive for inductive loads</td></tr>
+      <tr><td>Complex power, VA</td><td>\(S = P + jQ = \tfrac12\mathbf{V}\mathbf{I}^* = \mathbf{V}_{rms}\mathbf{I}_{rms}^* = I_{rms}^2Z = V_{rms}^2/Z^*\)</td></tr>
+      <tr><td>Apparent power, VA</td><td>\(|S| = V_{rms}I_{rms} = \sqrt{P^2+Q^2}\)</td></tr>
+      <tr><td>Power factor</td><td>pf \(= P/|S| = \cos\theta\); lagging (inductive) or leading (capacitive)</td></tr>
+      <tr><td>Stored energy</td><td>\(w_C = \tfrac12Cv^2\), \(w_L = \tfrac12Li^2\); \(|Q| = \omega W_{peak}\) for one element</td></tr>
+      <tr><td>Conservation</td><td>Complex powers add; apparent powers and RMS currents in general do not</td></tr>
+      <tr><td>Correction capacitor</td><td>\(C = P(\tan\theta_1 - \tan\theta_2)/(\omega V_{rms}^2)\), in parallel with the load</td></tr>
+      <tr><td>Maximum power, any load</td><td>\(Z_L = Z_{Th}^*\), \(P_{max} = |\mathbf{V}_{Th,rms}|^2/(4R_{Th})\)</td></tr>
+      <tr><td>Maximum power, resistive load</td><td>\(R_L = |Z_{Th}|\)</td></tr>
+    </table></div>
+  </section>
+
+  <!-- ─────────────── exercises ─────────────── -->
+  <section class="nonum" id="exercises">
+    <h2>Exercises</h2>
+    <ol class="exercises">
+      <li>A load has \(v = 8\cos 1000t\) V and \(i = 25\cos(1000t - 30^\circ)\) mA. Find P, Q and \(|S|\).
+        <details><summary>Answer</summary><p>\(\theta = 30^\circ\), \(\tfrac12V_mI_m = 100\) mVA. \(P = 86.60\) mW, \(Q = 50.00\) mVAR (lagging), \(|S| = 100.0\) mVA.</p></details></li>
+      <li>A sinusoid of 9.00 V peak-to-peak is applied to a 330 &Omega; resistor. What is the average power?
+        <details><summary>Answer</summary><p>\(V_m = 4.50\) V, \(V_{rms} = 3.182\) V, \(P = V_{rms}^2/R = 30.68\) mW.</p></details></li>
+      <li>A load has \(P = 3.00\) W and \(Q = 4.00\) VAR. Find the largest and smallest instantaneous power and the fraction of the time that p is negative.
+        <details><summary>Answer</summary><p>\(|S| = 5.00\) VA, so p runs from \(3 - 5 = -2.00\) W to \(3 + 5 = 8.00\) W. \(\theta = 53.13^\circ\), so p is negative \(\theta/180^\circ = 29.5\%\) of the time.</p></details></li>
+      <li>A 1.00 &mu;F capacitor is across 3.00 V RMS at 250 Hz. Find Q and the peak stored energy.
+        <details><summary>Answer</summary><p>\(Q = -\omega CV_{rms}^2 = -14.14\) mVAR. \(W_{peak} = CV_{rms}^2 = 9.00\,\mu\)J.</p></details></li>
+      <li>A 1.00 k&Omega; resistor and a 47 mH inductor are in <em>parallel</em> across 5.00 V RMS at 3.00 kHz. Find P, Q, \(|S|\) and the power factor.
+        <details><summary>Answer</summary><p>Each branch has the full voltage. \(P = V^2/R = 25.00\) mW. \(X_L = 886.0\,\Omega\), \(Q = V^2/X_L = 28.22\) mVAR. \(|S| = 37.70\) mVA, pf = 0.663 lagging.</p></details></li>
+      <li>A load takes 2.40 kVA at a power factor of 0.80 leading from 240 V RMS. Find P, Q, the RMS current and a series model \(R + jX\).
+        <details><summary>Answer</summary><p>\(P = 1.920\) kW, \(Q = -1.440\) kVAR, \(I = 10.00\) A. \(Z = (P + jQ)/I^2 = 19.2 - j14.4\,\Omega\).</p></details></li>
+      <li>On 230 V RMS, one load takes 3.00 kW at 0.60 lagging and a second, resistive, takes 2.00 kW. Find the total P, Q, \(|S|\), power factor and current.
+        <details><summary>Answer</summary><p>\(S_1 = 3 + j4\) kVA and \(S_2 = 2\) kVA, so \(S = 5 + j4\) kVA. \(|S| = 6.403\) kVA, pf = 0.781 lagging, \(I = 6403/230 = 27.84\) A.</p></details></li>
+      <li>A 5.00 kW load on 230 V RMS is fed through 0.20 &Omega; of line. Compare the line loss at pf = 0.70 and at pf = 0.95, taking the load voltage as 230 V in both cases.
+        <details><summary>Answer</summary><p>\(I = 31.06\) A and 22.88 A. Losses \(I^2R = 192.9\) W and 104.7 W; the ratio is \((0.95/0.70)^2 = 1.84\).</p></details></li>
+      <li>For the pair of loads in exercise 7, at 50 Hz, find the parallel capacitor that raises the power factor to 0.95 lagging.
+        <details><summary>Answer</summary><p>\(Q_2 = 5000\tan(\cos^{-1}0.95) = 1643\) VAR. \(Q_L - Q_2 = 2357\) VAR. \(C = 2357/(2\pi\cdot50\cdot230^2) = 141.8\,\mu\)F.</p></details></li>
+      <li>A function generator is set so that its open-circuit output has a 5.00 V amplitude; its output resistance is 50 &Omega;. What is the largest average power a load can receive, and what amplitude does a scope show across that load?
+        <details><summary>Answer</summary><p>\(R_L = 50\,\Omega\). The load has half the voltage, 2.50 V amplitude. \(P_{max} = V_m^2/(8R) = 62.50\) mW.</p></details></li>
+      <li>A source has \(\mathbf{V}_{Th} = 12\) V RMS and \(Z_{Th} = 600 - j800\,\Omega\) at 10 kHz. Find the conjugate-match load, its parts and power, and the power in the best resistor alone.
+        <details><summary>Answer</summary><p>\(Z_L = 600 + j800\,\Omega\): 600 &Omega; in series with \(L = 800/(2\pi\cdot10^4) = 12.73\) mH. \(P_{max} = 144/2400 = 60.00\) mW. Resistor alone: \(R = 1000\,\Omega\), \(P = 144\cdot1000/(1600^2 + 800^2) = 45.00\) mW.</p></details></li>
+      <li>At 5.00 kHz the math trace shows 3.20 V amplitude across a load, and the voltage across a 33.2 &Omega; sense resistor is 166 mV in amplitude. The load voltage crosses zero 20.0 &mu;s <em>after</em> the current. Find P and Q. Which time per division shows this well on a ten-division screen?
+        <details><summary>Answer</summary><p>\(I_m = 5.00\) mA, \(\varphi = -360^\circ(5000)(20\times10^{-6}) = -36.0^\circ\). \(P = \tfrac12(3.2)(0.005)\cos36^\circ = 6.472\) mW, \(Q = -4.702\) mVAR (leading). The period is 200 &mu;s, so 50 &mu;s/div shows 2.5 periods; 20 &mu;s/div shows one period and makes the 20 &mu;s shift a full division, which reads more precisely.</p></details></li>
+      <li><strong>Three voltmeters.</strong> A resistor \(R = 47.5\,\Omega\) is in series with an unknown load on a 200 Hz source. A true-RMS meter reads 4.00 V across the source, 1.20 V across R and 3.10 V across the load. Show that \(P_{load} = (V_1^2 - V_R^2 - V_{load}^2)/(2R)\), and evaluate it and the load's power factor. Can these readings tell lagging from leading?
+        <details><summary>Answer</summary><p>\(\mathbf{V}_1 = \mathbf{V}_R + \mathbf{V}_{load}\), so \(V_1^2 = V_R^2 + V_{load}^2 + 2V_RV_{load}\cos\theta\), where \(\theta\) is the load angle because \(\mathbf{V}_R\) is in phase with the current. Since \(P = V_{load}(V_R/R)\cos\theta\), the formula follows. \(P = (16 - 1.44 - 9.61)/95 = 52.11\) mW, \(\cos\theta = 4.95/7.44 = 0.665\). The sign of \(\theta\) is lost: repeat at a higher frequency and see whether the load voltage's share rises (inductive) or falls (capacitive). Handheld meters are accurate only over a limited frequency range, so check the meter's AC bandwidth.</p></details></li>
+    </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="ac-power.js"></script>
+</body>
+</html>

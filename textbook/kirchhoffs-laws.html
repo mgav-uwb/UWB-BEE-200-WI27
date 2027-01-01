@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kirchhoff's Laws and Simple Resistive Circuits · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<style>
+  figure svg{width:100%;max-width:520px}
+  figure.narrow svg{max-width:440px}
+  figure .readout{margin-bottom:0}
+  figure .controls select{width:auto}
+  .scroll{overflow-x:auto}
+  .walk{padding-left:22px;font-size:15px}
+  .walk li{font-size:15px}
+  .book .walk li.next{color:var(--dim)}
+  .katex-display{max-width:100%}
+</style>
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>Kirchhoff's Laws and Simple Resistive Circuits</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>Ohm's law relates the voltage and the current of one resistor. Two more laws, for current and for voltage, describe what the connections between elements impose, and together with Ohm's law they determine every voltage and current in a resistive circuit. Series and parallel combinations and the two divider rules are shortcuts that follow from them.</p>
+    <p><strong>Before this chapter:</strong> <a href="circuit-variables.html">Voltage, Current, Power and Resistance</a> (the passive sign convention, ideal sources, Ohm's law).</p>
+    <p><strong>After this chapter you can:</strong></p>
+    <ul>
+      <li>identify the nodes, branches, loops and meshes of a schematic;</li>
+      <li>write correctly signed current and voltage equations for any node and loop;</li>
+      <li>reduce a series-parallel network to one resistance and work back to every voltage and current;</li>
+      <li>apply the voltage divider and current divider rules, and say when they do not hold;</li>
+      <li>predict how much a load or a meter lowers a divider's output;</li>
+      <li>count the independent equations a circuit provides.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <section id="topology">
+    <h2>Nodes, Branches and Loops</h2>
+    <p>A schematic is a list of elements and of which terminals are joined. The lines drawn between symbols are ideal wires: they have no resistance, so there is no voltage across them, however long or bent they are drawn. Everything that ideal wires join together is therefore at one potential.</p>
+    <div class="def"><span class="tag">Definitions</span>
+      <strong>Node:</strong> a point where two or more circuit elements join, together with all the wire connected to it.<br>
+      <strong>Essential node:</strong> a node where three or more elements join.<br>
+      <strong>Branch:</strong> a path that connects two nodes, here a single element.<br>
+      <strong>Essential branch:</strong> a path from one essential node to another that passes through no other essential node.<br>
+      <strong>Loop:</strong> a closed path that starts and ends at the same node without passing through any node twice.<br>
+      <strong>Mesh:</strong> a loop that encloses no other loop.</div>
+    <figure class="narrow">
+      <svg id="figTopo" role="img" aria-label="Circuit with a source, three resistors and two nodes in the top row; nodes s, a, b and the ground node are marked"></svg>
+      <figcaption>A source and three resistors. The whole bottom wire, with the ground symbol, is one node.</figcaption>
+    </figure>
+    <p>The circuit above has three nodes (s, a and ground) and four branches (the source, \(R_1\), \(R_2\) and \(R_3\)). Only a and ground join three elements, so there are two essential nodes. The source and \(R_1\) together form one essential branch from ground to a; \(R_2\) and \(R_3\) are the other two. There are three loops: the left window (source, \(R_1\), \(R_2\)), the right window (\(R_2\), \(R_3\)) and the outer path (source, \(R_1\), \(R_3\)). The two windows are meshes; the outer loop is not, because it encloses them.</p>
+    <p>A node is not a dot on the page. The two dots that might be drawn at the two ends of the bottom wire are the same node. The <strong>ground</strong> symbol marks the node chosen as the reference for voltages: a "node voltage" is the voltage from that node to ground.</p>
+    <p>Two elements are <strong>in series</strong> when they are the only two connected to their shared node, so that whatever current leaves one must enter the other. Two elements are <strong>in parallel</strong> when they connect the same pair of nodes, so that they have the same voltage. Position on the page decides neither: two resistors drawn side by side need not be in parallel, and two drawn in a line are not in series if a third element taps the point between them.</p>
+    <details class="try"><summary>In the circuit above, is \(R_2\) in parallel with \(R_3\)? Is \(R_1\) in series with \(R_2\)?</summary>
+      <p>\(R_2\) and \(R_3\) both connect node a to ground, so they are in parallel. \(R_1\) and \(R_2\) share node a, but \(R_3\) is connected there too, so they are not in series. \(R_1\) is in series with the source.</p></details>
+    <div class="bench"><span class="tag">On the breadboard</span>Each connected group of five holes is one node, and a long power rail is another. Which holes are joined is shown by the breadboard explorer of <a href="../labs/E1-equipment/index.html#board">Equipment Exercise I</a>. Counting the nodes of your schematic and then the groups you used is a fast check of a build.</div>
+  </section>
+
+  <section id="kcl">
+    <h2>Kirchhoff's Current Law</h2>
+    <p>Charge is neither created nor destroyed. Current is the rate at which charge passes a point, \(i = dq/dt\). A node is a joint of ideal wire: it has no place to store charge. In any time interval, as much charge must leave a node as enters it. Writing \(q_{in}\) and \(q_{out}\) for the totals,</p>
+    \[ q_{in} - q_{out} = 0 \quad\Rightarrow\quad \frac{d}{dt}\left(q_{in} - q_{out}\right) = i_{in} - i_{out} = 0 . \]
+    <div class="def"><span class="tag">Kirchhoff's current law (KCL)</span>
+      The algebraic sum of all the currents at any node is zero. Equivalently, the sum of the currents entering a node equals the sum of the currents leaving it.
+      \[ \sum_{k=1}^{N} i_k = 0 \]
+      Here \(\sum\) (capital sigma) means "add up the terms", and every \(i_k\) is counted with the same convention, for example positive when its reference arrow points away from the node.</div>
+    <p>The signs come from <strong>reference directions</strong>. Before a circuit is solved, the direction of a current is usually unknown, so you draw an arrow, name the current, and write the equations for that arrow. A result that comes out negative means the positive charge moves against the arrow. Nothing has to be redone. What matters is that the same arrow is used in every equation that mentions the current, including Ohm's law for the resistor that carries it.</p>
+    <figure class="live narrow" id="figKcl"><span class="tag">Interactive</span>
+      <div id="kclSliders"></div>
+      <svg id="kclSvg" role="img" aria-label="A node with four wires; arrows show the direction and size of each current"></svg>
+      <dl class="readout" id="kclOut" aria-live="polite"></dl>
+      <figcaption>All four reference directions point into the node. Set \(i_1\), \(i_2\) and \(i_3\); the fourth current is whatever KCL requires. The drawn arrows show the actual direction of each current. Make the first three all positive and see what sign \(i_4\) must take.</figcaption>
+    </figure>
+    <p>KCL also holds for any closed surface drawn around part of a circuit, not only for a single node. Add the KCL equations of all the nodes inside the surface: each current between two inside nodes appears once as leaving and once as entering, and cancels. What is left is the sum of the currents that cross the surface. Such a surface is called a <strong>supernode</strong>, and it gives a quick check on a solved circuit.</p>
+    <div class="example">
+      <h3>Unknown currents from KCL alone</h3>
+      <p>A 12.0 mA source feeds node a and a 1.5 mA source feeds node c. The current in the resistor from a to ground is 5.0 mA, and the current from b to c is 2.5 mA. Find \(i_1\), \(i_2\) and \(i_3\).</p>
+      <figure>
+        <svg id="figEx1" role="img" aria-label="Ladder with current sources at both ends and nodes a, b and c; three currents are unknown"></svg>
+        <figcaption>Arrows are reference directions. The element values are not needed.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Node a: 12.0 mA enters; 5.0 mA and \(i_1\) leave.
+        \[ i_1 = 12.0 - 5.0 = 7.0\,\text{mA} \]</p>
+        <p>Node b: \(i_1\) enters; \(i_2\) and 2.5 mA leave.
+        \[ i_2 = 7.0 - 2.5 = 4.5\,\text{mA} \]</p>
+        <p>Node c: 2.5 mA and 1.5 mA enter; \(i_3\) leaves.
+        \[ i_3 = 2.5 + 1.5 = 4.0\,\text{mA} \]</p>
+        <p><strong>Check</strong> with a supernode around a, b and c. Entering from the two sources: \(12.0 + 1.5 = 13.5\) mA. Leaving toward ground: \(5.0 + 4.5 + 4.0 = 13.5\) mA.</p>
+      </div>
+    </div>
+    <details class="try"><summary>Two wires carry 3 mA and 5 mA into a node, and it has only one more wire. Can that wire carry 2 mA out?</summary>
+      <p>No. It must carry 8 mA out. A 2 mA current out would leave 6 mA with nowhere to go, and charge would accumulate on the node without limit.</p></details>
+    <div class="bench"><span class="tag">Measuring current</span>An ammeter measures the current through itself, so one lead of a branch has to be lifted and the meter put in the gap. The red (current) terminal is where a positive reading enters. Swapping the leads changes only the sign, which is the reference direction again. See <a href="../labs/E1-equipment/index.html#meter">the multimeter tutorial</a>.</div>
+  </section>
+
+  <section id="kvl">
+    <h2>Kirchhoff's Voltage Law</h2>
+    <p>Voltage is energy per unit charge: moving a charge \(q\) from node x to node y changes its potential energy by \(q\,(v_y - v_x)\). Each node has one potential at a given instant. Carry a charge around a loop and back to the starting node, and its potential energy returns to the starting value, so the changes along the way add to zero:</p>
+    \[ q\,(v_b - v_a) + q\,(v_c - v_b) + q\,(v_a - v_c) = 0 . \]
+    <div class="def"><span class="tag">Kirchhoff's voltage law (KVL)</span>
+      The algebraic sum of the voltages around any closed path is zero.
+      \[ \sum_{k=1}^{N} v_k = 0 \]
+      Walk around the path in one direction. Count every rise in potential with one sign and every drop with the other.</div>
+    <p>The law is a statement about circuits in which the magnetic field that changes through the loop is negligible or is accounted for by an inductor in the model. That is the case for every circuit in this course.</p>
+    <p>For a resistor, the passive sign convention fixes the sign: the end where the current enters is at the higher potential. Walking <em>with</em> the current arrow through a resistor is a drop of \(iR\); walking against it is a rise of \(iR\). For an ideal voltage source the sign is read from its terminals, whatever the current does: minus to plus is a rise.</p>
+    <figure class="live" id="figWalk"><span class="tag">Interactive</span>
+      <div class="controls">
+        <label>Loop <select id="walkLoop"><option value="left">left mesh</option><option value="right">right mesh</option><option value="outer">outer loop</option></select></label>
+        <label>Direction <select id="walkDir"><option value="cw">clockwise</option><option value="ccw">counterclockwise</option></select></label>
+        <button id="walkStep">Next element</button>
+        <button id="walkReset">Start over</button>
+      </div>
+      <div id="walkSliders"></div>
+      <svg id="walkSvg" role="img" aria-label="Two-source circuit with the walked part of the chosen loop highlighted"></svg>
+      <ol class="walk" id="walkList" aria-live="polite"></ol>
+      <svg id="walkPlot" viewBox="0 0 440 250" role="img" aria-label="Running sum of voltage rises and drops against the number of elements walked"></svg>
+      <figcaption>Start at the ground node and step through the elements. The graph is the running sum of rises and drops, which is the potential of the node you are standing on. Try all three loops in both directions, then make \(V_2\) negative.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>A loop with two sources</h3>
+      <p>A 24.0 V source, a 1.8 kΩ resistor (Ω is the Greek capital letter omega, read "ohms"), a 6.0 V source and a 2.7 kΩ resistor form one loop. The 6.0 V source opposes the 24.0 V source. Find the current, the resistor voltages and the power of each element.</p>
+      <figure class="narrow">
+        <svg id="figEx2" role="img" aria-label="Single loop: 24 volt source, 1.8 kilohm resistor, 6 volt source, 2.7 kilohm resistor"></svg>
+        <figcaption>One loop, one current, taken clockwise.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>The elements are in series, so one current \(i\) flows through all four. Walk clockwise from the bottom left corner: a rise of 24.0 V, a drop across the 1.8 kΩ resistor, a drop of 6.0 V (entering the plus terminal), a drop across the 2.7 kΩ resistor.</p>
+        \[ 24.0 - 1800\,i - 6.0 - 2700\,i = 0 \quad\Rightarrow\quad i = \frac{18.0\,\text{V}}{4500\,\Omega} = 4.00\,\text{mA} \]
+        <p>The resistor voltages are \(v_1 = (4.00\,\text{mA})(1.8\,\text{k}\Omega) = 7.20\,\text{V}\) and \(v_2 = (4.00\,\text{mA})(2.7\,\text{k}\Omega) = 10.80\,\text{V}\).</p>
+        <p>Power, by the passive sign convention (positive means absorbed): the 24.0 V source has \(p = -(24.0)(4.00) = -96.0\) mW, so it delivers 96.0 mW. The 6.0 V source absorbs \((6.0)(4.00) = 24.0\) mW, as a battery does while it is being charged. The resistors absorb \((7.20)(4.00) = 28.8\) mW and \((10.80)(4.00) = 43.2\) mW.</p>
+        <p><strong>Check:</strong> \(24.0 + 28.8 + 43.2 = 96.0\) mW absorbed, equal to the 96.0 mW delivered.</p>
+      </div>
+    </div>
+    <details class="try"><summary>A 5 V source is connected to nothing at one terminal. What does KVL say about its voltage?</summary>
+      <p>Nothing changes: the source still has 5 V between its terminals. There is no closed path through it, so no current flows, but the voltage across an open gap is perfectly well defined, and a loop that crosses the gap includes it.</p></details>
+    <details class="try"><summary>Two ideal sources of 5 V and 3 V are connected in parallel, plus to plus. What is wrong?</summary>
+      <p>KVL around the two-source loop gives 5 − 3 = 0, which is false. The model has no solution. Real sources have internal resistance, and the 2 V difference appears across it, driving a large current.</p></details>
+  </section>
+
+  <section id="combinations">
+    <h2>Series and Parallel Resistors</h2>
+    <p>Two networks are <strong>equivalent</strong> at a pair of terminals when they have the same relation between the terminal voltage and the terminal current. The rest of the circuit cannot tell them apart. For resistors the equivalent is a single resistance \(R_{eq} = v/i\).</p>
+    <h3>Series</h3>
+    <figure class="narrow">
+      <svg id="figSeries" role="img" aria-label="Three resistors in series with one current, beside a single equivalent resistor"></svg>
+      <figcaption>Resistors in series carry the same current; their voltages add.</figcaption>
+    </figure>
+    <p>KCL at each interior node says the same current \(i\) flows through every resistor. Ohm's law gives \(v_k = iR_k\), and KVL says the terminal voltage is their sum:</p>
+    \[ v = v_1 + v_2 + v_3 = i\,(R_1 + R_2 + R_3) \]
+    <p>A single resistor obeys \(v = iR_{eq}\), so the two match when</p>
+    <div class="def"><span class="tag">Series</span>
+      \[ R_{eq} = R_1 + R_2 + \cdots + R_N \]
+      The result is larger than the largest resistance in the string.</div>
+    <h3>Parallel</h3>
+    <figure class="narrow">
+      <svg id="figParallel" role="img" aria-label="Three resistors in parallel between two terminals"></svg>
+      <figcaption>Resistors in parallel have the same voltage; their currents add.</figcaption>
+    </figure>
+    <p>All resistors connect the same two nodes, so each has the terminal voltage \(v\) and carries \(i_k = v/R_k\). KCL at the top node says the terminal current is their sum:</p>
+    \[ i = \frac{v}{R_1} + \frac{v}{R_2} + \frac{v}{R_3} = v\left(\frac{1}{R_1} + \frac{1}{R_2} + \frac{1}{R_3}\right) \]
+    <div class="def"><span class="tag">Parallel</span>
+      \[ \frac{1}{R_{eq}} = \frac{1}{R_1} + \frac{1}{R_2} + \cdots + \frac{1}{R_N} \]
+      The reciprocal of a resistance is its <strong>conductance</strong>, \(G = 1/R\), measured in siemens (S). In parallel, conductances add: \(G_{eq} = G_1 + \cdots + G_N\).</div>
+    <p>For exactly two resistors, put the sum over a common denominator and invert:</p>
+    \[ \frac{1}{R_{eq}} = \frac{R_2 + R_1}{R_1 R_2} \quad\Rightarrow\quad R_{eq} = \frac{R_1 R_2}{R_1 + R_2} \]
+    <p>This product-over-sum form does not extend to three resistors: \(R_1R_2R_3/(R_1+R_2+R_3)\) does not even have the unit of ohms. Combine them two at a time, or add conductances. The shorthand \(R_1 \parallel R_2\) means the parallel combination.</p>
+    <p>Two checks catch most arithmetic errors:</p>
+    <ul>
+      <li>A parallel combination is <strong>smaller than the smallest</strong> resistor in it. Adding a path can only add conductance.</li>
+      <li>\(N\) equal resistors \(R\) in parallel give \(R/N\). With very unequal ones, the result is slightly below the small one: 1 kΩ in parallel with 100 kΩ is 990 Ω.</li>
+    </ul>
+    <div class="warn"><span class="tag">Caution</span>Combining removes nodes and currents from the drawing. If you need the current in \(R_2\), it is not visible in the reduced circuit. Keep the original schematic and go back to it.</div>
+    <h3>Reducing a ladder</h3>
+    <p>A <strong>ladder</strong> alternates resistors along the top with resistors down to ground. Near the source nothing is in series or parallel, but at the far end something always is. Start there, replace one pair by its equivalent, redraw, and repeat. When one resistance remains, Ohm's law gives the source current, and you walk back outward: each step of the reduction is undone with KVL (for a series pair) or KCL (for a parallel pair).</p>
+    <figure class="live" id="figLadder"><span class="tag">Interactive</span>
+      <div class="controls">
+        <button id="ladBack">Back</button>
+        <button id="ladNext">Next step</button>
+        <button id="ladReset">Start over</button>
+        <button id="ladNew">New values</button>
+      </div>
+      <div id="ladSliders"></div>
+      <svg id="ladSvg" role="img" aria-label="Resistor ladder driven by a 12 volt source, reduced one step at a time"></svg>
+      <p id="ladText" aria-live="polite"></p>
+      <div class="scroll" id="ladTable"></div>
+      <figcaption>Predict each equivalent before pressing "Next step". After the last step, the table walks back out to every resistor. Then make \(R_6\) very small or very large and see how little \(R_{eq}\) moves: the far end of a ladder is shielded by what comes before it.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>Reduce, then walk back</h3>
+      <p>Find the source current, the voltage at node a and the voltage across \(R_4\).</p>
+      <figure class="narrow">
+        <svg id="figEx3" role="img" aria-label="20 volt source, 820 ohm series resistor to node a, 3.9 kilohm to ground, and 1.8 kilohm in series with 2.7 kilohm to ground"></svg>
+        <figcaption>\(R_3\) and \(R_4\) form one path from a to ground.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\(R_3\) and \(R_4\) are in series: \(R_{34} = 1.8 + 2.7 = 4.5\) kΩ. That is in parallel with \(R_2\):</p>
+        \[ R_{234} = \frac{(3.9)(4.5)}{3.9 + 4.5} = 2.089\,\text{k}\Omega \]
+        <p>It is below 3.9 kΩ, as it must be. \(R_1\) is in series with it: \(R_{eq} = 0.820 + 2.089 = 2.909\) kΩ, and</p>
+        \[ i_1 = \frac{20\,\text{V}}{2.909\,\text{k}\Omega} = 6.875\,\text{mA} \]
+        <p>Walk back. KVL through \(R_1\): \(v_a = 20 - (6.875)(0.820) = 14.36\) V. The current in \(R_2\) is \(14.36/3.9 = 3.683\) mA and the current in \(R_3\) and \(R_4\) is \(14.36/4.5 = 3.192\) mA. Then \(v_4 = (3.192)(2.7) = 8.618\) V.</p>
+        <p><strong>Check</strong> with KCL at a: \(3.683 + 3.192 = 6.875\) mA.</p>
+      </div>
+    </div>
+    <details class="try"><summary>You connect a second 10 kΩ resistor across a first one that is powered by an ideal voltage source. What happens to the current in the first, and to the current from the source?</summary>
+      <p>The first resistor still has the source voltage across it, so its current is unchanged. The source now supplies that current plus an equal one for the new resistor: its current doubles.</p></details>
+    <div class="bench"><span class="tag">Ohmmeter check</span>With the supply disconnected, an ohmmeter across the two terminals where the source goes reads \(R_{eq}\) directly. Compare it with your value before applying power. A reading far below the prediction usually means a wiring short. Practice the series and parallel circuits on the <a href="../labs/E1-equipment/index.html#bench">Equipment Exercise I bench</a>.</div>
+  </section>
+
+  <section id="dividers">
+    <h2>Voltage and Current Dividers</h2>
+    <h3>Voltage divider</h3>
+    <figure class="narrow">
+      <svg id="figVdiv" role="img" aria-label="Voltage divider: input source, R1 from input to output node, R2 from output to ground"></svg>
+      <figcaption>The output is the voltage across \(R_2\), with nothing else connected to the output node.</figcaption>
+    </figure>
+    <p>With nothing connected to the output, \(R_1\) and \(R_2\) are in series across the input, so they carry the current \(i = v_{in}/(R_1+R_2)\). The output is the voltage that current makes across \(R_2\):</p>
+    <div class="def"><span class="tag">Voltage divider</span>
+      \[ v_{out} = v_{in}\,\frac{R_2}{R_1 + R_2} \]
+      In a series string of any length, \(v_k = v\,R_k/R_{eq}\): the voltages are in the same proportion as the resistances.</div>
+    <p>The ratio of the resistances sets the output voltage; their sum sets the current drawn from the input, and so the power wasted. 2.2 kΩ over 2.2 kΩ and 220 kΩ over 220 kΩ both halve the voltage, but the first draws a hundred times more current. The <a href="../labs/L1-resistance-dividers/index.html#design">divider designer of Lab 1</a> picks standard values for a wanted output and shows the effect of tolerance.</p>
+    <h3>Current divider</h3>
+    <p>The dual circuit is a current \(i_s\) arriving at two resistors in parallel. They share the voltage \(v = i_s\,(R_1 \parallel R_2)\), and \(i_1 = v/R_1\):</p>
+    \[ i_1 = \frac{v}{R_1} = \frac{i_s}{R_1}\cdot\frac{R_1 R_2}{R_1 + R_2} = i_s\,\frac{R_2}{R_1 + R_2} \]
+    <div class="def"><span class="tag">Current divider</span>
+      \[ i_1 = i_s\,\frac{R_2}{R_1 + R_2}, \qquad i_2 = i_s\,\frac{R_1}{R_1 + R_2} \]
+      For any number of parallel branches, \(i_k = i_s\,G_k/G_{eq}\): currents are in the same proportion as the conductances.</div>
+    <div class="warn"><span class="tag">Caution</span>The numerator of the two-branch current divider is the resistance of the <em>other</em> branch. The larger resistor carries the smaller current.</div>
+    <figure class="live narrow" id="figIdiv"><span class="tag">Interactive</span>
+      <div id="idivSliders"></div>
+      <svg id="idivSvg" role="img" aria-label="Current source feeding two parallel resistors; arrow thickness shows each branch current"></svg>
+      <dl class="readout" id="idivOut" aria-live="polite"></dl>
+      <figcaption>The arrow thickness is proportional to the current. Make \(R_1\) a hundred times \(R_2\) and see which branch takes the current. Set them equal and the split is half and half, whatever their value.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>Three branches</h3>
+      <p>A 9.0 mA source feeds 1.2 kΩ, 1.8 kΩ and 3.6 kΩ in parallel. Find the three currents.</p>
+      <figure class="narrow">
+        <svg id="figEx4" role="img" aria-label="9 milliampere current source feeding three parallel resistors"></svg>
+        <figcaption>All three resistors have the same voltage.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Add conductances, in millisiemens (mS) when resistances are in kΩ:</p>
+        \[ G_{eq} = \frac{1}{1.2} + \frac{1}{1.8} + \frac{1}{3.6} = 0.8333 + 0.5556 + 0.2778 = 1.667\,\text{mS} \]
+        <p>So \(R_{eq} = 0.600\) kΩ and \(v = (9.0\,\text{mA})(0.600\,\text{k}\Omega) = 5.40\) V. Then \(i_1 = 5.40/1.2 = 4.50\) mA, \(i_2 = 5.40/1.8 = 3.00\) mA and \(i_3 = 5.40/3.6 = 1.50\) mA.</p>
+        <p><strong>Check:</strong> \(4.50 + 3.00 + 1.50 = 9.00\) mA, and \(R_{eq}\) is below 1.2 kΩ.</p>
+      </div>
+    </div>
+    <details class="try"><summary>In a series string of 1 kΩ, 2 kΩ and 7 kΩ across 10 V, what are the three voltages? No calculator.</summary>
+      <p>The total is 10 kΩ, so each kilohm takes 1 V: 1 V, 2 V and 7 V.</p></details>
+    <details class="try"><summary>A resistor is divided with an ideal wire in parallel. Where does the current go?</summary>
+      <p>The wire has \(R_2 = 0\), so \(i_1 = i_s \cdot 0/(R_1 + 0) = 0\). All the current takes the wire: the resistor is <strong>short-circuited</strong>.</p></details>
+  </section>
+
+  <section id="loading">
+    <h2>Loaded Dividers and Potentiometers</h2>
+    <p>A divider is built to supply something: the input of another circuit, a sensor, or only a voltmeter. Whatever it is draws current from the output node. That current also flows through \(R_1\), so \(R_1\) drops more voltage and the output falls. If the load behaves as a resistance \(R_L\) to ground, it is in parallel with \(R_2\), and the divider rule applies to the combination:</p>
+    \[ v_{out} = v_{in}\,\frac{R_2 \parallel R_L}{R_1 + R_2 \parallel R_L} \]
+    <p>Multiply out the parallel combination and collect terms to see the loaded output as the unloaded one, \(v_{open} = v_{in}R_2/(R_1+R_2)\), times a factor below one:</p>
+    \[ v_{out} = v_{in}\,\frac{R_2 R_L}{R_1 (R_2 + R_L) + R_2 R_L} = v_{in}\,\frac{R_2 R_L}{R_L (R_1 + R_2) + R_1 R_2} = v_{open}\,\frac{R_L}{R_L + R_1 \parallel R_2} \]
+    <div class="def"><span class="tag">Loaded divider</span>
+      \[ \frac{v_{out}}{v_{open}} = \frac{R_L}{R_L + R_1 \parallel R_2}, \qquad \text{fractional drop} = \frac{R_1 \parallel R_2}{R_L + R_1 \parallel R_2} \]
+      The divider behaves, seen from its output, like a source \(v_{open}\) in series with \(R_1 \parallel R_2\). <a href="thevenin-and-norton.html">Thevenin and Norton equivalents</a> show that every linear circuit does this.</div>
+    <p>The <strong>10 times rule</strong> of thumb says to make the load at least ten times \(R_2\), or, nearly the same thing, to run ten times more current down the divider than the load takes. Since \(R_1 \parallel R_2\) is less than \(R_2\), a load of \(10R_2\) gives a drop of at most 1 part in 11, about 9%, and about 5% when \(R_1 = R_2\). That is enough for a rough bias voltage and not enough for a 1% design. For a target drop, solve the formula above for \(R_L\) instead of using the rule.</p>
+    <figure class="live" id="figLoad"><span class="tag">Interactive</span>
+      <div id="loadSliders"></div>
+      <div class="row">
+        <div><svg id="loadSvg" role="img" aria-label="Voltage divider from 15 volts with a load resistor on its output"></svg></div>
+        <div><svg id="loadPlot" viewBox="0 0 440 300" role="img" aria-label="Divider output voltage against load resistance on a logarithmic axis"></svg></div>
+      </div>
+      <dl class="readout" id="loadOut" aria-live="polite"></dl>
+      <figcaption>\(R_1\) is always twice \(R_2\), so the unloaded output stays at one third of the input. Move \(R_L\) along the curve, then change \(R_2\): a divider with small resistances holds its output against loads that collapse a large one, and it draws more current to do so.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>A divider that has to hold its output</h3>
+      <p>A circuit that behaves as 47 kΩ to ground needs 5.0 V from a 12 V supply, no more than 2% low. Compare \(R_1 = 147\) kΩ, \(R_2 = 105\) kΩ with \(R_1 = 1.47\) kΩ, \(R_2 = 1.05\) kΩ.</p>
+      <figure class="narrow">
+        <svg id="figEx5" role="img" aria-label="12 volt divider with R1, R2 and a 47 kilohm load"></svg>
+        <figcaption>Both pairs have the same ratio.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Unloaded, both give \(12 \times 105/252 = 5.000\) V.</p>
+        <p>Large values: \(105 \parallel 47 = 32.47\) kΩ, so \(v_{out} = 12 \times 32.47/(147 + 32.47) = 2.171\) V. The output is 57% low.</p>
+        <p>Small values: \(1.05 \parallel 47 = 1.027\) kΩ, so \(v_{out} = 12 \times 1.027/(1.47 + 1.027) = 4.936\) V, 1.3% low. This pair meets the requirement.</p>
+        <p>The price is current. With the load attached the supply delivers \(12/(1.47 + 1.027) = 4.81\) mA, about 58 mW, of which the load receives \(4.936/47 = 0.105\) mA.</p>
+        <p><strong>Check</strong> with the formula: \(R_1 \parallel R_2 = 612.5\) Ω, and \(5.000 \times 47000/(47000 + 612.5) = 4.936\) V.</p>
+      </div>
+    </div>
+    <h3>The potentiometer</h3>
+    <p>A <strong>potentiometer</strong>, or pot, is a resistive track of total resistance \(R_p\) with a terminal at each end and a third, the <strong>wiper</strong>, that slides along it. Let α (alpha), between 0 and 1, be the fraction of the track between the bottom end and the wiper. The track is then a divider with \(R_2 = \alpha R_p\) and \(R_1 = (1-\alpha)R_p\):</p>
+    <div class="def"><span class="tag">Potentiometer, unloaded</span>
+      \[ v_{out} = \alpha\,v_{in} \]
+      The output is adjustable from 0 to \(v_{in}\), and for a <em>linear</em> track it is proportional to the knob position.</div>
+    <p>A load bends that straight line. The Thevenin resistance at the wiper is \(\alpha R_p \parallel (1-\alpha)R_p = \alpha(1-\alpha)R_p\), zero at both ends and largest, \(R_p/4\), in the middle, so the error is greatest near mid-travel:</p>
+    \[ \frac{v_{out}}{v_{in}} = \frac{\alpha}{1 + \alpha(1-\alpha)\,R_p/R_L} \]
+    <figure class="live" id="figPot"><span class="tag">Interactive</span>
+      <div id="potSliders"></div>
+      <div class="controls"><label>Load <select id="potLoad"><option value="inf">none</option><option value="10" selected>load = 10 × pot</option><option value="1">load = 1 × pot</option><option value="0.1">load = 0.1 × pot</option></select></label></div>
+      <div class="row">
+        <div><svg id="potSvg" role="img" aria-label="Potentiometer across a 15 volt source with a load on the wiper"></svg></div>
+        <div><svg id="potPlot" viewBox="0 0 440 300" role="img" aria-label="Potentiometer output against wiper position, with and without load"></svg></div>
+      </div>
+      <dl class="readout" id="potOut" aria-live="polite"></dl>
+      <figcaption>\(R_p\) is 10 kΩ. Sweep the wiper with no load, then with \(R_L = R_p\) and \(0.1R_p\). The two curves always meet at the ends.</figcaption>
+    </figure>
+    <p>A fixed resistor in series with one end of the track limits the range. With 4.7 kΩ between a 10 kΩ pot and ground on a 15 V supply, the wiper covers \(15 \times 4.7/14.7 = 4.80\) V to 15 V instead of 0 to 15 V, and the whole knob travel is spent on that range. Joining the wiper to one end leaves a two-terminal variable resistor from 0 to \(R_p\).</p>
+    <div class="bench"><span class="tag">The meter is a load too</span>A bench voltmeter typically looks like about 10 MΩ between its probes (see <a href="inside-the-instruments.html">Inside the Instruments</a>). On a divider of a few kilohms the effect is far below the last digit. On a divider of megohms it is several percent. The <a href="../labs/L1-resistance-dividers/index.html#loading">meter loading explorer</a> and the <a href="../labs/L1-resistance-dividers/index.html#pot">potentiometer and load tool</a> of Lab 1 let you try both.</div>
+    <details class="try"><summary>A divider of two 100 kΩ resistors from 10 V is measured with a 10 MΩ voltmeter. Is the reading above or below 5 V, and roughly by how much?</summary>
+      <p>Below. \(R_1 \parallel R_2 = 50\) kΩ, which is 0.5% of 10 MΩ, so the reading is about 0.5% low: 4.975 V.</p></details>
+  </section>
+
+  <section id="counting">
+    <h2>Counting Equations and Unknowns</h2>
+    <p>Reduction works only when resistors are in series or parallel and there is no more than one source to handle. A second source in another branch already defeats it. The laws themselves still apply, and the question is how many equations they supply.</p>
+    <p>Take the essential branches, each carrying one unknown current. Call their number \(b_e\), and the number of essential nodes \(n_e\).</p>
+    <ul>
+      <li><strong>KCL</strong> gives one equation per node, but only \(n_e - 1\) of them are independent. Each current leaves one node and enters another, so the sum of all \(n_e\) equations is \(0 = 0\): the last one follows from the rest.</li>
+      <li><strong>KVL</strong> supplies the remaining \(b_e - (n_e - 1)\) equations. In a planar circuit (one that can be drawn without crossing wires) that is exactly the number of meshes, and the mesh equations are independent because each contains a branch that the others before it do not.</li>
+      <li><strong>Ohm's law</strong> connects each resistor's voltage to its current, so it adds no new unknowns once the KVL equations are written in terms of currents.</li>
+    </ul>
+    <div class="def"><span class="tag">Count</span>
+      \[ \underbrace{(n_e - 1)}_{\text{KCL}} + \underbrace{(b_e - n_e + 1)}_{\text{KVL}} = b_e \]
+      As many independent equations as unknown currents.</div>
+    <div class="example">
+      <h3>Two sources, three equations</h3>
+      <p>Find the three branch currents in the circuit of the loop walker, with \(V_1 = 12\) V and \(V_2 = 5\) V.</p>
+      <figure class="narrow">
+        <svg id="figEx6" role="img" aria-label="Two sources and three resistors with branch currents i1, i2 and i3"></svg>
+        <figcaption>No two resistors are in series or parallel.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>There are two essential nodes (a and ground) and three essential branches, so one KCL and two KVL equations. With currents in mA and resistances in kΩ, volts come out directly:</p>
+        \[ \begin{aligned} i_1 - i_2 - i_3 &amp;= 0 &amp;&amp; \text{(node a)}\\ 12 - 1.2\,i_1 - 4.7\,i_2 &amp;= 0 &amp;&amp; \text{(left mesh)}\\ 4.7\,i_2 - 2.2\,i_3 - 5 &amp;= 0 &amp;&amp; \text{(right mesh)} \end{aligned} \]
+        <p>Substitute \(i_1 = i_2 + i_3\) into the left mesh: \(5.9\,i_2 + 1.2\,i_3 = 12\). Together with \(4.7\,i_2 - 2.2\,i_3 = 5\), this gives</p>
+        \[ i_2 = 1.740\,\text{mA}, \quad i_3 = 1.445\,\text{mA}, \quad i_1 = 3.185\,\text{mA} \]
+        <p>Node a is at \(v_a = (4.7)(1.740) = 8.178\) V.</p>
+        <p><strong>Check</strong> with the outer loop, which was not used: \(12 - (1.2)(3.185) - (2.2)(1.445) - 5 = 0.00\) V.</p>
+      </div>
+    </div>
+    <details class="try"><summary>Why not use the outer loop as the third equation and drop the KCL equation?</summary>
+      <p>The outer loop equation is the sum of the two mesh equations, so it carries no new information. Three unknowns would have only two independent equations.</p></details>
+    <p>Writing one unknown per branch works but is wasteful. Choosing node voltages as unknowns satisfies KVL automatically and leaves only the KCL equations; choosing mesh currents satisfies KCL automatically and leaves only KVL. For the circuit above, either choice shrinks the system to one or two unknowns. That is the subject of <a href="node-and-mesh-analysis.html">Node Voltages, Mesh Currents and Superposition</a>.</p>
+  </section>
+
+  <section class="summary nonum" id="summary">
+    <h2>Summary</h2>
+    <div class="scroll"><table>
+      <tr><th>Term or law</th><th>Statement</th></tr>
+      <tr><td>Node, essential node</td><td>Junction of two or more elements; of three or more</td></tr>
+      <tr><td>Loop, mesh</td><td>Closed path with no node repeated; a loop enclosing no other</td></tr>
+      <tr><td>Kirchhoff's current law (KCL)</td><td>\(\sum i = 0\) at a node or around a supernode (conservation of charge)</td></tr>
+      <tr><td>Kirchhoff's voltage law (KVL)</td><td>\(\sum v = 0\) around a closed path (conservation of energy)</td></tr>
+      <tr><td>Series</td><td>Same current; \(R_{eq} = \sum R_k\)</td></tr>
+      <tr><td>Parallel</td><td>Same voltage; \(G_{eq} = \sum G_k\); two resistors: \(R_1R_2/(R_1+R_2)\)</td></tr>
+      <tr><td>Voltage divider</td><td>\(v_k = v\,R_k/R_{eq}\), with nothing drawing current from the tap</td></tr>
+      <tr><td>Current divider</td><td>\(i_k = i_s\,G_k/G_{eq}\); two branches: \(i_1 = i_s R_2/(R_1+R_2)\)</td></tr>
+      <tr><td>Loaded divider</td><td>\(v_{out}/v_{open} = R_L/(R_L + R_1 \parallel R_2)\)</td></tr>
+      <tr><td>Potentiometer, unloaded</td><td>\(v_{out} = \alpha\,v_{in}\)</td></tr>
+      <tr><td>Independent equations</td><td>\(n_e - 1\) from KCL, \(b_e - n_e + 1\) from KVL</td></tr>
+    </table></div>
+  </section>
+
+  <section class="nonum" id="exercises">
+    <h2>Exercises</h2>
+    <ol class="exercises">
+      <li>For the circuit below, count the nodes, essential nodes, branches, meshes and loops.
+        <figure class="narrow"><svg id="figEx1x" role="img" aria-label="A source and five resistors joining four nodes s, a, b and ground, every pair of nodes joined by one element"></svg><figcaption>A source and five resistors.</figcaption></figure>
+        <details><summary>Answer</summary><p>Nodes: s, a, b, ground, so 4, and each joins three elements, so 4 essential nodes. Branches: 6. Meshes: 3. Loops: 7 (every pair of the four nodes is joined by one element; there are four loops of three elements and three of four).</p></details></li>
+      <li>A node has four wires. 8.4 mA enters on the first, 2.9 mA leaves on the second and 12.0 mA leaves on the third. Find the current \(i\) on the fourth, with its reference direction leaving the node.
+        <details><summary>Answer</summary><p>\(8.4 = 2.9 + 12.0 + i\), so \(i = -6.5\) mA: 6.5 mA actually enters on the fourth wire.</p></details></li>
+      <li>A loop contains an 18.0 V source and three resistors. Two of the resistor voltages are 4.7 V and 6.1 V, and the loop current is 2.00 mA. Find the third voltage and its resistance.
+        <details><summary>Answer</summary><p>KVL: \(v_x = 18.0 - 4.7 - 6.1 = 7.2\) V. \(R_x = 7.2/2.00 = 3.6\) kΩ.</p></details></li>
+      <li>Find the equivalent of 2.7 kΩ in series with the parallel pair 3.3 kΩ and 6.8 kΩ.
+        <details><summary>Answer</summary><p>\(3.3 \parallel 6.8 = 22.44/10.1 = 2.222\) kΩ, and \(2.7 + 2.222 = 4.922\) kΩ.</p></details></li>
+      <li>Find the equivalent of 4.7 kΩ, 12 kΩ and 33 kΩ in parallel, and check it against the smallest-resistor test.
+        <details><summary>Answer</summary><p>\(G = 0.2128 + 0.0833 + 0.0303 = 0.3264\) mS, so \(R_{eq} = 3.064\) kΩ, below 4.7 kΩ.</p></details></li>
+      <li>What resistance in parallel with 12 kΩ gives 4.8 kΩ? The nearest 1% (E96) value is 8.06 kΩ; what does the pair then give?
+        <details><summary>Answer</summary><p>\(1/R = 1/4.8 - 1/12 = 0.125\) mS, so \(R = 8.0\) kΩ. With 8.06 kΩ, \(12 \times 8.06/20.06 = 4.822\) kΩ, 0.45% high.</p></details></li>
+      <li>On the bench, 2.7 kΩ (\(R_1\)) and 3.9 kΩ (\(R_2\)) are in series across a supply set to 15.00 V. With nominal values, what does a digital multimeter (DMM) read across each resistor, and in series with the loop?
+        <details><summary>Answer</summary><p>\(I = 15.00/6.6 = 2.273\) mA, \(V_1 = 6.136\) V, \(V_2 = 8.864\) V. The two voltages add to 15.00 V.</p></details></li>
+      <li>A series string of \(R_1 = 1.2\) kΩ, \(R_2 = 2.2\) kΩ and \(R_3 = 3.3\) kΩ is on a 12.00 V supply. The voltmeter reads 0.00 V across \(R_1\), 12.00 V across \(R_2\) and 0.00 V across \(R_3\). What is wrong? What would it read if \(R_2\) were shorted instead?
+        <details><summary>Answer</summary><p>\(R_2\) is open (broken part, or a lead not in its row). No current flows, so the good resistors drop nothing and the whole supply appears across the gap. Healthy readings would be 2.15, 3.94 and 5.91 V. With \(R_2\) shorted, \(I = 12/4.5 = 2.667\) mA: 3.20 V, 0.00 V, 8.80 V.</p></details></li>
+      <li>A divider of \(R_1 = 2.2\) MΩ (megohms) over \(R_2 = 1.5\) MΩ is on 12.00 V. What is the unloaded output, and what does a voltmeter with 10 MΩ input resistance read across \(R_2\)?
+        <details><summary>Answer</summary><p>Unloaded: \(12 \times 1.5/3.7 = 4.865\) V. With the meter, \(1.5 \parallel 10 = 1.304\) MΩ and \(12 \times 1.304/3.504 = 4.467\) V, 8.2% low.</p></details></li>
+      <li>7.5 mA divides between 1.8 kΩ and 2.7 kΩ in parallel. Find both currents and the voltage.
+        <details><summary>Answer</summary><p>\(i_{1.8} = 7.5 \times 2.7/4.5 = 4.5\) mA, \(i_{2.7} = 7.5 \times 1.8/4.5 = 3.0\) mA, \(v = 4.5 \times 1.8 = 8.1\) V.</p></details></li>
+      <li>A divider of 12 kΩ over 8.2 kΩ is on 20 V. What is the smallest load resistance for which the output drops no more than 2% from its unloaded value?
+        <details><summary>Answer</summary><p>\(v_{open} = 8.119\) V and \(R_1 \parallel R_2 = 4.871\) kΩ. The condition \(R_L/(R_L + 4.871) \ge 0.98\) gives \(R_L \ge 49 \times 4.871 = 238.7\) kΩ.</p></details></li>
+      <li>A 24 V source feeds 1.8 kΩ in series to node a. From a to ground there is 6.8 kΩ, and in parallel with it a path of 1.2 kΩ followed by 2.2 kΩ. Find the source current, \(v_a\), the voltage across the 2.2 kΩ resistor and the power it absorbs.
+        <details><summary>Answer</summary><p>\(1.2 + 2.2 = 3.4\) kΩ, \(6.8 \parallel 3.4 = 2.267\) kΩ, \(R_{eq} = 4.067\) kΩ, \(i = 5.902\) mA, \(v_a = 24 - 5.902 \times 1.8 = 13.38\) V. The path current is \(13.38/3.4 = 3.934\) mA, so \(v = 8.656\) V and \(p = 8.656 \times 3.934 = 34.1\) mW.</p></details></li>
+      <li>A linear 10 kΩ pot is across 15 V with its wiper at α = 0.30, and a 22 kΩ load from the wiper to ground. What does a voltmeter read at the wiper with and without the load?
+        <details><summary>Answer</summary><p>Without: \(0.30 \times 15 = 4.500\) V. With: \(3.0 \parallel 22 = 2.640\) kΩ, so \(15 \times 2.640/(7.0 + 2.640) = 4.108\) V.</p></details></li>
+      <li>For the circuit of the first exercise, how many independent KCL and KVL equations determine the six branch currents?
+        <details><summary>Answer</summary><p>\(n_e = 4\), \(b_e = 6\): 3 KCL equations and 3 KVL equations, one per mesh. The source branch contributes an unknown current, and its voltage is known.</p></details></li>
+    </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="kirchhoffs-laws.js"></script>
+</body>
+</html>

@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voltage, Current, Power and Resistance · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+<style>
+  .sch{width:100%;max-width:440px}
+  .chart{width:100%;max-width:460px}
+  .answers{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0}
+  /* positioned, so that KaTeX's hidden MathML stays inside the scrolling box */
+  .scroll, .katex-display{position:relative}
+  .scroll{overflow-x:auto}
+  .scroll table{min-width:480px}
+  figure .readout dd{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>Voltage, Current, Power and Resistance</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>A circuit is described by two quantities at every element: the current through it and the voltage across it. Their product is the rate at which energy moves, and for a resistor their ratio is fixed by the material and shape of the part.</p>
+    <p><b>Before this chapter:</b> derivatives and integrals from calculus; charge, energy and the volt from introductory physics.</p>
+    <p><b>After this chapter you can:</b></p>
+    <ul>
+      <li>convert between unit prefixes and write a result in engineering notation;</li>
+      <li>relate current to charge, and voltage to energy per charge;</li>
+      <li>assign reference directions and use the passive sign convention to decide whether an element absorbs or delivers power;</li>
+      <li>say what an ideal source, an open circuit and a short circuit are, and where real equipment departs from them;</li>
+      <li>compute a resistance from material and dimensions, and apply Ohm's law;</li>
+      <li>choose a resistor by value, tolerance and power rating.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <section id="units">
+    <h2>Units and Engineering Notation</h2>
+    <p>Circuit quantities are written in the International System of Units (SI). The ones used here are the coulomb (C) for charge, the ampere (A) for current, the volt (V) for potential difference, the joule (J) for energy, the watt (W) for power, the ohm (\(\Omega\), the capital Greek letter omega) for resistance and the siemens (S) for conductance.</p>
+    <p>The values met on one bench span fifteen orders of magnitude, from picofarads to megohms, so they are written with prefixes that step by a factor of 1000. The symbol \(\mu\) (the Greek letter mu) stands for micro.</p>
+    <div class="def"><span class="tag">SI prefixes</span>
+      <div class="scroll"><table>
+        <tr><th>Prefix</th><td>pico</td><td>nano</td><td>micro</td><td>milli</td><td>(none)</td><td>kilo</td><td>mega</td><td>giga</td></tr>
+        <tr><th>Symbol</th><td>p</td><td>n</td><td>µ</td><td>m</td><td></td><td>k</td><td>M</td><td>G</td></tr>
+        <tr><th>Factor</th><td>\(10^{-12}\)</td><td>\(10^{-9}\)</td><td>\(10^{-6}\)</td><td>\(10^{-3}\)</td><td>\(1\)</td><td>\(10^{3}\)</td><td>\(10^{6}\)</td><td>\(10^{9}\)</td></tr>
+      </table></div>
+    </div>
+    <p><strong>Engineering notation</strong> is scientific notation with the exponent restricted to a multiple of 3, so that it maps directly onto a prefix. The mantissa then lies between 1 and 1000:</p>
+    <p>\[ 0.000047\,\text{F} = 4.7\times10^{-5}\,\text{F} = 47\times10^{-6}\,\text{F} = 47\,\mu\text{F}. \]</p>
+    <p>Put a space between the number and the unit ("3.3 mA"). Case matters: mV is a millivolt and MV is a megavolt. To compute, replace each prefix by its power of ten, combine the mantissas, then combine the exponents. Three pairs occur so often that they are worth knowing on sight: V divided by k\(\Omega\) gives mA, mA times k\(\Omega\) gives V, and V times mA gives mW.</p>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="controls">
+        <label>Value <input type="text" id="convIn" value="0.0047 A" autocomplete="off"></label>
+        <span class="dim">try 4k7, 2200000, 33u, 1e-8 F</span>
+      </div>
+      <dl class="readout" id="convOut"></dl>
+      <hr style="border:0;border-top:1px solid var(--line)">
+      <div class="answers">
+        <strong id="drillQ"></strong>
+        <label>Answer <input type="text" id="drillA" inputmode="decimal" autocomplete="off"></label>
+        <button id="drillCheck">Check</button>
+        <button id="drillShow">Show</button>
+        <button id="drillNew">Next</button>
+      </div>
+      <p id="drillMsg" aria-live="polite" style="margin:4px 0"></p>
+      <figcaption>A converter and a drill. Type any value in the top box to see it in engineering, scientific and plain form. In the drill, enter only the number in the requested unit, as a decimal or in the form 4.7e-3.</figcaption>
+    </figure>
+    <details class="try"><summary>Quick question: 12 V across 4.7 MΩ drives how much current?</summary><p>12 V divided by 4.7 MΩ is \(12/4.7 = 2.55\) with the unit V/M\(\Omega\) = µA: about 2.55 µA.</p></details>
+    <details class="try"><summary>Quick question: which is larger, 5000 pF or 0.05 µF?</summary><p>5000 pF = 5 nF, and 0.05 µF = 50 nF. The second is ten times larger.</p></details>
+  </section>
+
+  <section id="charge">
+    <h2>Charge and Current</h2>
+    <p>Electric charge comes in units of the elementary charge, \(e = 1.602\times10^{-19}\,\text{C}\). An electron carries \(-e\) and a proton \(+e\). A coulomb is therefore the charge of about \(6.24\times10^{18}\) electrons. Charge is conserved: it is neither created nor destroyed, only moved.</p>
+    <p><strong>Current</strong> is the rate at which charge passes a chosen cross-section of a conductor. If \(q(t)\) is the total charge that has crossed in the chosen direction up to time \(t\),</p>
+    <div class="def"><span class="tag">Current and charge</span>
+      \[ i = \frac{dq}{dt}, \qquad q(t) = q(t_0) + \int_{t_0}^{t} i(\tau)\,d\tau . \]
+      One ampere is one coulomb per second. Here \(\tau\) (the Greek letter tau) is a variable of integration.
+    </div>
+    <figure>
+      <svg id="figCharge" class="sch" viewBox="0 0 360 130" role="img" aria-label="A wire with a marked cross-section. Electrons drift to the left while the conventional current points to the right."></svg>
+      <figcaption>Conventional current is the direction positive charge would move. In a metal the moving charges are electrons, which drift the opposite way. Circuit analysis uses conventional current throughout.</figcaption>
+    </figure>
+    <p>The scale: 1 mA is \(10^{-3}\,\text{C}\) each second, which is</p>
+    <p>\[ \frac{10^{-3}\,\text{C/s}}{1.602\times10^{-19}\,\text{C}} = 6.24\times10^{15}\ \text{electrons per second.} \]</p>
+    <p>The number is large, yet each electron moves slowly. In a conductor of cross-sectional area \(A\) with \(n\) free electrons per unit volume, electrons of average drift speed \(v_d\) sweep out a volume \(Av_d\) each second, so \(i = n e A v_d\). For copper, \(n \approx 8.49\times10^{28}\,\text{m}^{-3}\). In a wire 0.644 mm in diameter (22 AWG, American Wire Gauge, \(A = 0.326\,\text{mm}^2\)) carrying 1 A,</p>
+    <p>\[ v_d = \frac{i}{neA} = \frac{1}{(8.49\times10^{28})(1.602\times10^{-19})(3.26\times10^{-7})}\ \text{m/s} = 0.23\,\text{mm/s}. \]</p>
+    <p>A lamp still lights at once when a switch closes, because the electric field that pushes the electrons is set up along the whole wire at a large fraction of the speed of light. The electrons already in the lamp start to move; none has to travel from the switch.</p>
+    <p>A current that is constant in time is direct current (DC) and is written with a capital, \(I\). A current that varies, sinusoidally for example, is written \(i\) or \(i(t)\). Battery capacity is a charge: a rating in milliampere-hours (mA·h) converts as \(1\,\text{mA}{\cdot}\text{h} = 3.6\,\text{C}\).</p>
+
+    <div class="example"><h3>Charge drawn by an indicator</h3>
+      <p>An indicator lamp circuit on a 5.0 V supply draws a steady 12.0 mA for 8.00 hours. How much charge passes through the supply, and how many electrons is that?</p>
+      <figure>
+        <svg id="exCharge" class="sch" viewBox="0 0 360 170" role="img" aria-label="5 volt source feeding a load, with a 12 milliampere current arrow"></svg>
+        <figcaption>The supply and its load. The same current passes every cross-section of the loop.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>With constant current the integral is a product:</p>
+        <p>\[ q = I\,\Delta t = (12.0\times10^{-3}\,\text{A})(8.00 \times 3600\,\text{s}) = 345.6\,\text{C}. \]</p>
+        <p>\[ N = \frac{q}{e} = \frac{345.6}{1.602\times10^{-19}} = 2.16\times10^{21}\ \text{electrons.} \]</p>
+        <p>Check: \(12\,\text{mA} \times 8\,\text{h} = 96\,\text{mA}{\cdot}\text{h}\), and \(96 \times 3.6 = 345.6\,\text{C}\).</p>
+      </div>
+    </div>
+    <details class="try"><summary>Quick question: the current in a wire is −3 mA, with the reference direction to the right. Which way do the electrons drift?</summary><p>A negative value means the conventional current is to the left. Electrons drift opposite to it: to the right.</p></details>
+    <details class="try"><summary>Quick question: does a resistor use up current, so that less leaves than enters?</summary><p>No. Charge is conserved and does not pile up in the resistor, so the current leaving equals the current entering. What the charge gives up in the resistor is energy.</p></details>
+  </section>
+
+  <section id="voltage">
+    <h2>Voltage as Energy per Charge</h2>
+    <p>Separating positive from negative charge takes work, and that work is recovered when the charges are allowed to come back together. <strong>Voltage</strong> between two points is the energy per unit charge involved in moving charge from one to the other:</p>
+    <div class="def"><span class="tag">Voltage</span>
+      \[ v = \frac{dw}{dq} \]
+      where \(w\) is energy in joules. One volt is one joule per coulomb.
+    </div>
+    <p>A 12 V battery gives 12 J to every coulomb that it moves from its negative terminal, through itself, to its positive terminal. The external circuit receives those 12 J as the coulomb makes its way from the positive terminal back to the negative one.</p>
+    <p>A voltage always belongs to <em>two</em> points. "The voltage at node a" means the voltage between a and a third point chosen as the reference, called ground, which is assigned 0 V. If the potentials of points a and b relative to ground are \(v_a\) and \(v_b\), the voltage of a with respect to b is</p>
+    <p>\[ v_{ab} = v_a - v_b = -v_{ba}. \]</p>
+    <figure>
+      <svg id="figNodes" class="sch" viewBox="0 0 360 190" role="img" aria-label="Three points a, b and ground, with potentials 7 volts, 3 volts and 0 volts, and the voltage from a to b equal to 4 volts"></svg>
+      <figcaption>Potentials are measured from ground; a voltage between two other points is their difference. Changing which point is called ground shifts every potential by the same amount and leaves every difference unchanged.</figcaption>
+    </figure>
+    <div class="bench"><span class="tag">Bench note</span>A voltmeter has two leads because voltage is between two points. It is connected across an element while the circuit runs. An ammeter is instead inserted into the path, so that the current passes through it. A digital multimeter (DMM) does either, with different jacks and settings: see <a href="../labs/E1-equipment/index.html#meter">Equipment Exercise I</a> and <a href="inside-the-instruments.html">Inside the Instruments</a>.</div>
+
+    <div class="example"><h3>Energy delivered to a fan</h3>
+      <p>A 12.0 V source runs a small fan that draws 0.250 A for 2.00 minutes. How much charge moves, and how much energy does the fan receive?</p>
+      <figure>
+        <svg id="exFan" class="sch" viewBox="0 0 360 170" role="img" aria-label="12 volt source connected to a fan motor drawing 250 milliamperes"></svg>
+        <figcaption>Each coulomb arrives at the fan's positive terminal with 12 J more than it leaves with.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\[ q = I\,\Delta t = (0.250)(120) = 30.0\,\text{C}, \qquad w = Vq = (12.0)(30.0) = 360\,\text{J}. \]</p>
+        <p>Check from the rate: \(VI = 3.00\,\text{W}\), and 3.00 J each second for 120 s is 360 J.</p>
+      </div>
+    </div>
+    <details class="try"><summary>Quick question: a point sits at +5 V and another at −3 V. What is the voltage of the first with respect to the second?</summary><p>\(5 - (-3) = 8\,\text{V}\).</p></details>
+    <details class="try"><summary>Quick question: a bird stands with both feet on one high-voltage wire. Why is it unharmed?</summary><p>Its feet are at almost the same potential, so the voltage across the bird is nearly zero, although the voltage between the wire and the ground is large.</p></details>
+  </section>
+
+  <section id="power">
+    <h2>Reference Directions and Power</h2>
+    <p>Before a circuit is solved, the true direction of a current or the true polarity of a voltage is usually unknown. Each is therefore given a <strong>reference direction</strong>: an arrow for a current, a pair of + and − marks for a voltage. The choice is free. It defines what the algebraic sign of the answer means. A current of \(-2\,\text{mA}\) is 2 mA flowing against its arrow.</p>
+    <p><strong>Power</strong> is the rate of energy transfer. By the chain rule,</p>
+    <p>\[ p = \frac{dw}{dt} = \frac{dw}{dq}\,\frac{dq}{dt} = v\,i . \]</p>
+    <p>The sign of \(p\) should say whether the element takes energy from the circuit or gives energy to it. Positive charge that enters an element at its higher-potential terminal and leaves at the lower one gives up energy inside the element. This fixes the convention.</p>
+    <div class="def"><span class="tag">Passive sign convention</span>
+      If the reference current arrow points into the terminal marked +, then \(p = +vi\). If it points into the terminal marked −, then \(p = -vi\).
+      In both cases \(p > 0\) means the element <strong>absorbs</strong> power and \(p < 0\) means it <strong>delivers</strong> power.
+    </div>
+    <figure>
+      <svg id="figPsc" class="sch" viewBox="0 0 360 165" role="img" aria-label="Two elements: one with the current arrow entering the plus terminal, labelled p equals v i, and one with the arrow entering the minus terminal, labelled p equals minus v i"></svg>
+      <figcaption>The two possible combinations of reference marks, and the power formula that goes with each.</figcaption>
+    </figure>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="pscSliders"></div>
+      <div class="controls">
+        <button id="pscFlipI" aria-pressed="false">Flip current arrow</button>
+        <button id="pscFlipV" aria-pressed="false">Flip voltage marks</button>
+      </div>
+      <svg id="pscFig" class="sch" viewBox="0 0 360 200" role="img" aria-label="One element with its chosen current arrow and voltage polarity marks"></svg>
+      <dl class="readout" id="pscOut"></dl>
+      <figcaption>The sliders set the physics: which terminal is at the higher potential and which way charge actually flows. The buttons only change the bookkeeping. Flip either reference: the sign of v or i changes, the formula changes, and p does not.</figcaption>
+    </figure>
+    <div class="warn"><span class="tag">Caution</span>The sign in \(p = \pm vi\) comes from the reference marks. The signs of the numbers \(v\) and \(i\) are a separate matter and are substituted afterwards, inside parentheses.</div>
+    <p>The energy transferred between times \(t_0\) and \(t\) is the integral of the power,</p>
+    <p>\[ w = \int_{t_0}^{t} p(\tau)\,d\tau , \]</p>
+    <p>which for constant power is \(w = p\,\Delta t\). Electric utilities sell energy in kilowatt-hours: \(1\,\text{kW}{\cdot}\text{h} = (1000\,\text{W})(3600\,\text{s}) = 3.6\,\text{MJ}\).</p>
+    <p>Energy is conserved, so at every instant the powers of all elements in a circuit, each computed with the passive sign convention, add to zero:</p>
+    <div class="def"><span class="tag">Power balance</span>
+      \[ \sum p = 0 \qquad \text{(power delivered = power absorbed)} \]
+    </div>
+    <p>A nonzero sum in a solved circuit means an error in a value or a sign.</p>
+
+    <div class="example"><h3>Power balance with mixed references</h3>
+      <p>In the loop below, \(v_s = 15.0\,\text{V}\), \(i_1 = 6.00\,\text{mA}\), \(v_a = -4.80\,\text{V}\), \(v_b = 10.2\,\text{V}\) and \(i_b = -6.00\,\text{mA}\), with the references as drawn. Find the power of each element.</p>
+      <figure>
+        <svg id="exLoop" class="sch" viewBox="0 0 360 220" role="img" aria-label="Loop of a source and two elements A and B with their reference marks"></svg>
+        <figcaption>The arrows and polarity marks are reference choices, not statements about the true directions.</figcaption>
+      </figure>
+      <div class="sol">
+        <p><b>Source.</b> \(i_1\) leaves the + terminal, so it enters the − terminal: \(p_s = -v_s i_1 = -(15.0)(6.00\,\text{mA}) = -90.0\,\text{mW}\). It delivers 90.0 mW.</p>
+        <p><b>Element A.</b> \(i_1\) enters the left terminal, which is marked −: \(p_a = -v_a i_1 = -(-4.80)(6.00\,\text{mA}) = +28.8\,\text{mW}\). Absorbed.</p>
+        <p><b>Element B.</b> \(i_b\) points upward and enters the bottom terminal, marked −: \(p_b = -v_b i_b = -(10.2)(-6.00\,\text{mA}) = +61.2\,\text{mW}\). Absorbed.</p>
+        <p>Check: \(-90.0 + 28.8 + 61.2 = 0\).</p>
+      </div>
+    </div>
+    <details class="try"><summary>Quick question: can a battery absorb power?</summary><p>Yes. While it is being charged, conventional current enters its + terminal, and \(p = vi\) is positive.</p></details>
+    <details class="try"><summary>Quick question: an element has v = −2 V and i = −5 mA, with the arrow into the + mark. Absorbing or delivering?</summary><p>\(p = vi = (-2)(-5\,\text{mA}) = +10\,\text{mW}\): absorbing.</p></details>
+  </section>
+
+  <section id="sources">
+    <h2>Ideal Sources, Open Circuits and Short Circuits</h2>
+    <p>An <strong>ideal voltage source</strong> holds its stated voltage between its terminals whatever current the circuit draws, in either direction. An <strong>ideal current source</strong> carries its stated current whatever voltage appears across it. Each fixes one of the two variables and leaves the other to the rest of the circuit. Both are models, and both can deliver or absorb any amount of power.</p>
+    <figure>
+      <svg id="figSources" class="sch" viewBox="0 0 360 150" role="img" aria-label="Symbols of an ideal voltage source and an ideal current source"></svg>
+      <figcaption>Independent voltage source (left) and current source (right). Sources whose value depends on a voltage or current elsewhere in the circuit are drawn as diamonds; see <a href="node-and-mesh-analysis.html">Node Voltages, Mesh Currents and Superposition</a>.</figcaption>
+    </figure>
+    <p>Two special cases name the extremes of any connection.</p>
+    <div class="def"><span class="tag">Open and short</span>
+      An <strong>open circuit</strong> carries no current, \(i = 0\), and can have any voltage across it: a resistance of infinity.<br>
+      A <strong>short circuit</strong> has no voltage across it, \(v = 0\), and can carry any current: a resistance of zero.
+    </div>
+    <figure>
+      <svg id="figOpenShort" class="sch" viewBox="0 0 360 150" role="img" aria-label="An open circuit: a source with a gap, voltage across the gap and no current. A short circuit: a wire across two terminals, current but no voltage."></svg>
+      <figcaption>An open switch is an open circuit with the full source voltage across it. A closed switch or a good wire is a short circuit.</figcaption>
+    </figure>
+    <p>An ideal voltage source with a short across it would have to satisfy both \(v = V_s\) and \(v = 0\). The model has no answer, which shows that it leaves something out. A real source has at least two limits that the ideal one lacks: its terminal voltage drops as current rises, and there is a maximum current. The first is modelled by an <strong>internal resistance</strong> \(r\) in series with an ideal source:</p>
+    <p>\[ v = V_s - r\,i . \]</p>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="srcSliders"></div>
+      <div class="controls">
+        <button id="srcOpen">Open circuit</button>
+        <button id="srcShort">Short circuit</button>
+        <button id="srcLoad">Resistive load</button>
+      </div>
+      <svg id="srcPlot" class="chart" viewBox="0 0 360 260" role="img" aria-label="Terminal voltage against current for an ideal source, a source with internal resistance and a resistive load"></svg>
+      <dl class="readout" id="srcOut"></dl>
+      <figcaption>A 5 V source with internal resistance r feeds a load R. The circuit operates where the source line crosses the load line. Set r to 0 for the ideal source, then press Short circuit; then raise r and short it again. A light load (large R) barely lowers the terminal voltage.</figcaption>
+    </figure>
+    <div class="bench"><span class="tag">Bench note</span>A laboratory DC supply is close to an ideal voltage source up to its set current limit. Beyond that it lowers its voltage to hold the current at the limit, and so behaves as a current source. A function generator has an output resistance of typically \(50\,\Omega\), which is not negligible when it drives a small resistance. See <a href="inside-the-instruments.html">Inside the Instruments</a>.</div>
+
+    <div class="example"><h3>Finding an internal resistance</h3>
+      <p>A 5 V adapter reads 5.00 V with nothing connected and 4.80 V while it feeds a \(12.0\,\Omega\) load. Model it as an ideal source in series with \(r\).</p>
+      <figure>
+        <svg id="exInternal" class="sch" viewBox="0 0 360 190" role="img" aria-label="Ideal source in series with internal resistance r, connected to a 12 ohm load with 4.80 volts across it"></svg>
+        <figcaption>The dashed box is the model of the adapter; only its two terminals can be reached.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>With no load, \(i = 0\), so there is no drop across \(r\) and \(V_s = 5.00\,\text{V}\). Under load the current is \(i = 4.80/12.0 = 0.400\,\text{A}\) (Ohm's law, next section). The missing 0.20 V is across \(r\):</p>
+        <p>\[ r = \frac{V_s - v}{i} = \frac{5.00 - 4.80}{0.400} = 0.500\,\Omega . \]</p>
+        <p>The model predicts \(5.00/0.500 = 10.0\,\text{A}\) into a short. A real adapter limits its current well before that; the model is good only over the range where it was measured.</p>
+      </div>
+    </div>
+    <details class="try"><summary>Quick question: what voltage is across an ideal current source that is left open?</summary><p>The model has no answer: the source insists on a current and the open circuit forbids it. A real current source raises its voltage until it reaches its limit.</p></details>
+  </section>
+
+  <section id="resistance">
+    <h2>Ohm's Law and Resistivity</h2>
+    <p>In many conductors the current is proportional to the voltage applied. The constant of proportionality is the <strong>resistance</strong> \(R\), in ohms.</p>
+    <div class="def"><span class="tag">Ohm's law</span>
+      \[ v = iR, \qquad i = Gv, \qquad G = \frac{1}{R} \]
+      with the current reference entering the + terminal. If it enters the − terminal, \(v = -iR\). \(G\) is the <strong>conductance</strong>, in siemens (S).
+    </div>
+    <p>Ohm's law describes a kind of element, not every element. A diode or a lamp filament does not have a straight-line relation between \(i\) and \(v\).</p>
+    <p>The value of \(R\) follows from material and shape. Take a uniform conductor of length \(L\) and cross-sectional area \(A\). Doubling \(L\) puts two identical pieces in the path, each dropping the same voltage at the same current, so \(R\) doubles. Doubling \(A\) puts two identical paths side by side, each carrying the same current at the same voltage, so \(R\) halves. Therefore</p>
+    <div class="def"><span class="tag">Resistance of a uniform conductor</span>
+      \[ R = \frac{\rho L}{A} \]
+      where \(\rho\) (the Greek letter rho) is the <strong>resistivity</strong> of the material in \(\Omega\cdot\text{m}\). Its reciprocal \(\sigma = 1/\rho\) (the Greek letter sigma) is the conductivity, in S/m.
+    </div>
+    <div class="scroll"><table id="rhoTable"><tr><th>Material at 20 °C</th><th>ρ in Ω·m</th><th>Typical use</th></tr></table></div>
+    <p>Wire size in North America is given in AWG. A larger gauge number means a thinner wire. The diameter of gauge \(N\) is</p>
+    <p>\[ d = 0.127 \times 92^{(36-N)/39}\ \text{mm}. \]</p>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="controls"><label>Material <select id="wireMat"></select></label></div>
+      <div id="wireSliders"></div>
+      <svg id="wireFig" class="chart" viewBox="0 0 360 150" role="img" aria-label="A wire drawn with its length and diameter"></svg>
+      <dl class="readout" id="wireOut"></dl>
+      <figcaption>Resistance of a solid round wire. Change one thing at a time: ten times the length gives ten times the resistance, and three gauge numbers higher roughly halves the area and doubles it. Compare copper with nichrome at the same size.</figcaption>
+    </figure>
+
+    <h3>Power in a resistor</h3>
+    <p>Substituting Ohm's law into \(p = vi\) under the passive sign convention gives</p>
+    <div class="def"><span class="tag">Resistor power</span>
+      \[ p = vi = i^2 R = \frac{v^2}{R} \]
+    </div>
+    <p>Neither square can be negative, so a resistor with \(R > 0\) always absorbs power. The energy leaves as heat. In \(p = i^2R\) the current is the one through this resistor, and in \(p = v^2/R\) the voltage is the one across it.</p>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="balSliders"></div>
+      <svg id="balFig" class="sch" viewBox="0 0 360 180" role="img" aria-label="A voltage source and a resistor with current and voltage references"></svg>
+      <svg id="balBars" class="chart" viewBox="0 0 360 90" role="img" aria-label="Bars comparing the power delivered by the source with the power absorbed by the resistor"></svg>
+      <dl class="readout" id="balOut"></dl>
+      <figcaption>Power balance of a source and a resistor. The two powers are equal and opposite for every setting. Doubling the voltage quadruples the power; doubling the resistance halves it.</figcaption>
+    </figure>
+
+    <div class="example"><h3>Voltage lost in a cable</h3>
+      <p>A sensor that draws 0.200 A sits at the end of a 15.0 m cable of two 24 AWG copper conductors, fed from 12.0 V. What voltage reaches the sensor, and how much power heats the cable?</p>
+      <figure>
+        <svg id="exCable" class="sch" viewBox="0 0 360 200" role="img" aria-label="12 volt source, two wire resistances in the outgoing and return conductors, and a sensor drawing 200 milliamperes"></svg>
+        <figcaption>Each conductor is a small resistance in the path. The current goes out through one and back through the other.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Gauge 24 has \(d = 0.127\times92^{12/39} = 0.511\,\text{mm}\), so \(A = \pi d^2/4 = 2.05\times10^{-7}\,\text{m}^2\). One conductor has</p>
+        <p>\[ R_w = \frac{\rho L}{A} = \frac{(1.68\times10^{-8})(15.0)}{2.05\times10^{-7}} = 1.23\,\Omega . \]</p>
+        <p>Both conductors drop voltage: \(2 I R_w = 2(0.200)(1.231) = 0.492\,\text{V}\). The sensor receives \(12.0 - 0.492 = 11.5\,\text{V}\). The cable absorbs \(I^2(2R_w) = (0.200)^2(2.462) = 98.5\,\text{mW}\).</p>
+        <p>Check by power balance: source \(12.0 \times 0.200 = 2.400\,\text{W}\); sensor \(11.508 \times 0.200 = 2.302\,\text{W}\); difference 0.098 W.</p>
+      </div>
+    </div>
+    <details class="try"><summary>Quick question: a wire is stretched to twice its length without changing its volume. What happens to its resistance?</summary><p>\(L\) doubles and \(A\) halves, so \(R\) is four times as large.</p></details>
+    <details class="try"><summary>Quick question: two resistors carry the same current. Which gets hotter, the larger or the smaller?</summary><p>The larger, since \(p = i^2R\). With the same voltage across both, the smaller one would, since \(p = v^2/R\).</p></details>
+  </section>
+
+  <section id="real">
+    <h2>Real Resistors: Power Rating, Tolerance and Temperature</h2>
+    <h3>Power rating</h3>
+    <p>A resistor's <strong>power rating</strong> \(P_{\max}\) is the power it can turn into heat continuously without exceeding its safe temperature, quoted for a stated ambient temperature (often 70 °C) and reduced above it. Small through-hole parts are commonly rated 1/8, 1/4 or 1/2 W. Setting \(p = P_{\max}\) gives the largest voltage and current:</p>
+    <div class="def"><span class="tag">Limits set by a power rating</span>
+      \[ V_{\max} = \sqrt{P_{\max} R}, \qquad I_{\max} = \sqrt{\frac{P_{\max}}{R}} \]
+    </div>
+    <p>A common design rule is to run a resistor at no more than half its rating. Parts of high resistance also have a maximum working voltage from the datasheet, which can be the tighter limit.</p>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="controls"><label>Rating <select id="rateW"><option value="0.125">1/8 W</option><option value="0.25" selected>1/4 W</option><option value="0.5">1/2 W</option><option value="1">1 W</option></select></label></div>
+      <div id="rateSliders"></div>
+      <svg id="ratePlot" class="chart" viewBox="0 0 360 290" role="img" aria-label="Current against voltage: the resistor line, the constant power hyperbola and the safe region below both"></svg>
+      <dl class="readout" id="rateOut"></dl>
+      <figcaption>The straight line is the resistor, \(i = v/R\). The curve is every point where \(vi\) equals the rating. The part of the line under the curve (shaded) is safe. Lower R and watch the crossing move toward small voltage and large current.</figcaption>
+    </figure>
+
+    <div class="example"><h3>Choosing a rating</h3>
+      <p>A \(680\,\Omega\) resistor is to be connected across 18.0 V. Is a 1/4 W part enough? What should be used?</p>
+      <figure>
+        <svg id="exRating" class="sch" viewBox="0 0 360 170" role="img" aria-label="18 volt source across a 680 ohm resistor"></svg>
+        <figcaption>The full source voltage is across the resistor.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\[ p = \frac{v^2}{R} = \frac{(18.0)^2}{680} = 0.476\,\text{W}. \]</p>
+        <p>A 1/4 W part would be run at 1.9 times its rating; its limit is \(\sqrt{(0.25)(680)} = 13.0\,\text{V}\). A 1/2 W part would run at 95 % of its rating, with no margin. By the half-rating rule, use a 1 W part.</p>
+        <p>Check: \(I = 18.0/680 = 26.5\,\text{mA}\) and \(18.0 \times 0.02647 = 0.476\,\text{W}\).</p>
+      </div>
+    </div>
+
+    <h3>Tolerance and standard values</h3>
+    <p>The <strong>tolerance</strong> is the guaranteed limit on how far a part's resistance is from its marked (nominal) value. A \(470\,\Omega\), 5 % resistor may be anywhere from \(446.5\,\Omega\) to \(493.5\,\Omega\). The marking is read with the <a href="../labs/E1-equipment/index.html#code">color code</a>.</p>
+    <p>Manufacturers do not make every value. The standard series divide each decade into steps of nearly equal <em>ratio</em>, because tolerance is a percentage. The E\(N\) series has \(N\) values per decade, close to \(10^{k/N}\) for \(k = 0, 1, \ldots, N-1\). E12 (10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82) steps by a ratio of about 1.21 and was matched to 10 % parts. E24 serves 5 % parts. E96 has three significant digits, steps by about 2.4 % and serves 1 % parts. The same digits repeat in every decade: 4.7 Ω, 47 Ω, 470 Ω, 4.7 kΩ.</p>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="controls"><label>Series <select id="eSeries"><option value="E12">E12, 10 % parts</option><option value="E24">E24, 5 % parts</option><option value="E96">E96, 1 % parts</option></select></label></div>
+      <div id="eSliders"></div>
+      <svg id="eFig" class="chart" viewBox="0 0 360 130" role="img" aria-label="Standard values near the wanted resistance, each with its tolerance band, on a logarithmic axis"></svg>
+      <dl class="readout" id="eOut"></dl>
+      <figcaption>Each bar spans the resistances a marked value may actually have; the dashed line is the value you want. The axis is logarithmic and zooms to the spacing of the series. Neighbouring bars nearly meet or overlap, so a finer series is useful only with a tighter tolerance.</figcaption>
+    </figure>
+
+    <h3>Temperature coefficient</h3>
+    <p>Resistance changes with temperature. Over a moderate range</p>
+    <p>\[ R(T) \approx R_0\,\bigl[1 + \alpha\,(T - T_0)\bigr], \]</p>
+    <p>where \(R_0\) is the resistance at the reference temperature \(T_0\) and \(\alpha\) (the Greek letter alpha) is the <strong>temperature coefficient of resistance</strong>. Resistor datasheets quote it in parts per million per degree Celsius (ppm/°C). A metal film part of 100 ppm/°C changes by at most \(100\times10^{-6}\times 30 = 0.3\,\%\) over a 30 °C rise. Copper has \(\alpha = 0.0039\) per °C, about 3900 ppm/°C, so its resistance rises 12 % over the same range. That makes a copper winding usable as its own thermometer.</p>
+
+    <div class="example"><h3>Setting a current with a 1 % part</h3>
+      <p>A 12.0 V supply must drive about 5.00 mA through one resistor. Pick an E96 value and find the range of current with a 1 % part.</p>
+      <figure>
+        <svg id="exE96" class="sch" viewBox="0 0 360 170" role="img" aria-label="12 volt source across a 2.43 kilohm resistor"></svg>
+        <figcaption>One source, one resistor: the resistor alone sets the current.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>The ideal value is \(R = 12.0/5.00\,\text{mA} = 2.40\,\text{k}\Omega\). The E96 neighbours are \(2.37\,\text{k}\Omega\) and \(2.43\,\text{k}\Omega\); \(2.43\,\text{k}\Omega\) is closer in ratio. The nominal current is \(12.0/2430 = 4.94\,\text{mA}\).</p>
+        <p>With 1 %, \(R\) lies between \(2.406\,\text{k}\Omega\) and \(2.454\,\text{k}\Omega\), so \(I\) lies between</p>
+        <p>\[ \frac{12.0}{2454.3} = 4.89\,\text{mA} \quad\text{and}\quad \frac{12.0}{2405.7} = 4.99\,\text{mA}. \]</p>
+        <p>The power is \(12.0^2/2430 = 59\,\text{mW}\), well within 1/4 W. The supply's own error adds to this spread; see <a href="measurement-and-uncertainty.html">Measurement and Uncertainty</a>.</p>
+      </div>
+    </div>
+    <details class="try"><summary>Quick question: why is there no 50 Ω value in E24?</summary><p>The series has 47 Ω and 51 Ω. Steps are equal in ratio, not round numbers. E96 has 49.9 Ω.</p></details>
+    <details class="try"><summary>Quick question: which limits the voltage on a 10 MΩ, 1/4 W resistor, its power rating or its working voltage?</summary><p>The rating alone would allow \(\sqrt{0.25 \times 10^7} = 1.58\,\text{kV}\). A small part is not insulated for that; its datasheet working voltage, a few hundred volts, is the limit.</p></details>
+  </section>
+
+  <section class="summary nonum" id="summary">
+    <h2>Summary</h2>
+    <div class="scroll"><table>
+      <tr><td>Current</td><td>\(i = dq/dt\), in A = C/s</td></tr>
+      <tr><td>Charge</td><td>\(q = \int i\,dt\); electron charge magnitude \(1.602\times10^{-19}\,\text{C}\)</td></tr>
+      <tr><td>Voltage</td><td>\(v = dw/dq\), in V = J/C; \(v_{ab} = v_a - v_b\)</td></tr>
+      <tr><td>Power and energy</td><td>\(p = dw/dt = vi\); \(w = \int p\,dt\)</td></tr>
+      <tr><td>Passive sign convention</td><td>\(p = +vi\) if the current arrow enters +, else \(-vi\); \(p>0\) absorbs, \(p<0\) delivers</td></tr>
+      <tr><td>Power balance</td><td>\(\sum p = 0\)</td></tr>
+      <tr><td>Open, short</td><td>open: \(i = 0\); short: \(v = 0\)</td></tr>
+      <tr><td>Source with internal resistance</td><td>\(v = V_s - r\,i\)</td></tr>
+      <tr><td>Ohm's law</td><td>\(v = iR\); \(i = Gv\); \(G = 1/R\)</td></tr>
+      <tr><td>Uniform conductor</td><td>\(R = \rho L/A\)</td></tr>
+      <tr><td>Resistor power</td><td>\(p = i^2R = v^2/R\)</td></tr>
+      <tr><td>Rating limits</td><td>\(V_{\max} = \sqrt{P_{\max}R}\), \(I_{\max} = \sqrt{P_{\max}/R}\)</td></tr>
+      <tr><td>Temperature</td><td>\(R(T) \approx R_0[1+\alpha(T-T_0)]\)</td></tr>
+    </table></div>
+  </section>
+
+  <section class="nonum" id="exercises">
+    <h2>Exercises</h2>
+    <ol class="exercises">
+      <li>A sensor draws a steady 250 µA for 3.00 minutes. Find the charge and the number of electrons.
+        <details><summary>Answer</summary><p>\(q = (250\times10^{-6})(180) = 45.0\,\text{mC}\). \(N = 0.0450/1.602\times10^{-19} = 2.81\times10^{17}\).</p></details></li>
+      <li>The charge that has entered a terminal is \(q(t) = 5(1-e^{-2t})\,\text{mC}\) for \(t \ge 0\), with \(t\) in seconds. Find \(i(t)\), its value at 0.500 s, and the total charge that ever enters.
+        <details><summary>Answer</summary><p>\(i = dq/dt = 10e^{-2t}\,\text{mA}\). At 0.500 s, \(10e^{-1} = 3.68\,\text{mA}\). As \(t\to\infty\), \(q \to 5\,\text{mC}\).</p></details></li>
+      <li>A 3.70 V cell is rated 2000 mA·h. How much charge and how much energy is that, taking the voltage as constant?
+        <details><summary>Answer</summary><p>\(q = 2000 \times 3.6 = 7200\,\text{C}\). \(w = Vq = 3.70 \times 7200 = 26.6\,\text{kJ}\), which is 7.40 W·h.</p></details></li>
+      <li>Write in engineering notation with a prefix: 0.000033 F, 4 700 000 Ω, 0.0125 A, \(2.5\times10^{-8}\) s.
+        <details><summary>Answer</summary><p>33 µF, 4.7 MΩ, 12.5 mA, 25 ns.</p></details></li>
+      <li>For an element, \(v = -6.00\,\text{V}\), and \(i = 2.50\,\text{mA}\) with its arrow into the terminal marked −. Find the power and say whether the element absorbs or delivers it.
+        <details><summary>Answer</summary><p>\(p = -vi = -(-6.00)(2.50\,\text{mA}) = +15.0\,\text{mW}\). Absorbs.</p></details></li>
+      <li>An element with a constant 4.00 V across it carries \(i = 3e^{-t/2}\,\text{mA}\) into its + terminal for \(t \ge 0\) (\(t\) in seconds). How much energy does it absorb in all?
+        <details><summary>Answer</summary><p>\(p = 12e^{-t/2}\,\text{mW}\). \(w = \int_0^\infty 12e^{-t/2}\,dt\ \text{mJ} = 12 \times 2 = 24.0\,\text{mJ}\).</p></details></li>
+      <li>What length of 28 AWG nichrome wire has a resistance of \(12.0\,\Omega\)? What power does it absorb across 5.00 V?
+        <details><summary>Answer</summary><p>\(d = 0.127\times92^{8/39} = 0.321\,\text{mm}\), \(A = 8.10\times10^{-8}\,\text{m}^2\). \(L = RA/\rho = (12.0)(8.10\times10^{-8})/(1.10\times10^{-6}) = 0.883\,\text{m}\). \(p = 25.0/12.0 = 2.08\,\text{W}\).</p></details></li>
+      <li>Find the largest voltage and current for a \(2.21\,\text{k}\Omega\), 1/8 W resistor.
+        <details><summary>Answer</summary><p>\(V_{\max} = \sqrt{0.125 \times 2210} = 16.6\,\text{V}\); \(I_{\max} = \sqrt{0.125/2210} = 7.52\,\text{mA}\).</p></details></li>
+      <li>At the bench, a DMM on its DC voltage range reads 3.40 V across a resistor whose bands say \(680\,\Omega\). What current flows, what power does the resistor absorb, and what would a DMM inserted in series on its current range read?
+        <details><summary>Answer</summary><p>\(I = 3.40/680 = 5.00\,\text{mA}\), \(P = (3.40)(5.00\,\text{mA}) = 17.0\,\text{mW}\). The ammeter would read about 5.00 mA, within the resistor's tolerance and slightly lower because the meter adds a little resistance to the path.</p></details></li>
+      <li>A bench supply is set to 12.0 V with a current limit of 100 mA and connected to a \(47.0\,\Omega\), 1/4 W resistor. What does the supply's display show, and is the resistor safe?
+        <details><summary>Answer</summary><p>The resistor would draw \(12.0/47.0 = 255\,\text{mA}\) at 12 V, above the limit. The supply holds 100 mA and its voltage falls to \((0.100)(47.0) = 4.70\,\text{V}\). The resistor absorbs 0.470 W, nearly twice its rating: not safe. The limit protects the supply, and protects a part only if it is set for that part.</p></details></li>
+      <li>A switch is in series with a \(220\,\Omega\) resistor across 5.00 V. With the switch open, and then closed, what does a voltmeter read across the switch and across the resistor?
+        <details><summary>Answer</summary><p>Open: no current, so the resistor has 0 V and the switch has 5.00 V. Closed: the switch is a short, 0 V; the resistor has 5.00 V and carries 22.7 mA.</p></details></li>
+      <li>A \(5.1\,\text{k}\Omega\), 5 % resistor is measured at \(5.32\,\text{k}\Omega\). Is it in tolerance? What is the range of current it can draw from 10.0 V?
+        <details><summary>Answer</summary><p>The limits are 4.845 kΩ and 5.355 kΩ, so 5.32 kΩ is within tolerance. The current is between \(10.0/5355 = 1.87\,\text{mA}\) and \(10.0/4845 = 2.06\,\text{mA}\).</p></details></li>
+      <li>A copper motor winding measures \(8.00\,\Omega\) at 20 °C and \(9.10\,\Omega\) just after a run. Estimate its temperature.
+        <details><summary>Answer</summary><p>\(T = 20 + (9.10/8.00 - 1)/0.0039 = 20 + 35.3 = 55.3\,\)°C.</p></details></li>
+      <li>You need about 3.00 mA from a 15.0 V supply through one resistor. Choose an E96 value, then give the current and the power.
+        <details><summary>Answer</summary><p>The ideal value is 5.00 kΩ; the nearest E96 value is 4.99 kΩ. \(I = 15.0/4990 = 3.01\,\text{mA}\), \(P = 15.0^2/4990 = 45.1\,\text{mW}\).</p></details></li>
+    </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="circuit-variables.js"></script>
+</body>
+</html>

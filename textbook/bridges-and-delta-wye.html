@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bridge Circuits and Delta-Wye Transformations · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<style>
+  figure svg{width:100%}
+  figure svg.narrow{max-width:440px}
+  figure svg.wide{max-width:600px}
+  figure .row svg{max-width:440px}
+  #qhfTable td, #dyTable td{white-space:nowrap}
+  @media (max-width:560px){ #qhfTable{font-size:12px} #qhfTable td, #qhfTable th{padding:5px 3px} #qhfTable .num{font-size:11.5px} }
+</style>
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>Bridge Circuits and Delta-Wye Transformations</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>A bridge is two voltage dividers across one source, read between their midpoints. It measures resistance by comparison and turns the small resistance changes of sensors into a voltage that starts at zero. Solving a bridge that has a resistor between the midpoints needs one new tool, the transformation between three resistors in a loop and three resistors in a star.</p>
+    <p><strong>Before this chapter:</strong> <a href="kirchhoffs-laws.html">Kirchhoff's laws and voltage dividers</a>, <a href="thevenin-and-norton.html">Thevenin and Norton equivalents</a>. The uncertainty rules of <a href="measurement-and-uncertainty.html">Measurement and Uncertainty</a> are used in the second section.</p>
+    <p><strong>After this chapter you can:</strong></p>
+    <ul>
+      <li>write the output of a bridge as the difference of two divider voltages;</li>
+      <li>measure an unknown resistance by nulling and state how accurate the result is;</li>
+      <li>compute the output of an unbalanced bridge, exactly and by the linear approximation;</li>
+      <li>choose a quarter, half or full bridge for a resistive sensor and say what it cancels;</li>
+      <li>find the Thevenin equivalent that a detector sees, and the effect of loading;</li>
+      <li>convert between delta and wye networks and use the conversion to reduce a circuit.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <section id="two-dividers">
+    <h2>The Bridge as Two Dividers</h2>
+    <p>The circuit below has a direct current (DC) source \(V_s\) and four resistors, called the <strong>arms</strong>. \(R_1\) and \(R_3\) form the left divider with midpoint A. \(R_2\) and \(R_4\) form the right divider with midpoint B. Resistance is in ohms, written with the Greek letter Ω (capital omega). The bottom node is the reference (ground).</p>
+    <figure>
+      <svg id="figBasic" class="sch narrow" viewBox="0 0 420 280" role="img" aria-label="Bridge: source Vs, arms R1 over R3 on the left with midpoint A, R2 over R4 on the right with midpoint B, output Vo from A to B"></svg>
+      <figcaption>The four arms of a bridge. The output \(V_o\) is the voltage of A with respect to B.</figcaption>
+    </figure>
+    <p>With nothing connected between A and B, no current leaves either midpoint, so each side is an ordinary series divider:</p>
+    \[ V_A = V_s\,\frac{R_3}{R_1+R_3}, \qquad V_B = V_s\,\frac{R_4}{R_2+R_4}. \]
+    <p>The output is the difference of the two:</p>
+    <div class="def"><span class="tag">Open-circuit bridge voltage</span>
+      \[ V_o = V_A - V_B \]
+      \[ V_o = V_s\left(\frac{R_3}{R_1+R_3} - \frac{R_4}{R_2+R_4}\right) \]
+      \[ V_o = V_s\,\frac{R_2R_3 - R_1R_4}{(R_1+R_3)(R_2+R_4)} \]
+    </div>
+    <p>Three properties follow from the formula. The output is proportional to \(V_s\). It depends on each divider only through the ratio of its two resistors, so multiplying both \(R_1\) and \(R_3\) by the same number leaves \(V_A\) unchanged. Its sign tells which midpoint is higher: positive when \(R_2R_3\) exceeds \(R_1R_4\).</p>
+    <details class="try"><summary>Quick question: all four arms of a bridge are doubled. What happens to V<sub>o</sub>, and to the current drawn from the source?</summary>
+      <p>\(V_o\) is unchanged, because both divider ratios are unchanged. The source current \(V_s/(R_1+R_3) + V_s/(R_2+R_4)\) is halved.</p>
+    </details>
+
+    <div class="example"><h3>Two midpoints and their difference</h3>
+      <p>Take \(V_s = 5.00\,\text{V}\), \(R_1 = 1.20\,\text{k}\Omega\), \(R_2 = 2.70\,\text{k}\Omega\), \(R_3 = 1.80\,\text{k}\Omega\) and \(R_4 = 3.30\,\text{k}\Omega\). Find \(V_A\), \(V_B\), \(V_o\) and the source current.</p>
+      <div class="sol">
+        \[ V_A = 5.00\cdot\frac{1.80}{1.20+1.80} = 3.000\,\text{V} \]
+        \[ V_B = 5.00\cdot\frac{3.30}{2.70+3.30} = 2.750\,\text{V} \]
+        <p>So \(V_o = 3.000 - 2.750 = 0.250\,\text{V}\). The source feeds both dividers in parallel:</p>
+        \[ I_s = \frac{5.00}{3.00} + \frac{5.00}{6.00} = 2.500\,\text{mA} \]
+        <p>Check with the product form, in kΩ: \(R_2R_3 - R_1R_4\) is \(4.86 - 3.96\), which is 0.90, and</p>
+        \[ 5.00\cdot\frac{0.90}{(3.00)(6.00)} = 0.250\,\text{V} \]
+      </div>
+    </div>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="divSliders"></div>
+      <div class="row">
+        <svg id="divSch" class="sch" viewBox="0 0 420 280" role="img" aria-label="Bridge with its node voltages for the chosen R3"></svg>
+        <svg id="divPlot" viewBox="0 0 440 300" role="img" aria-label="Midpoint voltages and bridge voltage plotted against R3"></svg>
+      </div>
+      <dl class="readout" id="divOut"></dl>
+      <figcaption>\(R_3\) is the adjustable arm; the others stay at the values of the example. \(V_B\) is a horizontal line because the right divider does not contain \(R_3\). Find the setting where the two curves cross, then change \(V_s\) and watch which features move.</figcaption>
+    </figure>
+
+    <div class="bench"><span class="tag">Bench note</span>Both midpoints of a bridge are away from ground. A digital multimeter (DMM) has floating inputs, so its two leads can go straight to A and B. An oscilloscope ground clip cannot: it is connected to earth, and clipping it to B would short \(R_4\). Use two probes, both grounds at the bottom node, and subtract the channels.</div>
+  </section>
+
+  <section id="balance">
+    <h2>Balance and the Null Measurement</h2>
+    <p>A bridge is <strong>balanced</strong> when \(V_o = 0\). Set the two midpoint voltages equal and remove \(V_s\) from both sides:</p>
+    \[ \frac{R_3}{R_1+R_3} = \frac{R_4}{R_2+R_4}. \]
+    <p>Cross-multiply and cancel the term \(R_3R_4\) that appears on both sides:</p>
+    \[ R_3R_2 + R_3R_4 = R_4R_1 + R_4R_3 \]
+    \[ R_2R_3 = R_1R_4 \]
+    <div class="def"><span class="tag">Balance condition</span>
+      \[ \frac{R_1}{R_3} = \frac{R_2}{R_4} \qquad R_1R_4 = R_2R_3 \]
+      <p>The products of the diagonally opposite arms are equal.</p>
+    </div>
+    <p>The <strong>Wheatstone bridge</strong> uses this to measure a resistance. Put the unknown \(R_x\) in place of \(R_4\), make \(R_3\) adjustable, and adjust until a sensitive detector between A and B reads zero (the <strong>null</strong>). Then</p>
+    <div class="def"><span class="tag">Wheatstone bridge at null</span>
+      \[ R_x = \frac{R_2}{R_1}\,R_3 \]
+      <p>\(R_2/R_1\) is the <strong>ratio</strong>, set by two fixed resistors. \(R_3\) is the adjustable <strong>standard</strong>.</p>
+    </div>
+    <h3>What drops out at the null</h3>
+    <p>The source voltage \(V_s\) cancelled in the first line of the derivation. Every voltage in the circuit is proportional to \(V_s\), and zero scaled by any factor is zero, so a supply that drifts or is known only roughly does not move the null.</p>
+    <p>The detector does not appear either. At balance A and B are at the same voltage, so a resistor joining them carries no current, whatever its value: connecting the detector changes nothing. The detector only has to distinguish zero from not zero. A meter whose scale reads 20% high still reads zero at zero. An offset (a nonzero reading with no input) does matter; reading the detector with the source off gives the value that means zero.</p>
+    <details class="try"><summary>Quick question: a voltage divider with one known resistor also gives R<sub>x</sub> from a voltage reading. Which two quantities must be accurate there that a null measurement does not need?</summary>
+      <p>The source voltage and the calibration of the voltmeter. The divider computes \(R_x\) from the ratio \(V_x/V_s\) of two voltages that must both be measured correctly.</p>
+    </details>
+
+    <h3>What limits the accuracy</h3>
+    <p><strong>The three known arms.</strong> \(R_x = R_2R_3/R_1\) is a product and a quotient, so the relative errors combine directly. With relative uncertainties \(u_1, u_2, u_3\), the worst case is \(u_1+u_2+u_3\). For independent errors the usual estimate is the root sum square (RSS), \(\sqrt{u_1^2+u_2^2+u_3^2}\).</p>
+    <p><strong>The detector's sensitivity.</strong> A detector that cannot resolve a voltage smaller than \(\delta V\) (the Greek letter δ, lowercase delta) reads zero over a band of settings of \(R_3\). The slope of the output with respect to \(R_3\) follows from \(V_A\):</p>
+    \[ \frac{dV_o}{dR_3} = V_s\,\frac{R_1}{(R_1+R_3)^2} \]
+    \[ \delta R_3 = \frac{\delta V\,(R_1+R_3)^2}{V_s\,R_1} \]
+    <p>Here \(\delta R_3\) is the smallest change of the standard that the detector shows. A larger \(V_s\) narrows the band, until the power in the resistors warms them and changes their values.</p>
+
+    <div class="example"><h3>An unknown resistance and its uncertainty</h3>
+      <p>A bridge has \(R_1 = 1.00\,\text{k}\Omega\) and \(R_2 = 10.0\,\text{k}\Omega\), both 0.1% parts. A decade resistance box (0.5%) serves as \(R_3\), and the null is found at \(R_3 = 4370\,\Omega\). The source is 5.00 V and the voltmeter used as detector resolves 0.1 mV. Find \(R_x\) and its uncertainty.</p>
+      <figure><svg id="figNull" class="sch narrow" viewBox="0 0 420 280" role="img" aria-label="Wheatstone bridge with R1 1.00 kilohm, R2 10.0 kilohm, decade box R3 and unknown Rx, voltmeter between A and B"></svg><figcaption>A Wheatstone bridge with a ratio of 10 and a decade box as the standard.</figcaption></figure>
+      <div class="sol">
+        \[ R_x = \frac{10.0}{1.00}\cdot 4370\,\Omega = 43.70\,\text{k}\Omega. \]
+        <p>Arms: worst case \(0.1 + 0.1 + 0.5 = 0.7\%\), which is \(\pm 306\,\Omega\). RSS: \(\sqrt{0.1^2+0.1^2+0.5^2} = 0.52\%\), which is \(\pm 227\,\Omega\).</p>
+        <p>Detector:</p>
+        \[ \delta R_3 = \frac{(10^{-4})(5370)^2}{(5.00)(1000)} = 0.577\,\Omega \]
+        \[ \delta R_3/R_3 = 0.013\% \]
+        <p>The detector contributes about one fortieth of the box's uncertainty. A better meter would not improve the result; a better standard would. Check: \(R_1R_4 = 1000 \cdot 43\,700\) and \(R_2R_3 = 10\,000 \cdot 4370\) are both \(4.37\times 10^{7}\,\Omega^2\).</p>
+      </div>
+    </div>
+    <p>An error in the ratio can be removed by a second measurement. With \(R_1 \approx R_2\), balance once, then exchange the unknown and the standard and balance again at a new reading \(R_3'\). The first null gives \(R_x = (R_2/R_1)R_3\), the second \(R_3' = (R_2/R_1)R_x\). Dividing one by the other eliminates the ratio:</p>
+    \[ R_x = \sqrt{R_3\,R_3'}. \]
+    <div class="bench"><span class="tag">Bench note</span>The <a href="../labs/L3-bridges/index.html#wheat">Wheatstone bench</a> on the Lab 3 page has a hidden unknown, a potentiometer as the standard and an ammeter as the detector. Its <a href="../labs/L3-bridges/index.html#sens">sensitivity section</a> gives the null resolution for a current detector.</div>
+  </section>
+
+  <section id="unbalanced">
+    <h2>The Unbalanced Bridge</h2>
+    <p>Sensor circuits leave the bridge unbalanced on purpose and read \(V_o\). Start from balance and let one arm, \(R_3\), change from \(R\) to \(R(1+x)\), where \(x = \Delta R/R\) is the fractional change (the Greek letter Δ, capital delta, means "change in"). Let \(r = R_1/R_3\) at balance be the <strong>arm ratio</strong> of that divider, so \(R_1 = rR\). The other divider is fixed, and at balance it has the same voltage \(V_s/(1+r)\). Then</p>
+    \[ V_o = V_s\left(\frac{1+x}{r+1+x} - \frac{1}{r+1}\right). \]
+    <p>Over a common denominator the numerator is \((1+x)(r+1) - (r+1+x) = rx\):</p>
+    <div class="def"><span class="tag">One changing arm</span>
+      \[ V_o = V_s\,\frac{r\,x}{(1+r)(1+r+x)} \qquad\text{(exact)} \]
+      \[ V_o \approx V_s\,\frac{r}{(1+r)^2}\,x \qquad\text{(linear)} \]
+      <p>The linear form holds when \(|x|\) is much smaller than \(1+r\).</p>
+    </div>
+    <p>The linear form drops \(x\) from the second factor of the denominator. Dividing the linear result by the exact one gives \((1+r+x)/(1+r)\), so the relative error of the approximation is exactly</p>
+    \[ \frac{V_{o,\text{lin}} - V_{o,\text{exact}}}{V_{o,\text{exact}}} = \frac{x}{1+r}. \]
+    <p>With equal arms (\(r = 1\)) a 2% resistance change gives a 1% error in the linear value.</p>
+    <h3>Sensitivity and the arm ratio</h3>
+    <p>The factor \(r/(1+r)^2\) is the output per volt of source per unit of \(x\). Its derivative, \((1-r)/(1+r)^3\), is zero at \(r = 1\), where the factor reaches its maximum of \(1/4\). Replacing \(r\) with \(1/r\) leaves the factor unchanged, so a ratio of 10 and a ratio of 0.1 are equally sensitive, both \(10/121 = 0.083\).</p>
+    <p>The conclusion differs if the limit is the sensor rather than the source. A sensor heats itself, which restricts the voltage across it to some \(V_{\text{sen}}\). The source may then be raised to \(V_s = (1+r)V_{\text{sen}}\), and the linear output becomes \(V_{\text{sen}}\,x\,r/(1+r)\), which increases with \(r\) toward \(V_{\text{sen}}\,x\). Equal arms give half of that limit.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="senSliders"></div>
+      <div class="controls" id="senModes"><span>Held fixed:</span></div>
+      <svg id="senPlot" class="wide" viewBox="0 0 460 300" role="img" aria-label="Bridge output, exact and linear, against the arm ratio r on a logarithmic axis"></svg>
+      <dl class="readout" id="senOut"></dl>
+      <figcaption>Output against arm ratio for the chosen resistance change. With the source held at 5 V the curve peaks near \(r = 1\). Switch to a fixed sensor voltage of 2.5 V and the peak disappears. Push \(x\) to 50% and see where the two curves separate.</figcaption>
+    </figure>
+    <details class="try"><summary>Quick question: for x = −2% and r = 1, is the linear value above or below the exact one in size?</summary>
+      <p>The relative error is \(x/(1+r) = -1\%\): the linear value is 1% smaller in size than the exact one. A falling resistance gives a larger output than the linear estimate.</p>
+    </details>
+
+    <div class="example"><h3>Linear and exact output</h3>
+      <p>A bridge of four 1.00 kΩ arms is fed by 6.00 V. Arm \(R_3\) increases to 1.02 kΩ. Find the output both ways.</p>
+      <figure><svg id="figUnbal" class="sch narrow" viewBox="0 0 420 280" role="img" aria-label="Bridge with three 1.00 kilohm arms and R3 equal to 1.02 kilohm, fed by 6.00 volts"></svg><figcaption>Three arms at 1.00 kΩ, one raised by 2%.</figcaption></figure>
+      <div class="sol">
+        <p>Here \(r = 1\) and \(x = 0.02\).</p>
+        \[ V_o = 6.00\cdot\frac{0.02}{2\,(2.02)} = 29.70\,\text{mV} \]
+        \[ V_{o,\text{lin}} = 6.00\cdot\frac{0.02}{4} = 30.00\,\text{mV} \]
+        <p>The difference is 0.30 mV, or 1.0% of the exact value, as \(x/(1+r)\) predicts. Check from the dividers: \(6.00\cdot 1.02/2.02 - 3.000 = 3.0297 - 3.000 = 0.0297\,\text{V}\).</p>
+      </div>
+    </div>
+    <p>A bridge that starts at balance has zero output until the sensor changes, so all of the meter's range, or all of an amplifier's gain, applies to the change. Both midpoints are near \(V_s/(1+r)\), and an amplifier that takes the difference must ignore that shared voltage; see the difference amplifier in <a href="operational-amplifiers.html">The Operational Amplifier</a>.</p>
+  </section>
+
+  <section id="sensors">
+    <h2>Bridges with Resistive Sensors</h2>
+    <p>A resistive sensor is a resistor whose value follows a physical quantity. Four common ones:</p>
+    <div class="tw"><table>
+      <tr><th>Sensor</th><th>Measures</th><th>Resistance law</th><th>Size of change</th></tr>
+      <tr><td>Strain gauge</td><td>strain ε</td><td>\(R = R_0(1 + \text{GF}\,\varepsilon)\)</td><td>below 1%</td></tr>
+      <tr><td>Resistance temperature detector (RTD)</td><td>temperature \(T\)</td><td>\(R \approx R_0(1+\alpha T)\)</td><td>about 0.4% per °C</td></tr>
+      <tr><td>NTC thermistor</td><td>temperature \(T\)</td><td>\(R = R_0\,e^{B(1/T - 1/T_0)}\)</td><td>about 4% per °C</td></tr>
+      <tr><td>Photoresistor</td><td>illuminance \(E\)</td><td>\(R \approx R_{10}(E/10\,\text{lx})^{-\gamma}\)</td><td>factors of many</td></tr>
+    </table></div>
+    <p><strong>Strain</strong> ε (the Greek letter epsilon) is the change of length divided by length; one microstrain (µε, with µ, mu, for one millionth) is \(10^{-6}\). The <strong>gauge factor</strong> GF is \((\Delta R/R)/\varepsilon\), near 2 for metal foil gauges. For an RTD made of platinum, such as the Pt1000 (1000 Ω at 0 °C), the temperature coefficient α (alpha) is about 0.00385 per °C, with \(T\) in degrees Celsius. NTC stands for negative temperature coefficient: the thermistor's resistance falls as it warms; in its law \(T\) and \(T_0\) are in kelvin, \(R_0\) is the resistance at \(T_0 = 298.15\,\text{K}\) (25 °C) and \(B\) is a constant of the part. A photoresistor's resistance falls with light; \(R_{10}\) is its value at 10 lux (lx) and γ (gamma) its slope on log axes. Photoresistors vary widely between parts and respond slowly.</p>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div class="controls" id="snsKinds"><span>Sensor:</span></div>
+      <div id="snsSliders"></div>
+      <svg id="snsPlot" class="wide" viewBox="0 0 460 300" role="img" aria-label="Sensor bridge output against the physical quantity, exact and linear approximation"></svg>
+      <dl class="readout" id="snsOut"></dl>
+      <figcaption>The sensor is \(R_3\); the three fixed arms are equal, and \(V_s = 2.50\,\text{V}\). The dashed line is the tangent at the balance point: a straight-line calibration. Compare how far from balance it holds for the four sensors. The thermistor departs quickly, mostly because its own law is exponential.</figcaption>
+    </figure>
+
+    <div class="example"><h3>A platinum thermometer</h3>
+      <p>A Pt1000 sensor is \(R_3\) in a bridge with three 1.00 kΩ arms and \(V_s = 2.50\,\text{V}\). Find the output at 60 °C, the linear estimate, and the temperature that an exact reading of the output implies.</p>
+      <figure><svg id="figRtd" class="sch narrow" viewBox="0 0 420 280" role="img" aria-label="Bridge with a Pt1000 sensor as R3 and three 1.00 kilohm arms"></svg><figcaption>A quarter bridge with a platinum sensor.</figcaption></figure>
+      <div class="sol">
+        <p>\(x = \alpha T = 0.00385 \cdot 60 = 0.2310\), so \(R_3 = 1231\,\Omega\).</p>
+        \[ V_o = 2.50\cdot\frac{0.2310}{4.462} = 129.4\,\text{mV} \]
+        \[ V_{o,\text{lin}} = \frac{V_s x}{4} = 144.4\,\text{mV} \]
+        <p>The linear estimate is 11.6% high (\(x/2\)). A calculation can invert the exact formula instead. Solve it for \(x\):</p>
+        \[ x = \frac{4V_o}{V_s - 2V_o} = \frac{4(0.1294)}{2.50 - 0.2588} = 0.231 \]
+        \[ T = x/\alpha = 60.0\,{}^\circ\text{C} \]
+        <p>The bridge's curvature is therefore a computation, not an error in the measurement. The sensor dissipates \(V_{R_3}^2/R_3 = (1.379)^2/1231 = 1.5\,\text{mW}\), which warms it slightly above its surroundings.</p>
+      </div>
+    </div>
+
+    <h3>Quarter, half and full bridges</h3>
+    <p>The name counts the arms that are sensors. In the formulas below all arms are nominally \(R\), and each active arm is \(R(1\pm x)\).</p>
+    <div class="def"><span class="tag">Equal-arm bridges</span>
+      \[ \text{quarter } (R_3): \quad V_o = V_s\,\frac{x}{4+2x} \approx \frac{V_s x}{4} \]
+      \[ \text{half } (R_1 \downarrow,\ R_3 \uparrow): \quad V_o = \frac{V_s x}{2} \]
+      \[ \text{full } (R_1, R_4 \downarrow,\ R_2, R_3 \uparrow): \quad V_o = V_s x \]
+    </div>
+    <p>The half bridge puts two gauges with opposite changes in one divider, for example on the two faces of a bending beam. The divider total stays \(2R\), so \(V_A = V_s(1+x)/2\) and the output is exactly linear. The full bridge does the same in both dividers with opposite phase, which doubles the output again. Where the two sensors go matters. Two arms of one divider add when they change in opposite directions; two arms in diagonally opposite positions (\(R_3\) and \(R_2\)) add when they change in the same direction; two arms that change alike within one divider cancel.</p>
+    <h3>Cancelling common changes</h3>
+    <p>That cancellation is the reason for the extra gauges. Suppose temperature multiplies every gauge resistance by \((1+t)\). Mount a <strong>dummy gauge</strong> on an unstressed piece of the same material and use it as \(R_1\), with the active gauge as \(R_3\):</p>
+    \[ V_A = V_s\,\frac{(1+x)(1+t)}{(1+t) + (1+x)(1+t)} \]
+    \[ V_A = V_s\,\frac{1+x}{2+x} \]
+    <p>The factor \((1+t)\) divides out exactly. The same happens in half and full bridges, where each divider holds two gauges at one temperature. The cancellation covers only what the two arms share: a gauge in sunlight and a dummy in shade are not compensated. Lead wire resistance is treated the same way, by arranging for equal lengths of wire to fall in adjacent arms.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="qhfSliders"></div>
+      <svg id="qhfPlot" class="wide" viewBox="0 0 460 300" role="img" aria-label="Output against strain for quarter, half and full bridges"></svg>
+      <div class="tw"><table id="qhfTable"></table></div>
+      <figcaption>Gauges of 350 Ω and GF = 2.10 with \(V_s = 5.00\,\text{V}\). Temperature is assumed to change each gauge by 20 parts per million per °C, a value chosen for the illustration. Set the strain to zero and raise the temperature: only the uncompensated quarter bridge reports a strain that is not there.</figcaption>
+    </figure>
+
+    <div class="example"><h3>A strain gauge in three arrangements</h3>
+      <p>Gauges of 350 Ω with GF = 2.10 see 800 µε (opposite in sign for gauges on the compressed face). The other arms are 350 Ω and \(V_s = 5.00\,\text{V}\). Find \(\Delta R\) and the output of each arrangement.</p>
+      <figure><svg id="figGauge" class="sch narrow" viewBox="0 0 420 280" role="img" aria-label="Full bridge of four strain gauges, two in tension and two in compression"></svg><figcaption>The full bridge: plus marks gauges in tension, minus marks gauges in compression.</figcaption></figure>
+      <div class="sol">
+        <p>\(x = \text{GF}\,\varepsilon = 2.10 \cdot 800\times 10^{-6} = 1.680\times10^{-3}\), and \(\Delta R = 350x = 0.588\,\Omega\).</p>
+        <p>Quarter: \(V_o = 5.00 \cdot x/(4+2x) = 2.098\,\text{mV}\). Half: \(5.00x/2 = 4.200\,\text{mV}\). Full: \(5.00x = 8.400\,\text{mV}\).</p>
+        <p>A 0.588 Ω change in 350 Ω is hard to read with an ohmmeter but gives millivolts from zero in the bridge.</p>
+      </div>
+    </div>
+    <details class="try"><summary>Quick question: two strain gauges under identical strain are placed in R<sub>1</sub> and R<sub>3</sub>. What is the output?</summary>
+      <p>Zero. Both resistances of the left divider change by the same factor, so \(V_A\) stays at \(V_s/2\). The bridge treats a strain shared by \(R_1\) and \(R_3\) as it treats temperature.</p>
+    </details>
+  </section>
+
+  <section id="detector">
+    <h2>What the Detector Sees</h2>
+    <p>A real detector has a finite resistance \(R_m\) and draws current from A and B. By <a href="thevenin-and-norton.html">Thevenin's theorem</a> the bridge, seen from those two terminals, is a voltage source \(V_{Th}\) in series with a resistance \(R_{Th}\). The voltage is the open-circuit output, \(V_{Th} = V_o\). For the resistance, replace the source with a short circuit. The top and bottom nodes become one node, \(R_1\) is then in parallel with \(R_3\), \(R_2\) with \(R_4\), and the two pairs are in series between A and B. The symbol ∥ means "in parallel with".</p>
+    <figure>
+      <svg id="figThev" class="sch wide" viewBox="0 0 520 230" role="img" aria-label="Left: bridge with the source shorted, showing R1 parallel R3 in series with R2 parallel R4 between A and B. Right: Thevenin source with detector Rm"></svg>
+      <figcaption>Left: the source replaced by a short, for \(R_{Th}\). Right: the equivalent circuit with the detector.</figcaption>
+    </figure>
+    <div class="def"><span class="tag">Thevenin equivalent of a bridge</span>
+      \[ V_{Th} = V_s\left(\frac{R_3}{R_1+R_3} - \frac{R_4}{R_2+R_4}\right) \]
+      \[ R_{Th} = (R_1\parallel R_3) + (R_2\parallel R_4) \]
+      \[ I_m = \frac{V_{Th}}{R_{Th}+R_m} \]
+      \[ V_m = V_{Th}\,\frac{R_m}{R_{Th}+R_m} \]
+    </div>
+    <p>The reduction of \(V_m\) below \(V_{Th}\) is <strong>loading</strong>. As a fraction of \(V_{Th}\) it is \(R_{Th}/(R_{Th}+R_m)\). A DMM on a DC voltage range typically has \(R_m = 10\,\text{M}\Omega\), and the loading of a kilohm bridge is a few parts in ten thousand. A current meter of low resistance is the other extreme: it reads nearly the short-circuit current \(V_{Th}/R_{Th}\). With equal arms \(R\), \(R_{Th} = R\).</p>
+    <details class="try"><summary>Quick question: does the detector resistance change the setting at which the bridge balances?</summary>
+      <p>No. \(I_m\) and \(V_m\) are zero exactly when \(V_{Th} = 0\). \(R_m\) changes only how large the reading is away from balance.</p>
+    </details>
+
+    <div class="example"><h3>Loading a bridge</h3>
+      <p>For the bridge of the first example (5.00 V; 1.20, 2.70, 1.80 and 3.30 kΩ), find the current and voltage of a 4.70 kΩ detector, and the voltage read by a 10 MΩ voltmeter.</p>
+      <figure><svg id="figLoadEx" class="sch narrow" viewBox="0 0 420 280" role="img" aria-label="The example bridge with a 4.70 kilohm resistor between A and B"></svg><figcaption>The first example's bridge with a resistor as detector.</figcaption></figure>
+      <div class="sol">
+        <p>\(V_{Th} = 0.250\,\text{V}\).</p>
+        \[ R_{Th} = \frac{(1.20)(1.80)}{3.00} + \frac{(2.70)(3.30)}{6.00} \]
+        \[ R_{Th} = 0.720 + 1.485 = 2.205\,\text{k}\Omega \]
+        \[ I_m = \frac{0.250}{2.205 + 4.70}\,\text{mA} = 36.21\,\mu\text{A} \]
+        \[ V_m = I_mR_m = 170.2\,\text{mV} \]
+        <p>The 4.70 kΩ detector reads 32% below the open-circuit value. The 10 MΩ voltmeter reads \(250\cdot 10\,000/(10\,002.2) = 249.94\,\text{mV}\).</p>
+      </div>
+    </div>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="loadSliders"></div>
+      <svg id="loadPlot" class="wide" viewBox="0 0 460 280" role="img" aria-label="Detector voltage and current as fractions of their largest values against detector resistance"></svg>
+      <dl class="readout" id="loadOut"></dl>
+      <figcaption>The same bridge with an adjustable detector. The voltage approaches \(V_{Th}\) for large \(R_m\), the current approaches \(V_{Th}/R_{Th}\) for small \(R_m\), and both are at one half when \(R_m = R_{Th}\).</figcaption>
+    </figure>
+    <div class="bench"><span class="tag">Bench note</span>The <a href="../labs/L3-bridges/index.html#solver">bridge solver</a> on the Lab 3 page gives all branch currents of a loaded bridge for any values.</div>
+  </section>
+
+  <section id="delta-wye">
+    <h2>The Delta-Wye Transformation</h2>
+    <p>Thevenin's theorem gives the detector current but not the current drawn from the source. That needs the whole loaded circuit, and it does not reduce: two resistors are in series only if the same current must pass through both, and in parallel only if they join the same two nodes. In a bridge with a detector resistance, A and B each connect three elements, so no two of the five resistors satisfy either test. <a href="node-and-mesh-analysis.html">Node voltages or mesh currents</a> solve it. The other way is to change the shape of part of the circuit without changing its behavior at the points where it connects.</p>
+    <p>Three resistors in a loop form a <strong>delta</strong>, written Δ (capital delta), also called a pi network. Three resistors meeting at a common node form a <strong>wye</strong> (Y), also called a tee. Both have three terminals a, b and c. Following Nilsson and Riedel, the delta resistors are \(R_a, R_b, R_c\), each opposite the terminal of the same letter, and the wye resistors are \(R_1, R_2, R_3\) at terminals a, b, c. In this section \(R_1, R_2, R_3\) are wye resistors, not bridge arms.</p>
+    <h3>Delta to wye</h3>
+    <p>The two networks are equivalent if every pair of terminals shows the same resistance, with the third terminal left open. In the wye, the open arm carries no current, so a pair shows two arms in series. In the delta, a pair shows one resistor in parallel with the series combination of the other two. With \(S = R_a+R_b+R_c\):</p>
+    \[ \text{a–b:}\quad R_1+R_2 = \frac{R_c(R_a+R_b)}{S} \]
+    \[ \text{b–c:}\quad R_2+R_3 = \frac{R_a(R_b+R_c)}{S} \]
+    \[ \text{c–a:}\quad R_3+R_1 = \frac{R_b(R_c+R_a)}{S} \]
+    <p>Add the first and third equations and subtract the second. The left side is \(2R_1\). On the right, \(R_cR_a + R_cR_b + R_bR_c + R_bR_a - R_aR_b - R_aR_c = 2R_bR_c\). The other two follow by the same step.</p>
+    <div class="def"><span class="tag">Delta to wye</span>
+      \[ R_1 = \frac{R_bR_c}{S} \quad R_2 = \frac{R_cR_a}{S} \quad R_3 = \frac{R_aR_b}{S} \]
+      \[ S = R_a+R_b+R_c \]
+      <p>A wye resistor is the product of the two delta resistors at its terminal, divided by the sum of all three.</p>
+    </div>
+    <h3>Wye to delta</h3>
+    <p>Form the sum of the products of the wye resistors in pairs:</p>
+    \[ P = R_1R_2 + R_2R_3 + R_3R_1 \]
+    \[ P = \frac{R_aR_bR_c\,(R_a + R_b + R_c)}{S^2} = \frac{R_aR_bR_c}{S} \]
+    <p>Dividing \(P\) by \(R_1 = R_bR_c/S\) leaves \(R_a\).</p>
+    <div class="def"><span class="tag">Wye to delta</span>
+      \[ R_a = \frac{P}{R_1}, \qquad R_b = \frac{P}{R_2}, \qquad R_c = \frac{P}{R_3} \]
+    </div>
+    <div class="def"><span class="tag">Three equal resistors</span>
+      \[ R_Y = \frac{R_\Delta}{3}, \qquad R_\Delta = 3R_Y \]
+    </div>
+    <p>Equal terminal resistances are enough here. A network of resistors with three terminals is fixed by three numbers, and the three pair measurements determine them, so the two networks draw the same currents for any voltages applied to a, b and c.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="dySliders"></div>
+      <svg id="dySch" class="sch narrow" viewBox="0 0 360 300" role="img" aria-label="Three resistors that move from a delta to a wye as the shape slider advances"></svg>
+      <div class="tw"><table id="dyTable"></table></div>
+      <figcaption>Move the shape slider from delta to wye. Each resistor keeps one end on its terminal while the other end moves to the center; the values shown switch from delta to wye at the midpoint, and the shapes in between are only a drawing. The table computes each terminal resistance from both networks. Make one delta resistor much larger than the others and see which wye resistor stays small.</figcaption>
+    </figure>
+    <details class="try"><summary>Quick question: which is larger, a wye resistor or any of the delta resistors it came from?</summary>
+      <p>The wye resistor is smaller than either of the two delta resistors in its numerator: \(R_1 = R_b\cdot R_c/S\), and \(R_c/S\) is less than 1.</p>
+    </details>
+
+    <h3>Reducing a bridge</h3>
+    <p>In a bridge, the two upper arms and the detector form a delta between the top node, A and B. Replacing it by a wye adds a center node and leaves one resistor in series with two parallel branches. The replacement hides the detector: compute node voltages A and B, which the transformation preserves, then return to the original circuit for the detector current.</p>
+    <div class="example"><h3>Source current and detector current by delta-wye</h3>
+      <p>A 10.0 V source feeds a bridge with upper arms 2.20 kΩ (to A) and 3.30 kΩ (to B), lower arms 1.20 kΩ (from A) and 5.60 kΩ (from B), and a 4.70 kΩ resistor between A and B. Find the source current and the current from A to B.</p>
+      <figure><svg id="figReduce" class="sch wide" viewBox="0 0 560 280" role="img" aria-label="Left: the bridge. Right: the upper delta replaced by a wye with center node n"></svg><figcaption>The upper delta (left) becomes a wye with center node n (right). Values are in kΩ.</figcaption></figure>
+      <div class="sol">
+        <p>\(S = 2.20+3.30+4.70 = 10.20\,\text{k}\Omega\). The wye resistors are</p>
+        \[ R_{top} = \frac{(2.20)(3.30)}{10.20} = 0.7118 \]
+        \[ R_{nA} = \frac{(2.20)(4.70)}{10.20} = 1.014 \]
+        \[ R_{nB} = \frac{(3.30)(4.70)}{10.20} = 1.521 \]
+        <p>in kΩ. The branches are \(1.014+1.20 = 2.214\) and \(1.521+5.60 = 7.121\,\text{k}\Omega\), in parallel \(1.689\,\text{k}\Omega\). The source sees \(0.7118 + 1.689 = 2.400\,\text{k}\Omega\), so</p>
+        \[ I_s = \frac{10.0}{2.400} = 4.166\,\text{mA} \]
+        \[ V_n = 10.0 - (4.166)(0.7118) = 7.035\,\text{V} \]
+        <p>Divide from n down each branch:</p>
+        \[ V_A = 7.035\cdot\frac{1.20}{2.214} = 3.813\,\text{V} \]
+        \[ V_B = 7.035\cdot\frac{5.60}{7.121} = 5.533\,\text{V} \]
+        <p>Back in the original bridge, \(I_m = (V_A - V_B)/R_m = -1.719/4.70 = -0.3658\,\text{mA}\): the current flows from B to A. Check Kirchhoff's current law (KCL) at node A: \((10.0-3.813)/2.20 = 2.812\,\text{mA}\) arrives from the top and 0.366 mA arrives from B, a total of \(3.178\,\text{mA}\). The lower arm carries \(3.813/1.20 = 3.178\,\text{mA}\) away.</p>
+      </div>
+    </div>
+    <div class="warn"><span class="tag">Caution</span>The transformation preserves what happens at the three terminals only. Currents and voltages inside the replaced network, including the detector current, must be found in the original circuit.</div>
+    <div class="bench"><span class="tag">Bench note</span>The <a href="../labs/L3-bridges/index.html#conv">delta and wye converter</a> on the Lab 3 page converts any three values in either direction, and the <a href="../projects/P1-dc.html#bridge">Design Project I page</a> treats the bridge as an instrument.</div>
+  </section>
+
+  <section class="summary nonum" id="summary">
+    <h2>Summary</h2>
+    <div class="tw"><table>
+      <tr><th>Quantity</th><th>Formula or definition</th></tr>
+      <tr><td>Bridge voltage, open</td><td>\(V_o = V_s\left[R_3/(R_1+R_3) - R_4/(R_2+R_4)\right]\)</td></tr>
+      <tr><td>Balance</td><td>\(R_1R_4 = R_2R_3\)</td></tr>
+      <tr><td>Wheatstone measurement</td><td>\(R_x = (R_2/R_1)R_3\)</td></tr>
+      <tr><td>Smallest visible change of \(R_3\)</td><td>\(\delta R_3 = \delta V (R_1+R_3)^2/(V_sR_1)\)</td></tr>
+      <tr><td>One changing arm</td><td>\(V_o = V_s\,rx/[(1+r)(1+r+x)]\)</td></tr>
+      <tr><td>Error of the linear form</td><td>\(x/(1+r)\), relative</td></tr>
+      <tr><td>Quarter, half, full (equal arms)</td><td>\(V_sx/(4+2x),\ V_sx/2,\ V_sx\)</td></tr>
+      <tr><td>Thevenin resistance</td><td>\(R_{Th} = R_1\parallel R_3 + R_2\parallel R_4\)</td></tr>
+      <tr><td>Delta to wye</td><td>\(R_1 = R_bR_c/(R_a+R_b+R_c)\), and cyclically</td></tr>
+      <tr><td>Wye to delta</td><td>\(R_a = (R_1R_2+R_2R_3+R_3R_1)/R_1\), and cyclically</td></tr>
+    </table></div>
+  </section>
+
+  <section class="nonum" id="exercises">
+    <h2>Exercises</h2>
+    <p>Arms are numbered as in the first figure: \(R_1\) over \(R_3\) on the left (node A), \(R_2\) over \(R_4\) on the right (node B), and \(V_o = V_A - V_B\).</p>
+    <ol class="exercises">
+      <li>\(V_s = 12.0\,\text{V}\), \(R_1 = 4.70\,\text{k}\Omega\), \(R_2 = 6.80\,\text{k}\Omega\), \(R_3 = 2.20\,\text{k}\Omega\), \(R_4 = 3.90\,\text{k}\Omega\). Find \(V_A\), \(V_B\) and \(V_o\).
+        <details><summary>Answer</summary><p>\(V_A = 12.0\cdot 2.20/6.90 = 3.826\,\text{V}\), \(V_B = 12.0\cdot3.90/10.70 = 4.374\,\text{V}\), \(V_o = -0.548\,\text{V}\).</p></details></li>
+      <li>A Wheatstone bridge with \(R_1 = 470\,\Omega\) and \(R_2 = 1.50\,\text{k}\Omega\) balances at \(R_3 = 826\,\Omega\). Find \(R_x\).
+        <details><summary>Answer</summary><p>\(R_x = (1500/470)(826) = 2636\,\Omega\).</p></details></li>
+      <li>All four arms are 10.0 kΩ, \(V_s = 9.00\,\text{V}\), and a handheld DMM across A and B resolves 0.1 mV. What is the smallest change of \(R_3\) that changes the reading, in ohms and in percent?
+        <details><summary>Answer</summary><p>\(\delta R_3 = (10^{-4})(20\,000)^2/(9.00\cdot 10\,000) = 0.444\,\Omega\), or 0.0044%.</p></details></li>
+      <li>A bridge powered with \(V_s = 5.00\,\text{V}\) has an output of 12.0 mV with both midpoints near 2.5 V. (a) What does a handheld DMM show between A and B on a 600.0 mV range and on a 6.000 V range? (b) An oscilloscope shows A and B on two channels, DC coupled at 500 mV per division. Can the difference be seen?
+        <details><summary>Answer</summary><p>(a) 12.0 mV on the millivolt range; 0.012 V on the volt range, which has only two significant digits. (b) No: 12 mV is 0.024 division, thinner than the trace. Lowering the volts per division moves the 2.5 V traces off the screen. Use the DMM, or amplify the difference.</p></details></li>
+      <li>For an equal-arm bridge with one active arm, what range of \(x\) keeps the linear formula within 0.5% of the exact one? What if \(r = 4\)?
+        <details><summary>Answer</summary><p>\(|x|/(1+r) \le 0.005\). For \(r = 1\), \(|x| \le 1.0\%\); for \(r = 4\), \(|x| \le 2.5\%\).</p></details></li>
+      <li>A sensor may have at most 1.00 V across it. Compare the linear outputs for \(x = 1\%\) with \(r = 1\) and \(r = 9\), and give the source voltage each needs.
+        <details><summary>Answer</summary><p>\(V_o = V_{\text{sen}}x\,r/(1+r)\). For \(r=1\): 5.0 mV with \(V_s = 2.00\,\text{V}\). For \(r=9\): 9.0 mV with \(V_s = 10.0\,\text{V}\).</p></details></li>
+      <li>A photoresistor has \(R_{10} = 20.0\,\text{k}\Omega\) and \(\gamma = 0.70\). It is \(R_3\), and the three other arms are 4.02 kΩ with \(V_s = 5.00\,\text{V}\). Find its resistance and \(V_o\) at 200 lx.
+        <details><summary>Answer</summary><p>\(R_3 = 20.0\cdot 20^{-0.70} = 2.456\,\text{k}\Omega\). \(V_o = 5.00\,[2.456/(4.02+2.456) - 0.5] = -0.604\,\text{V}\). The output is negative: more light lowers \(R_3\).</p></details></li>
+      <li>An NTC thermistor (10.0 kΩ at 25 °C, \(B = 3950\,\text{K}\)) is \(R_x\) in a bridge with \(R_1 = R_2\). It balances at \(R_3 = 6.53\,\text{k}\Omega\). Find the temperature.
+        <details><summary>Answer</summary><p>\(R_x = 6.53\,\text{k}\Omega\). \(1/T = 1/298.15 + \ln(0.653)/3950 = 0.003246\,\text{K}^{-1}\), so \(T = 308.1\,\text{K} = 34.9\,{}^\circ\text{C}\).</p></details></li>
+      <li>A quarter bridge with a GF = 2.10 gauge and fixed completion resistors has zero strain. The gauge resistance rises 0.10% from warming. What strain does the linear calibration report? What is reported with a dummy gauge in \(R_1\) at the same temperature?
+        <details><summary>Answer</summary><p>\(V_o = V_s\,(0.001)/(4.002)\), and the calibration computes \(\varepsilon = 4V_o/(V_s\text{GF}) = 476\,\mu\varepsilon\). With the dummy gauge \(V_o = 0\), so 0 µε.</p></details></li>
+      <li>\(V_s = 6.00\,\text{V}\), \(R_1 = 1.00\,\text{k}\Omega\), \(R_2 = 4.70\,\text{k}\Omega\), \(R_3 = 3.30\,\text{k}\Omega\), \(R_4 = 2.70\,\text{k}\Omega\). An ammeter of 100 Ω is connected from A to B. What does it read?
+        <details><summary>Answer</summary><p>\(V_{Th} = 6.00\,(3.30/4.30 - 2.70/7.40) = 2.415\,\text{V}\). \(R_{Th} = 0.767 + 1.715 = 2.482\,\text{k}\Omega\). \(I_m = 2.415/2.582 = 0.935\,\text{mA}\), flowing from A to B.</p></details></li>
+      <li>A delta has \(R_a = 10\,\text{k}\Omega\), \(R_b = 22\,\text{k}\Omega\), \(R_c = 33\,\text{k}\Omega\). Find the wye, and check one terminal pair.
+        <details><summary>Answer</summary><p>\(S = 65\,\text{k}\Omega\). \(R_1 = 11.17\), \(R_2 = 5.077\), \(R_3 = 3.385\,\text{k}\Omega\). Pair a–b: \(R_1+R_2 = 16.25\,\text{k}\Omega\), and \(33\parallel(10+22) = 16.25\,\text{k}\Omega\).</p></details></li>
+      <li>A bridge has upper arms 120 Ω (to A) and 180 Ω (to B), lower arms 270 Ω (from A) and 150 Ω (from B), and 300 Ω between A and B. Find the resistance seen by the source.
+        <details><summary>Answer</summary><p>\(S = 600\,\Omega\). Wye: top 36 Ω, to A 60 Ω, to B 90 Ω. Branches \(330\,\Omega\) and \(240\,\Omega\) in parallel give 138.9 Ω; total \(174.9\,\Omega\).</p></details></li>
+      <li>A Pt1000 bridge like that of the platinum thermometer example (\(V_s = 2.50\,\text{V}\), 1.00 kΩ arms) reads 50.0 mV. Find the temperature exactly and with the linear formula.
+        <details><summary>Answer</summary><p>\(x = 4(0.0500)/(2.50-0.100) = 0.08333\), \(T = 21.6\,{}^\circ\text{C}\). Linear: \(x = 4V_o/V_s = 0.0800\), \(T = 20.8\,{}^\circ\text{C}\).</p></details></li>
+    </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="bridges-and-delta-wye.js"></script>
+</body>
+</html>

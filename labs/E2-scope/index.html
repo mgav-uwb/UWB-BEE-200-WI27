@@ -56,21 +56,21 @@
   <section class="read" id="signal">
     <h2><span class="kind">Tutorial</span>1 · The numbers that describe a sinusoid</h2>
     <p>A sinusoidal voltage with a constant added to it is written with a cosine, with angular frequency ω (omega) and phase φ (phi):</p>
-    <p class="eq">v(t) = V<sub>dc</sub> + V<sub>p</sub> cos(ωt + φ)</p>
+    <p class="eq">v(t) = V<sub>off</sub> + V<sub>m</sub> cos(ωt + φ)</p>
     <div class="panel"><svg id="fig" class="fig" viewBox="0 0 640 312" role="img" aria-label="Sinusoid with its DC offset, peak amplitude, peak-to-peak amplitude, period and time shift labeled"></svg></div>
     <table>
       <tr><th>Symbol</th><th>Name</th><th>Meaning</th></tr>
-      <tr><td>V<sub>p</sub></td><td>peak amplitude</td><td>from the middle of the wave to a crest, in volts (V)</td></tr>
-      <tr><td>V<sub>pp</sub></td><td>peak-to-peak amplitude</td><td>from trough to crest, V<sub>pp</sub> = 2 V<sub>p</sub></td></tr>
-      <tr><td>V<sub>dc</sub></td><td>direct current (DC) offset</td><td>the mean value, the level the wave swings about</td></tr>
+      <tr><td>V<sub>m</sub></td><td>amplitude (peak value)</td><td>from the middle of the wave to a crest, in volts (V)</td></tr>
+      <tr><td>V<sub>pp</sub></td><td>peak-to-peak amplitude</td><td>from trough to crest, V<sub>pp</sub> = 2 V<sub>m</sub></td></tr>
+      <tr><td>V<sub>off</sub></td><td>direct current (DC) offset</td><td>the mean value, the level the wave swings about</td></tr>
       <tr><td>T</td><td>period</td><td>time for one cycle, in seconds (s)</td></tr>
       <tr><td>f</td><td>frequency</td><td>cycles per second, in hertz (Hz), f = 1/T</td></tr>
       <tr><td>ω (omega)</td><td>angular frequency</td><td>ω = 2πf, with π (pi), in radians per second (rad/s)</td></tr>
       <tr><td>φ (phi)</td><td>phase</td><td>angle at t = 0, in degrees or radians; it shifts the wave along the time axis</td></tr>
     </table>
     <div class="def"><span class="tag">Root mean square</span>
-      The root mean square (RMS) value is the DC voltage that would deliver the same average power to a resistor. For a sine with no offset, V<sub>rms</sub> = V<sub>p</sub> / √2 ≈ 0.7071 V<sub>p</sub>. With an offset, V<sub>rms</sub> = √(V<sub>dc</sub>² + V<sub>p</sub>²/2). The alternating current (AC) ranges of a digital multimeter (DMM) report the RMS value of the varying part only.</div>
-    <p>A function generator may ask for amplitude and offset, or for the high and low levels. They carry the same information: V<sub>pp</sub> = high − low and V<sub>dc</sub> = (high + low) / 2. A high level of 3 V with a low level of −1 V is 4 V<sub>pp</sub> with a 1 V offset.</p>
+      The root mean square (RMS) value is the DC voltage that would deliver the same average power to a resistor. For a sine with no offset, V<sub>rms</sub> = V<sub>m</sub> / √2 ≈ 0.7071 V<sub>m</sub>. With an offset, V<sub>rms</sub> = √(V<sub>off</sub>² + V<sub>m</sub>²/2). The alternating current (AC) ranges of a digital multimeter (DMM) report the RMS value of the varying part only.</div>
+    <p>A function generator may ask for amplitude and offset, or for the high and low levels. They carry the same information: V<sub>pp</sub> = high − low and V<sub>off</sub> = (high + low) / 2. A high level of 3 V with a low level of −1 V is 4 V<sub>pp</sub> with a 1 V offset.</p>
   </section>
 
   <section class="read" id="systems">

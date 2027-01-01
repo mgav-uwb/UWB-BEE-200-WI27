@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measurement and Uncertainty · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<style>
+  figure svg{width:100%}
+  figure svg.sch{max-width:400px}
+  figure svg.wide{max-width:600px}
+  figure svg.mid{max-width:480px}
+  figure .controls select{width:auto}
+  figure .controls input[type=text]{width:8em}
+  .drill{font:600 18px ui-monospace,Menlo,monospace;margin:8px 0}
+</style>
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>Measurement and Uncertainty</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>No instrument reports the exact value of a voltage or a resistance, and no resistor has exactly its printed value. A measured or calculated number is useful when it comes with a statement of how far from it the true value may be. The methods here give that statement for a meter reading, for a part with a tolerance, and for any quantity computed from them.</p>
+    <p><b>Before this chapter:</b> <a href="circuit-variables.html">Voltage, Current, Power and Resistance</a> and <a href="kirchhoffs-laws.html">Kirchhoff's Laws and Simple Resistive Circuits</a> (series and parallel resistors, the voltage divider). Derivatives from calculus.</p>
+    <p><b>After this chapter you can:</b></p>
+    <ul>
+      <li>find the uncertainty of a multimeter reading from its accuracy specification, and choose the range that makes it smallest;</li>
+      <li>report a value and its uncertainty with a matching number of digits;</li>
+      <li>separate systematic from random error, correct the first and reduce the second by averaging;</li>
+      <li>carry uncertainties through a sum, a product, a quotient or a power, by worst case and by root-sum-square;</li>
+      <li>decide whether a measurement and a prediction agree;</li>
+      <li>record data so that the result can be reproduced.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <section id="value">
+    <h2>A Value and Its Uncertainty</h2>
+    <p>A <strong>measurement result</strong> has three parts: a number, a unit, and an <strong>uncertainty</strong>, the half-width of the interval in which the true value is expected to lie. It is written as</p>
+    \[ R = 4.71 \pm 0.04\,\text{k}\Omega \]
+    <p>where \(\Omega\) (the Greek capital letter omega) is the ohm. The statement says that the resistance is believed to lie between 4.67 and 4.75 kΩ. Without the ±0.04 kΩ, a reader cannot tell whether a prediction of 4.70 kΩ is confirmed or contradicted.</p>
+    <p>The <strong>error</strong> of a measurement is the measured value minus the true value. It is not known, since the true value is not known. The uncertainty is a bound or an estimate for the size of the error, and it can be worked out from what is known about the instrument and the method.</p>
+    <div class="def"><span class="tag">Absolute and relative uncertainty</span>
+      For a quantity \(x\) with absolute uncertainty \(u_x\) (same unit as \(x\)), the relative uncertainty δ (delta) has no unit and is usually written in percent:
+      \[ \delta_x = \frac{u_x}{|x|} \]
+    </div>
+    <p>For the resistance above, \(\delta_R = 0.04 / 4.71 = 0.0085\), or 0.85%. An uncertainty of 10 mV is small on a 12 V supply (0.083%) and large on a 30 mV signal (33%).</p>
+
+    <h3>Accuracy, precision and resolution</h3>
+    <p>Three words describe different properties of a measuring system, and an instrument can be good in one and poor in another.</p>
+    <ul>
+      <li><strong>Accuracy</strong> is how close a reading is to the true value.</li>
+      <li><strong>Precision</strong> is how close repeated readings of the same quantity are to one another.</li>
+      <li><strong>Resolution</strong> is the smallest change the instrument can display: the value of one step, or <strong>count</strong>, of its last digit.</li>
+    </ul>
+    <figure>
+      <svg id="figTargets" class="wide" viewBox="0 0 460 210" role="img" aria-label="Four rows of repeated readings against a true value: tight and centered, tight and offset, scattered and centered, scattered and offset"></svg>
+      <figcaption>Twenty readings of one quantity by four instruments. The dashed line is the true value. Precision is the width of a cluster; accuracy is the distance of its points from the line.</figcaption>
+    </figure>
+    <p>A meter that shows 5.0237 V has a resolution of 0.1 mV. If its calibration has drifted, every reading may be 30 mV high: the digits are steady (precise), fine (high resolution) and wrong (inaccurate). Resolution limits accuracy from one side only, because a value cannot be known much better than the step in which it is shown.</p>
+    <details class="try"><summary>A kitchen scale displays grams to 0.1 g and always reads 5 g high. Which of the three properties are good?</summary>
+      <p>Resolution is fine (0.1 g). If the reading of the same object repeats, precision is good. Accuracy is poor by 5 g.</p></details>
+    <details class="try"><summary>Which is the better measurement: 100.0 ± 0.5 mV or 10.00 ± 0.20 V?</summary>
+      <p>Compare relative uncertainties: 0.5% against 2%. The first is better, although its absolute uncertainty in volts is far smaller only because the quantity is.</p></details>
+  </section>
+
+  <section id="specs">
+    <h2>Reading an Accuracy Specification</h2>
+    <p>The datasheet of a digital multimeter (DMM) states an accuracy for each function and range. The usual form is</p>
+    \[ \begin{gathered} \pm(\text{percent of reading} + \text{counts}) \\[4pt] \text{or} \\[4pt] \pm(\text{percent of reading} + \text{percent of range}) \end{gathered} \]
+    <p>The first term grows with the value measured, mostly from errors in the meter's voltage reference and input divider. The second is fixed for a given range, mostly offset and noise in the converter that turns the voltage into digits. <a href="inside-the-instruments.html">Inside the Instruments</a> describes that circuitry.</p>
+    <p>A <strong>4½-digit</strong> meter has four digits that run from 0 to 9 and a leading digit that shows only 0 or 1, so it displays up to 19999 counts. The resolution on a range is the range divided by 20000. The table below is a specification for a generic 4½-digit meter. The numbers are typical only; the real ones for the instrument in front of you are in its datasheet, which also states the conditions under which they hold (commonly one year since calibration and a room temperature near 23 °C).</p>
+    <div class="tw"><table id="specTable"></table></div>
+    <div class="def"><span class="tag">Uncertainty from a specification</span>
+      With reading \(x\), range \(X\), resolution \(q\) (one count), and specification ±(\(p\)% of reading + \(n\) counts):
+      \[ u = \frac{p}{100}\,|x| + n\,q \]
+      In the percent-of-range form, \(\pm(p\% + s\%\text{ of range})\), the second term is \((s/100)\,X\).
+    </div>
+
+    <div class="example">
+      <h3>The same voltage on two ranges</h3>
+      <p>The meter across a resistor reads 6.1250 V on the 20 V range. What is the uncertainty, and what would it be on the 200 V range?</p>
+      <figure>
+        <svg id="schEx1" class="sch" viewBox="0 0 320 200" role="img" aria-label="A DC source driving a resistor, with a voltmeter across the resistor"></svg>
+        <figcaption>A DMM set to direct current (DC) volts, connected in parallel with the resistor.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>20 V range: one count is 20 V / 20000 = 1 mV. With ±(0.05% + 3 counts),</p>
+        \[ \begin{aligned} u &= 0.0005 \times 6.125\,\text{V} + 3 \times 1\,\text{mV} \\ &= 3.1\,\text{mV} + 3\,\text{mV} = 6.1\,\text{mV} \end{aligned} \]
+        <p>The result is 6.125 ± 0.006 V, a relative uncertainty of 0.099%.</p>
+        <p>200 V range: one count is 10 mV, and the display shows 6.13 V (or 6.12 V).</p>
+        \[ \begin{aligned} u &= 0.0005 \times 6.13\,\text{V} + 3 \times 10\,\text{mV} \\ &= 3.1\,\text{mV} + 30\,\text{mV} = 33\,\text{mV} \end{aligned} \]
+        <p>The result is 6.13 ± 0.03 V, 0.54%: more than five times worse. Check: the percent-of-reading part is the same on both ranges, and the counts part grew by the factor of 10 between the ranges.</p>
+      </div>
+    </div>
+
+    <h3>Why the range matters</h3>
+    <p>The counts term is a fixed number of volts on a given range. A small reading on a large range is therefore a large relative uncertainty. The best range is the <strong>lowest one that does not overload</strong>. Automatic ranging selects it for you; a manually held range may not. When the input exceeds the range the meter shows an overload indication (often <code>OL</code>) in place of a number.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div class="controls">
+        <label>Function <select id="spFunc"><option value="V">DC voltage</option><option value="R">Resistance</option></select></label>
+        <label>Range <select id="spRange"></select></label>
+      </div>
+      <div id="spSlider"></div>
+      <p>Display: <span class="meter" id="spDisplay"></span></p>
+      <dl class="readout" id="spOut" aria-live="polite"></dl>
+      <svg id="spBand" class="wide" viewBox="0 0 460 90" role="img" aria-label="The reading with its uncertainty band"></svg>
+      <svg id="spPlot" class="wide" viewBox="0 0 460 290" role="img" aria-label="Relative uncertainty against the value measured, one curve per range"></svg>
+      <figcaption>Each curve is the relative uncertainty on one range of the generic meter. Set a value, then change the range by hand. Notice that the uncertainty is lowest near the top of a range and rises toward the left, where the counts term takes over.</figcaption>
+    </figure>
+    <div class="bench"><span class="tag">Bench note</span>Write down the range with every reading. It fixes the resolution and the counts term, so the uncertainty can be worked out later. The <a href="../labs/E1-equipment/index.html#meter">first equipment page</a> shows how the three meter functions connect to a circuit.</div>
+    <details class="try"><summary>On which side of 2 V is a 4½-digit meter's uncertainty smaller in percent: 1.9 V or 2.1 V?</summary>
+      <p>1.9 V, read on the 2 V range: 0.95 mV + 0.3 mV = 1.25 mV (0.066%). At 2.1 V the meter moves to the 20 V range: 1.05 mV + 3 mV = 4.05 mV (0.19%).</p></details>
+    <details class="try"><summary>Does a sixth displayed digit guarantee a smaller uncertainty?</summary>
+      <p>No. It improves the resolution. The percent-of-reading term is set by the reference and the divider, and the datasheet has to be read for it.</p></details>
+  </section>
+
+  <section id="digits">
+    <h2>Tolerance and Significant Digits</h2>
+    <p>A resistor marked 10.0 kΩ with 1% <strong>tolerance</strong> is specified to lie within 10.0 kΩ ± 100 Ω when it is made. Until it is measured, that tolerance is its uncertainty. It is a limit, not a description of how parts are spread inside it: a batch may cluster off center, and none of its parts need be near the nominal value.</p>
+    <div class="def"><span class="tag">Part with a tolerance</span>
+      \[ R = R_\text{nom}\,(1 \pm t), \qquad u_R = t\,R_\text{nom} \]
+      with \(t\) the tolerance as a fraction (0.01 for 1%).
+    </div>
+    <p>Capacitors and inductors often have 5%, 10% or 20% tolerances. Values also move with temperature. A resistor with a temperature coefficient of 100 parts per million per degree Celsius (ppm/°C) changes by 0.1% for a 10 °C rise.</p>
+    <p>Measuring a part replaces its tolerance by the meter's uncertainty, which is usually much smaller. A 10 kΩ resistor read on the 20 kΩ range has \(u = 0.001 \times 10\,000 + 3 \times 1 = 13\,\Omega\), or 0.13%, against 1% from its marking. The <a href="../tools/index.html#tolerance">tolerance calculator</a> gives the limits and the color bands of any value.</p>
+
+    <h3>Significant digits</h3>
+    <p>The <strong>significant digits</strong> of a number are its digits from the first nonzero one to the last one that carries information. 0.004070 has four: 4, 0, 7 and the final 0. Writing 4700 leaves the zeros ambiguous; 4.700 kΩ or 4.7 kΩ says which is meant.</p>
+    <ul>
+      <li><strong>Record</strong> every digit the instrument shows, including trailing zeros. A display of 3.300 V is not "3.3 V".</li>
+      <li><strong>Carry</strong> at least one extra digit through intermediate calculations, so that rounding does not add error.</li>
+      <li><strong>Report</strong> the uncertainty with one significant digit, or two when the first is 1, and round the value to the same decimal place.</li>
+    </ul>
+    <div class="def"><span class="tag">Rounding a result</span>
+      Round the uncertainty first; its last digit sets the last digit of the value.
+      \[ \begin{gathered} 7.48263 \pm 0.02718\,\text{V} \\[4pt] \rightarrow\; 7.48 \pm 0.03\,\text{V} \\[4pt] 152.637 \pm 0.1432\,\text{mA} \\[4pt] \rightarrow\; 152.64 \pm 0.14\,\text{mA} \end{gathered} \]
+    </div>
+    <p>The second digit after a leading 1 is kept because rounding 0.14 to 0.1 would change the uncertainty by almost a third. When no uncertainty is worked out, quote bench readings to four significant digits and handheld readings to three. The <a href="../tools/index.html#sig">significant-digits calculator</a> rounds any number.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <p class="drill" id="sgProblem" aria-live="polite"></p>
+      <div class="controls">
+        <label>Value <input type="text" id="sgValue" autocomplete="off"></label>
+        <label>± <input type="text" id="sgUnc" autocomplete="off" aria-label="Uncertainty"></label>
+        <button id="sgCheck">Check</button>
+        <button id="sgShow">Show answer</button>
+        <button id="sgNext">Next</button>
+      </div>
+      <p id="sgResult" aria-live="polite"></p>
+      <figcaption>Report each unrounded result by the rule above, in the unit shown. Trailing zeros count: when the uncertainty is 0.03, the value 2.5 must be typed 2.50.</figcaption>
+    </figure>
+    <details class="try"><summary>A calculation gives I = 2.4390243902 mA with an uncertainty of 0.0286 mA. What do you write?</summary>
+      <p>2.44 ± 0.03 mA.</p></details>
+    <details class="try"><summary>A 5% resistor is measured at 1.027 kΩ against a nominal 1.00 kΩ. Which uncertainty belongs to it now?</summary>
+      <p>The meter's: on the 2 kΩ range, 0.1% of 1027 Ω plus 3 counts of 0.1 Ω is 1.3 Ω, so ±0.0013 kΩ. The tolerance only said what to expect before measuring; 2.7% high is inside it.</p></details>
+  </section>
+
+  <section id="errors">
+    <h2>Systematic and Random Error</h2>
+    <p>Errors come in two kinds that need different treatment.</p>
+    <ul>
+      <li>A <strong>systematic</strong> error is the same each time the measurement is repeated: a calibration offset, the resistance of the test leads, the current drawn by the meter. Averaging leaves it unchanged. It can be removed by a correction if it is understood.</li>
+      <li>A <strong>random</strong> error differs from reading to reading: electrical noise, pickup from nearby equipment, the last digit flickering. Averaging reduces it.</li>
+    </ul>
+
+    <h3>Meter loading</h3>
+    <p>A voltmeter is a resistance, typically 10 MΩ (megohm, \(10^6\,\Omega\)), in parallel with whatever it measures. It draws a little current and so lowers the voltage it reads. The effect matters when the resistance of the circuit is not small compared with 10 MΩ.</p>
+    <div class="example">
+      <h3>A voltmeter on a high-resistance divider</h3>
+      <p>A 12.00 V source drives \(R_1 = 470\,\text{k}\Omega\) in series with \(R_2 = 680\,\text{k}\Omega\). What does a voltmeter with 10 MΩ input resistance read across \(R_2\), and how large is the loading error?</p>
+      <figure>
+        <svg id="schEx2" class="sch" viewBox="0 0 400 220" role="img" aria-label="Divider of 470 and 680 kilohms on 12 volts, with the 10 megohm voltmeter across the lower resistor"></svg>
+        <figcaption>The voltmeter's input resistance \(R_m\) is in parallel with \(R_2\).</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Without the meter, \(V_o = 12 \times 680/1150 = 7.096\,\text{V}\). With it, the lower resistance is</p>
+        \[ R_2 \parallel R_m = \frac{680 \times 10\,000}{680 + 10\,000}\,\text{k}\Omega = 636.7\,\text{k}\Omega \]
+        \[ V_m = 12\,\text{V} \times \frac{636.7}{470 + 636.7} = 6.904\,\text{V} \]
+        <p>The error is \((6.904 - 7.096)/7.096 = -2.7\%\). The meter's own accuracy on this reading is about 0.1%, so loading dominates. Check: \(R_1 \parallel R_2 = 277.9\,\text{k}\Omega\), and \(277.9/(10\,000 + 277.9) = 2.7\%\).</p>
+      </div>
+    </div>
+    <p>The check uses a general result: seen by the meter, the circuit has a resistance \(R_\text{th}\) (its <a href="thevenin-and-norton.html">Thevenin resistance</a>), and the reading is low by the fraction \(R_\text{th}/(R_m + R_\text{th})\). Multiplying the reading by \((R_m + R_\text{th})/R_m\) corrects it. The <a href="../labs/L1-resistance-dividers/index.html#loading">meter loading explorer</a> shows loading by voltmeters and ammeters.</p>
+
+    <h3>Lead resistance</h3>
+    <p>A two-wire ohmmeter measures the part together with its leads and contacts, typically a few tenths of an ohm. On 47.5 Ω, 0.35 Ω of leads reads 47.85 Ω, 0.74% high. Touch the leads together, record that reading, and subtract it (many meters have a relative or null button that does this). Below a few ohms the contacts vary too much for subtraction, and a <a href="../labs/L1-resistance-dividers/index.html#fourwire">four-wire measurement</a> is used.</p>
+
+    <h3>Random error and averaging</h3>
+    <p>Take \(N\) readings \(x_1, \dots, x_N\) under the same conditions. Their <strong>mean</strong> \(\bar{x}\) is the best estimate of the value, and their <strong>sample standard deviation</strong> \(s\) measures how widely single readings scatter. It estimates σ (sigma), the standard deviation of the noise itself.</p>
+    <div class="def"><span class="tag">Mean, standard deviation, standard error</span>
+      \[ \begin{gathered} \bar{x} = \frac{1}{N}\sum_{i=1}^{N} x_i \\[4pt] s = \sqrt{\frac{1}{N-1}\sum_{i=1}^{N}(x_i - \bar{x})^2} \\[4pt] u_{\bar{x}} = \frac{s}{\sqrt{N}} \end{gathered} \]
+      Σ (capital sigma) means "sum of". \(u_{\bar{x}}\) is the <strong>standard error of the mean</strong>.
+    </div>
+    <p>The factor \(\sqrt{N}\) follows from how independent random errors add. Their squares (variances) add, so the sum of \(N\) errors has standard deviation \(\sigma\sqrt{N}\), and dividing the sum by \(N\) gives \(\sigma/\sqrt{N}\). Four times as many readings halve the standard error; a hundred times as many reduce it tenfold.</p>
+    <p>About 68% of readings with normally distributed noise fall within one σ of the center and about 95% within two. An interval of ±2 standard errors is a common choice for the random part of an uncertainty.</p>
+
+    <div class="example">
+      <h3>Five readings of a noisy node</h3>
+      <p>A meter on the 2 V range reads the voltage at the output of a sensor circuit five times: 1.8342, 1.8348, 1.8339, 1.8345 and 1.8346 V. State the mean and its standard error.</p>
+      <figure>
+        <svg id="schEx3" class="sch" viewBox="0 0 340 200" role="img" aria-label="A source with series resistance driving the output node, read by a voltmeter"></svg>
+        <figcaption>The sensor modeled as a source with series resistance, read at its output node.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\(\bar{x} = 9.1720/5 = 1.83440\,\text{V}\). The deviations from the mean, in mV, are −0.2, 0.4, −0.5, 0.1 and 0.2. The sum of their squares is 0.50 mV².</p>
+        \[ \begin{gathered} s = \sqrt{\frac{0.50}{4}}\,\text{mV} = 0.35\,\text{mV} \\[4pt] u_{\bar{x}} = \frac{0.35}{\sqrt{5}}\,\text{mV} = 0.16\,\text{mV} \end{gathered} \]
+        <p>The mean is 1.8344 V with a random uncertainty (±2 standard errors) of 0.3 mV. The meter's specified uncertainty on this reading is 0.05% of 1.8344 V plus 3 counts of 0.1 mV, or 1.2 mV. That part is mostly systematic and does not shrink with more readings. Combined with the random part by root-sum-square (defined in the next section), it gives 1.3 mV, and the result is reported as 1.8344 ± 0.0013 V.</p>
+      </div>
+    </div>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="nsSliders"></div>
+      <div class="controls"><button id="nsNew">New readings</button></div>
+      <svg id="nsHist" class="wide" viewBox="0 0 460 250" role="img" aria-label="Histogram of the simulated readings, as deviations from the true value"></svg>
+      <svg id="nsMean" class="wide" viewBox="0 0 460 250" role="img" aria-label="Running mean of the readings against the number of readings averaged"></svg>
+      <dl class="readout" id="nsOut" aria-live="polite"></dl>
+      <figcaption>A simulated 4½-digit meter on the 2 V range reads a true voltage of 1.234567 V, with random noise and a fixed offset added. Raise the number of readings and watch the running mean settle: it settles on the true value plus the offset. Then set the noise to zero. Every reading is the same, and averaging cannot recover the digits below one count.</figcaption>
+    </figure>
+    <div class="bench"><span class="tag">Bench note</span>Bench meters can collect statistics (mean, standard deviation, minimum, maximum) over many readings, and oscilloscopes have an averaging mode for repetitive signals. Each input to the average must be a new sample: averaging a frozen display adds nothing.</div>
+    <details class="try"><summary>The standard error of 25 readings is 0.8 mV. How many readings bring it to 0.2 mV?</summary>
+      <p>A factor of 4 in standard error needs 16 times as many readings: 400.</p></details>
+    <details class="try"><summary>Can 10 000 averaged readings remove a 2 mV calibration offset?</summary>
+      <p>No. The offset is in every reading and therefore in the mean.</p></details>
+  </section>
+
+  <section id="propagation">
+    <h2>Carrying Uncertainty Through a Calculation</h2>
+    <p>A computed quantity \(f(x, y)\) inherits the uncertainties of its inputs. When each is small, \(f\) changes nearly linearly with them:</p>
+    \[ \Delta f \approx \frac{\partial f}{\partial x}\,\Delta x + \frac{\partial f}{\partial y}\,\Delta y \]
+    <p>where Δ (capital delta) marks a small change and \(\partial f/\partial x\) is the partial derivative, the derivative with respect to \(x\) with \(y\) held fixed. Two ways of combining the terms are in use.</p>
+    <div class="def"><span class="tag">Worst case and root-sum-square (RSS)</span>
+      \[ \begin{gathered} u_f^\text{wc} = \left|\frac{\partial f}{\partial x}\right| u_x + \left|\frac{\partial f}{\partial y}\right| u_y \\[4pt] u_f^\text{rss} = \sqrt{\left(\frac{\partial f}{\partial x} u_x\right)^2 + \left(\frac{\partial f}{\partial y} u_y\right)^2} \end{gathered} \]
+    </div>
+    <p>The <strong>worst case</strong> assumes every input is at its limit in the direction that moves \(f\) the same way. It is a guaranteed bound (to the linear approximation). The <strong>root-sum-square</strong> assumes the errors are independent, so that some cancel; it gives a typical size and is never larger than the worst case. It is not a guarantee.</p>
+
+    <h3>The four rules</h3>
+    <ul>
+      <li><strong>Sum or difference</strong>, \(f = x \pm y\): both derivatives have size 1, so <em>absolute</em> uncertainties combine: \(u_f = u_x + u_y\).</li>
+      <li><strong>Product</strong>, \(f = xy\): \(\Delta f \approx y\,\Delta x + x\,\Delta y\). Divide by \(f = xy\): \(\Delta f / f \approx \Delta x/x + \Delta y/y\). <em>Relative</em> uncertainties combine: \(\delta_f = \delta_x + \delta_y\).</li>
+      <li><strong>Quotient</strong>, \(f = x/y\): \(\Delta f/f \approx \Delta x/x - \Delta y/y\). The limits can take either sign, so again \(\delta_f = \delta_x + \delta_y\).</li>
+      <li><strong>Power</strong>, \(f = x^n\): \(\Delta f \approx n x^{n-1}\Delta x\), so \(\delta_f = |n|\,\delta_x\). A square doubles the relative uncertainty; a square root halves it.</li>
+    </ul>
+    <p>For root-sum-square, square the same terms, add, and take the root. The power rule is different from the product rule: in \(x^2\) the two factors are the same number with the same error, so nothing can cancel and \(\delta = 2\delta_x\) in both methods.</p>
+    <div class="warn"><span class="tag">Caution</span>A difference of two nearly equal values has a large relative uncertainty, because the absolute uncertainties add while the result is small. Measure such a voltage directly, with the meter's two leads across the part.</div>
+
+    <h3>The voltage divider</h3>
+    <p>For a source \(V_s\) with \(R_1\) above the output and \(R_2\) below it, write \(k = R_2/(R_1 + R_2)\), so \(V_o = k V_s\). By the product rule \(\delta_{V_o} = \delta_{V_s} + \delta_k\). The two resistors are not independent factors of \(k\), since \(R_2\) appears twice, so differentiate:</p>
+    \[ \frac{\partial k}{\partial R_2} = \frac{R_1}{(R_1+R_2)^2} \qquad \frac{\partial k}{\partial R_1} = \frac{-R_2}{(R_1+R_2)^2} \]
+    <p>Divide each by \(k\) and multiply by the resistor it belongs to. Both give a factor of size \(R_1/(R_1 + R_2) = 1 - k\):</p>
+    <div class="def"><span class="tag">Divider output</span>
+      \[ \begin{gathered} \delta_{V_o}^\text{wc} = \delta_{V_s} + (1-k)\left(\delta_{R_1} + \delta_{R_2}\right) \\[4pt] \delta_{V_o}^\text{rss} = \sqrt{\delta_{V_s}^2 + (1-k)^2\left(\delta_{R_1}^2 + \delta_{R_2}^2\right)} \end{gathered} \]
+    </div>
+    <p>A divider that keeps most of the source voltage (\(k\) near 1) is insensitive to its resistors; one that keeps little of it passes their full tolerances to the output. If both resistors are high by the same fraction, the ratio does not change at all.</p>
+
+    <div class="example">
+      <h3>Tolerance of a divider output</h3>
+      <p>The source is measured as 10.00 ± 0.01 V, \(R_1 = 22.1\,\text{k}\Omega\) and \(R_2 = 12.1\,\text{k}\Omega\), both 1%. Predict \(V_o\) with its uncertainty.</p>
+      <figure>
+        <svg id="schEx4" class="sch" viewBox="0 0 340 220" role="img" aria-label="Divider of 22.1 and 12.1 kilohms on 10 volts, output across the lower resistor"></svg>
+        <figcaption>A divider from E96 values (the series of 96 values per decade used for 1% resistors).</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\(k = 12.1/34.2 = 0.3538\), so \(V_o = 3.538\,\text{V}\) and \(1 - k = 0.6462\). The source has \(\delta_{V_s} = 0.1\%\).</p>
+        \[ \begin{aligned} \delta^\text{wc} &= 0.1\% + 0.6462 \times (1\% + 1\%) \\ &= 1.39\% \\[4pt] u &= 0.049\,\text{V} \end{aligned} \]
+        \[ \begin{aligned} \delta^\text{rss} &= \sqrt{0.1^2 + 0.6462^2 (1^2 + 1^2)}\,\% \\ &= 0.92\% \\[4pt] u &= 0.033\,\text{V} \end{aligned} \]
+        <p>Worst case: 3.54 ± 0.05 V. Root-sum-square: 3.54 ± 0.03 V. Check by direct substitution: \(R_1\) at 21.879 kΩ, \(R_2\) at 12.221 kΩ and the source at 10.01 V give 3.587 V, which is 0.049 V above nominal.</p>
+      </div>
+    </div>
+
+    <h3>Power from voltage and resistance</h3>
+    <p>For \(P = V^2/R\) the power and quotient rules give</p>
+    \[ \delta_P^\text{wc} = 2\,\delta_V + \delta_R \qquad \delta_P^\text{rss} = \sqrt{(2\delta_V)^2 + \delta_R^2} \]
+    <div class="example">
+      <h3>Power in a resistor, two ways</h3>
+      <p>The voltage across a 221 Ω, 1% resistor reads 5.015 V on the 20 V range. Find the power using the marked value, then using an ohmmeter reading of 220.8 Ω on the 2 kΩ range.</p>
+      <figure>
+        <svg id="schEx5" class="sch" viewBox="0 0 320 200" role="img" aria-label="A 5 volt source driving a 221 ohm resistor with a voltmeter across it"></svg>
+        <figcaption>Power delivered to the resistor is found from the voltage across it and its resistance.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Voltage: \(u_V = 0.0005 \times 5.015 + 3 \times 0.001 = 0.0055\,\text{V}\), so \(\delta_V = 0.11\%\).</p>
+        <p>Marked value: \(P = 5.015^2/221 = 113.8\,\text{mW}\), \(\delta_P = 2 \times 0.11 + 1 = 1.22\%\), so \(P = 113.8 \pm 1.4\,\text{mW}\).</p>
+        <p>Measured value: \(u_R = 0.001 \times 220.8 + 3 \times 0.1 = 0.52\,\Omega\), so \(\delta_R = 0.24\%\). Then \(P = 5.015^2/220.8 = 113.9\,\text{mW}\) with \(\delta_P = 0.22 + 0.24 = 0.46\%\): \(P = 113.9 \pm 0.5\,\text{mW}\). (Disconnect the resistor from the source to measure its resistance.)</p>
+        <p>Check: the two results differ by 0.1 mW, well inside the first uncertainty.</p>
+      </div>
+    </div>
+
+    <h3>Checking the rules by simulation</h3>
+    <p>A <strong>Monte Carlo</strong> calculation draws each part at random from within its tolerance, computes the result, and repeats many times. The histogram of results shows how worst case and root-sum-square relate to the spread. The simulation below assumes that every value inside a tolerance is equally likely, which real batches need not obey.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div class="controls">
+        <label>R<sub>1</sub> <select id="dvR1"></select></label>
+        <label>R<sub>2</sub> <select id="dvR2"></select></label>
+        <button id="dvNew">New parts</button>
+      </div>
+      <div id="dvSliders"></div>
+      <svg id="dvSch" class="sch" viewBox="0 0 340 220" role="img" aria-label="Voltage divider with the selected resistors"></svg>
+      <svg id="dvHist" class="wide" viewBox="0 0 460 260" role="img" aria-label="Histogram of simulated divider outputs with worst case and root-sum-square limits"></svg>
+      <dl class="readout" id="dvOut" aria-live="polite"></dl>
+      <figcaption>Five thousand simulated dividers on a 10 V source. Dashed red lines are the worst-case limits, dashed blue lines the root-sum-square limits. Notice that no trial passes the worst case, that a share of them falls outside the root-sum-square limits, and that making R<sub>2</sub> much larger than R<sub>1</sub> narrows the whole distribution.</figcaption>
+    </figure>
+    <details class="try"><summary>Two 1% resistors are in series. Is the sum 2% uncertain?</summary>
+      <p>No. Absolute uncertainties add, and then are divided by the larger total: the sum is 1% uncertain in the worst case.</p></details>
+    <details class="try"><summary>Which matters more in P = V²/R: 1% in V or 1% in R?</summary>
+      <p>The voltage, which counts twice.</p></details>
+    <details class="try"><summary>A current is found as I = (9.62 V − 9.48 V)/R from two readings each uncertain by 0.01 V. How good is the numerator?</summary>
+      <p>0.14 ± 0.02 V, or 14%, although each reading is good to about 0.1%.</p></details>
+  </section>
+
+  <section id="compare">
+    <h2>Comparing Measurement with Prediction</h2>
+    <p>The <strong>percent error</strong> of a measured value \(x_m\) against a predicted value \(x_p\) is</p>
+    \[ \text{percent error} = \frac{x_m - x_p}{x_p} \times 100\% \]
+    <p>(the <a href="../tools/index.html#error">percent error calculator</a> evaluates it). It says how far apart the two are, not whether that distance means anything. A 3% error is expected from 5% parts and is alarming for a calibrated meter on a precision reference. The sharper question is whether the difference \(d = x_m - x_p\) is explained by the uncertainties \(u_m\) of the measurement and \(u_p\) of the prediction.</p>
+    <div class="def"><span class="tag">Agreement test</span>
+      \[ u_\text{rss} = \sqrt{u_m^2 + u_p^2} \qquad u_\text{wc} = u_m + u_p \]
+      <ul>
+        <li>\(|d| \le u_\text{rss}\): the two <strong>agree</strong>.</li>
+        <li>\(u_\text{rss} \lt |d| \le u_\text{wc}\): <strong>marginal</strong>; possible, but check the method.</li>
+        <li>\(|d| \gt u_\text{wc}\): they <strong>disagree</strong>.</li>
+      </ul>
+    </div>
+    <p>A disagreement is information. Something in the model or the measurement is not as assumed: a wrong part, a loading or lead effect left out, a miswired node, a range or unit misread, or an uncertainty estimated too small. Widening the uncertainties until the values overlap is not a remedy.</p>
+
+    <div class="example">
+      <h3>Does the divider behave as predicted?</h3>
+      <p>The divider of the tolerance example is built, and its output reads 3.549 V on the 20 V range. Compare with the nominal prediction, then with a prediction from measured values: \(V_s = 10.000\,\text{V}\), \(R_1 = 22.04\,\text{k}\Omega\), \(R_2 = 12.140\,\text{k}\Omega\).</p>
+      <figure>
+        <svg id="schEx6" class="sch" viewBox="-20 0 400 220" role="img" aria-label="Divider of measured resistors with the voltmeter across the lower one"></svg>
+        <figcaption>The built circuit with measured values and the voltmeter in place.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Meter: \(u_m = 0.0005 \times 3.549 + 0.003 = 0.005\,\text{V}\).</p>
+        <p>Nominal prediction: \(3.538 \pm 0.033\,\text{V}\) (RSS). Then \(d = 0.011\,\text{V}\) (0.31%) and \(|d| \lt u_\text{rss} = 0.033\,\text{V}\): agreement, by a test that could not have detected much.</p>
+        <p>Measured values: \(V_p = 10.000 \times 12.140/34.180 = 3.552\,\text{V}\). The source is read on the 20 V range (\(u = 8\,\text{mV}\), 0.08%), \(R_1\) on the 200 kΩ range (\(u = 52\,\Omega\), 0.24%) and \(R_2\) on the 20 kΩ range (\(u = 15\,\Omega\), 0.12%). With \(1 - k = 0.645\),</p>
+        \[ \begin{aligned} \delta^\text{rss} &= \sqrt{0.08^2 + 0.645^2(0.24^2 + 0.12^2)}\,\% \\ &= 0.19\% \\[4pt] u_p &= 0.007\,\text{V} \end{aligned} \]
+        <p>Now \(d = -0.003\,\text{V}\) against \(u_\text{rss} = \sqrt{4.8^2 + 6.7^2}\,\text{mV} = 8.2\,\text{mV}\): agreement, by a test four times sharper. The sign of \(d\) is also expected: the 10 MΩ meter on a Thevenin resistance of 7.8 kΩ reads low by 0.08%, or 3 mV.</p>
+      </div>
+    </div>
+
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="cmSliders"></div>
+      <div class="controls">
+        <button id="cmSmall">Small percent error, disagrees</button>
+        <button id="cmLarge">Large percent error, agrees</button>
+      </div>
+      <svg id="cmLine" class="wide" viewBox="0 0 460 150" role="img" aria-label="Number line with the measured and predicted values and their uncertainty bands"></svg>
+      <dl class="readout" id="cmOut" aria-live="polite"></dl>
+      <figcaption>Two values with their uncertainty bands. Move one uncertainty at a time. The verdict changes although the percent error stays fixed.</figcaption>
+    </figure>
+    <details class="try"><summary>Can two values whose bands overlap still be marked marginal?</summary>
+      <p>Yes. Bands overlap when |d| is at most u_m + u_p, which includes the marginal interval.</p></details>
+    <details class="try"><summary>A student gets 0.02% error with 5% resistors and concludes that the parts are very accurate. What is wrong?</summary>
+      <p>The output of a divider depends on the ratio. Two resistors that are off by the same fraction give the nominal output, so the parts must be measured to know their values.</p></details>
+  </section>
+
+  <section id="notebook">
+    <h2>Recording Data</h2>
+    <p>A result can be reproduced, or a mistake traced, only if the notebook holds what was done. Memory does not supply the range or the part used an hour later.</p>
+    <div class="def"><span class="tag">What an entry holds</span>
+      <ul>
+        <li>Date, names, and a sketch of the circuit with every node where a meter was connected.</li>
+        <li>Each instrument by type and model, and its serial or bench number.</li>
+        <li>Settings: function, range, two-wire or four-wire, supply voltage and current limit.</li>
+        <li><strong>Raw readings first</strong>, with units and all displayed digits; computed values in a separate column, with the formula.</li>
+        <li>Nominal values and tolerances of the parts.</li>
+        <li>Anything unusual: a flickering digit, a warm part, a changed wire.</li>
+      </ul>
+    </div>
+    <figure>
+      <div class="tw"><table>
+        <tr><th>Quantity</th><th>Instrument, setting</th><th>Raw reading</th><th>Uncertainty</th><th>Reported</th></tr>
+        <tr><td>V<sub>s</sub></td><td>DMM 2, DC V, 20 V</td><td>10.000 V</td><td>0.008 V</td><td>10.000 ± 0.008 V</td></tr>
+        <tr><td>R<sub>1</sub> (out of circuit)</td><td>DMM 2, Ω, 200 kΩ</td><td>22.04 kΩ</td><td>0.052 kΩ</td><td>22.04 ± 0.05 kΩ</td></tr>
+        <tr><td>R<sub>2</sub> (out of circuit)</td><td>DMM 2, Ω, 20 kΩ</td><td>12.140 kΩ</td><td>0.015 kΩ</td><td>12.140 ± 0.015 kΩ</td></tr>
+        <tr><td>V<sub>o</sub></td><td>DMM 2, DC V, 20 V</td><td>3.549 V</td><td>0.005 V</td><td>3.549 ± 0.005 V</td></tr>
+      </table></div>
+      <figcaption>Entries for the divider of the comparison example.</figcaption>
+    </figure>
+    <p>Do not erase a reading that looks wrong. Strike it through with one line, note why, and write the new one below: the discarded value is often the clue to what happened.</p>
+    <details class="try"><summary>A page says "V = 3.5". What is missing?</summary>
+      <p>The unit, which voltage (between which nodes), the instrument and range, and the digits the display showed.</p></details>
+    <details class="try"><summary>Why keep the raw reading when a corrected value is computed from it?</summary>
+      <p>If the correction (lead resistance, loading) turns out to be wrong, the result can be recomputed without repeating the experiment.</p></details>
+  </section>
+
+  <section class="summary nonum" id="summary">
+    <h2>Summary</h2>
+    <div class="tw"><table>
+      <tr><th>Idea</th><th>Statement</th></tr>
+      <tr><td>Result</td><td>value ± uncertainty, with unit</td></tr>
+      <tr><td>Relative uncertainty</td><td>\(\delta_x = u_x/|x|\)</td></tr>
+      <tr><td>Accuracy, precision, resolution</td><td>closeness to truth; repeatability; smallest displayed step</td></tr>
+      <tr><td>Meter specification</td><td>\(u = (p/100)|x| + n\,q\), or \((p/100)|x| + (s/100)X\)</td></tr>
+      <tr><td>Part tolerance</td><td>\(u_R = t\,R_\text{nom}\)</td></tr>
+      <tr><td>Reporting</td><td>uncertainty to 1 digit (2 if it starts with 1); value to the same place</td></tr>
+      <tr><td>Voltmeter loading</td><td>reads low by \(R_\text{th}/(R_m + R_\text{th})\)</td></tr>
+      <tr><td>Averaging</td><td>standard error \(s/\sqrt{N}\); random error only</td></tr>
+      <tr><td>Sum, difference</td><td>absolute uncertainties combine</td></tr>
+      <tr><td>Product, quotient</td><td>relative uncertainties combine</td></tr>
+      <tr><td>Power \(x^n\)</td><td>\(\delta = |n|\,\delta_x\)</td></tr>
+      <tr><td>Divider</td><td>\(\delta_{V_o} = \delta_{V_s} + (1-k)(\delta_{R_1} + \delta_{R_2})\) (worst case)</td></tr>
+      <tr><td>Agreement</td><td>agree if \(|x_m - x_p| \le \sqrt{u_m^2 + u_p^2}\); disagree if it exceeds \(u_m + u_p\)</td></tr>
+    </table></div>
+  </section>
+
+  <section class="nonum" id="exercises">
+    <h2>Exercises</h2>
+    <p>Where a meter is needed, use the generic 4½-digit specification of this chapter's table unless another is given.</p>
+    <ol class="exercises">
+      <li>A 4½-digit meter on the 2 V range has 1.234567 V at its input and no error. What is its resolution, and what does it display?
+        <details><summary>Answer</summary><p>Resolution 2 V / 20000 = 0.1 mV. It displays 1.2346 V.</p></details></li>
+      <li>A DC supply reads 15.000 V on the 20 V range. Report the result and its relative uncertainty.
+        <details><summary>Answer</summary><p>u = 0.0005 × 15 + 3 × 0.001 = 0.0105 V, so 15.000 ± 0.011 V, 0.07%.</p></details></li>
+      <li>A signal near 150 mV can be read on the 200 mV or the 2 V range. Which setting do you choose, and what does each give?
+        <details><summary>Answer</summary><p>200 mV range: 150.00 ± 0.11 mV (0.075 mV + 3 × 0.01 mV = 0.105 mV, 0.07%). 2 V range: 0.1500 V ± 0.4 mV (0.075 mV + 3 × 0.1 mV = 0.375 mV, 0.25%). Choose 200 mV.</p></details></li>
+      <li>A meter specified as ±(0.02% of reading + 0.01% of range) reads 7.5000 V on its 10 V range. Find the uncertainty.
+        <details><summary>Answer</summary><p>0.0002 × 7.5 + 0.0001 × 10 = 0.0015 + 0.0010 = 0.0025 V.</p></details></li>
+      <li>A resistor banded 6.8 kΩ, 5% reads 7.170 kΩ on the 20 kΩ range. Is it within tolerance?
+        <details><summary>Answer</summary><p>Limits are 6.46 to 7.14 kΩ. The meter's uncertainty is 0.001 × 7170 + 3 × 1 = 10 Ω, so the resistance is between 7.160 and 7.180 kΩ: out of tolerance.</p></details></li>
+      <li>Report (a) 12.34567 ± 0.0483 V and (b) 4712.3 ± 37 Ω, in kΩ.
+        <details><summary>Answer</summary><p>(a) 12.35 ± 0.05 V. (b) 4.71 ± 0.04 kΩ.</p></details></li>
+      <li>At the bench, the shorted ohmmeter leads read 0.42 Ω and a 10.0 Ω, 1% resistor reads 10.37 Ω. What is the resistance, and what would you conclude without the correction?
+        <details><summary>Answer</summary><p>10.37 − 0.42 = 9.95 Ω, 0.5% below nominal and within 1%. Uncorrected, it appears 3.7% high and out of tolerance.</p></details></li>
+      <li>A 15.00 V source drives two 1.00 MΩ resistors in series. What does a 10 MΩ voltmeter read across one of them?
+        <details><summary>Answer</summary><p>1 MΩ in parallel with 10 MΩ is 0.9091 MΩ. The reading is 15 × 0.9091/1.9091 = 7.143 V, 4.8% below the 7.500 V of the unloaded divider.</p></details></li>
+      <li>Single readings scatter with s = 2.4 mV. How many must be averaged for a standard error of at most 0.3 mV?
+        <details><summary>Answer</summary><p>2.4/√N ≤ 0.3 gives √N ≥ 8, so N = 64.</p></details></li>
+      <li>A 1.50 kΩ, 1% resistor is in series with a 330 Ω, 5% resistor. Find the total with worst-case and RSS uncertainties.
+        <details><summary>Answer</summary><p>Total 1830 Ω. The absolute uncertainties are 15 Ω and 16.5 Ω. Worst case 31.5 Ω (1.7%): 1.83 ± 0.03 kΩ. RSS √(15² + 16.5²) = 22.3 Ω (1.2%): 1.83 ± 0.02 kΩ.</p></details></li>
+      <li>A current is found from the voltage across a 10.0 Ω, 1% resistor, which is 234.5 mV. Which voltage range is used, and what is the current with its worst-case uncertainty?
+        <details><summary>Answer</summary><p>234.5 mV overloads the 200 mV range, so the 2 V range is used: 0.2345 V, u = 0.117 mV + 0.3 mV = 0.42 mV (0.18%). I = 23.45 mA with δ = 0.18% + 1% = 1.18%, u = 0.28 mA: 23.5 ± 0.3 mA.</p></details></li>
+      <li>The two ends of a resistor are read with respect to ground on the 20 V range: 10.000 V and 9.850 V. (a) Give the voltage across the resistor. (b) What would the meter give with its leads across the resistor?
+        <details><summary>Answer</summary><p>(a) Uncertainties 8.0 mV and 7.9 mV add: 0.150 ± 0.016 V, 11%. (b) On the 200 mV range, 150.00 mV with 0.105 mV: 150.00 ± 0.11 mV, 0.07%.</p></details></li>
+      <li>A load draws 85.0 ± 0.4 mA at 12.00 ± 0.01 V. Find the power with worst-case and RSS uncertainties.
+        <details><summary>Answer</summary><p>P = 1.020 W. δ_V = 0.083%, δ_I = 0.47%. Worst case 0.55%: u = 5.7 mW, so 1.020 ± 0.006 W. RSS 0.48%: u = 4.9 mW, so 1.020 ± 0.005 W.</p></details></li>
+      <li>A prediction is 2.47 ± 0.04 mA and the measurement is 2.56 ± 0.02 mA. Give the percent error and the verdict of the agreement test.
+        <details><summary>Answer</summary><p>d = 0.09 mA, percent error 3.6%. u_wc = 0.06 mA, and d exceeds it: they disagree. Check the circuit, the part values and the loading before anything else.</p></details></li>
+    </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="measurement-and-uncertainty.js"></script>
+</body>
+</html>

@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First-Order Circuits · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<style>
+  figure svg{width:100%}
+  .sch{max-width:440px}
+  .sch.wide{max-width:520px}
+  @media (max-width:600px){ .sch.wide text{font-size:15px} }
+  .plotbox{max-width:680px}
+  .scroll{overflow-x:auto}
+  .values{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0}
+  .values label{display:flex;align-items:center;gap:6px}
+  .values input[type=text]{width:6.2em}
+  .drag{touch-action:pan-y;cursor:ew-resize}
+</style>
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>First-Order Circuits</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>A circuit with one capacitor or one inductor does not move to a new operating point instantly when a switch or a source changes. Its voltages and currents follow exponential curves set by one number, the time constant. This chapter derives those curves, gives a three-step method for writing them down without solving a differential equation each time, and shows how to read the time constant from a measured trace.</p>
+    <p><b>Before this chapter:</b> <a href="kirchhoffs-laws.html">Kirchhoff's laws</a>, <a href="thevenin-and-norton.html">Thevenin and Norton equivalents</a>, and <a href="capacitors-and-inductors.html">capacitors and inductors</a>.</p>
+    <p><b>After this chapter you can:</b></p>
+    <ul>
+      <li>decide whether a circuit is first order and find its time constant;</li>
+      <li>derive the natural and step responses of resistor-capacitor (RC) and resistor-inductor (RL) circuits;</li>
+      <li>write any voltage or current after a switching instant from its initial value, final value and time constant;</li>
+      <li>say which quantities can jump at a switching instant and which cannot;</li>
+      <li>predict the response to a square wave, whether or not the circuit has time to settle;</li>
+      <li>measure a time constant from an oscilloscope trace and account for the resistance of real parts.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <section id="order">
+    <h2>What Makes a Circuit First Order</h2>
+    <p>A resistor's voltage follows its current instant by instant. A capacitor and an inductor store energy, and their equations contain a rate of change:</p>
+    \[ i_C = C\,\frac{dv_C}{dt}, \qquad v_L = L\,\frac{di_L}{dt}. \]
+    <p>A circuit is <strong>first order</strong> when, after series and parallel combinations, it contains one energy-storage element: one capacitance or one inductance. Everything connected to that element is resistors and sources, so it can be replaced by its <a href="thevenin-and-norton.html">Thevenin equivalent</a>, a voltage source \(V_{Th}\) in series with a resistance \(R_{Th}\).</p>
+    <figure>
+      <svg id="schReduce" class="sch wide" viewBox="0 0 470 170" role="img" aria-label="A network of resistors and sources connected to a capacitor, and the equivalent circuit with a Thevenin source, a Thevenin resistance and the same capacitor"></svg>
+      <figcaption>Seen from the capacitor's terminals, any linear network of sources and resistors is one source and one resistance.</figcaption>
+    </figure>
+    <p>For a source that is constant after \(t = 0\), Kirchhoff's voltage law (KVL) around the reduced loop gives \(V_{Th} = R_{Th}\,i + v_C\). Substituting \(i = C\,dv_C/dt\),</p>
+    \[ R_{Th} C\,\frac{dv_C}{dt} + v_C = V_{Th}. \]
+    <p>With an inductor in place of the capacitor the same loop gives \(V_{Th} = R_{Th}\, i_L + L\,di_L/dt\), which rearranges to</p>
+    \[ \frac{L}{R_{Th}}\,\frac{di_L}{dt} + i_L = \frac{V_{Th}}{R_{Th}}. \]
+    <p>Both have the form</p>
+    <div class="def"><span class="tag">First-order differential equation</span>
+      \[ \tau\,\frac{dx}{dt} + x = x_f \]
+      \(x\) is the capacitor voltage or the inductor current, \(x_f\) is a constant set by the sources, and τ (tau) is the <strong>time constant</strong>, in seconds: \(\tau = R_{Th}C\) or \(\tau = L/R_{Th}\).
+    </div>
+    <p>The name refers to the highest derivative in the equation, the first. The equation needs one initial condition, the value of \(x\) just after the switching instant. That instant is taken as \(t = 0\); \(0^-\) is the moment just before it and \(0^+\) the moment just after it.</p>
+    <p>Counting parts on a schematic can mislead. Two capacitors in parallel, or two inductors in series, combine into one element, and the circuit stays first order. Two capacitors with a resistor between them do not combine, and the circuit is <a href="second-order-circuits.html">second order</a>, as is any circuit that keeps one inductor and one capacitor.</p>
+    <details class="try"><summary>Is a circuit with a 2.2 µF and a 4.7 µF capacitor connected directly in parallel first order? (µ is the Greek letter mu, micro.)</summary>
+      <p>Yes. The two share one voltage and act as a single 6.9 µF capacitor, so one initial condition describes them.</p>
+    </details>
+  </section>
+
+  <section id="natural">
+    <h2>The Natural Response</h2>
+    <p>The <strong>natural response</strong> is what the circuit does with stored energy and no independent source: a charged capacitor, or an inductor carrying current, left connected to resistance.</p>
+    <figure>
+      <svg id="schNatural" class="sch wide" viewBox="0 0 470 170" role="img" aria-label="A charged capacitor across a resistor, and an inductor carrying current in a loop with a resistor"></svg>
+      <figcaption>The two source-free first-order circuits, with the reference directions used in the derivations.</figcaption>
+    </figure>
+    <h3>RC circuit</h3>
+    <p>Let the capacitor hold \(v(0) = V_0\). Kirchhoff's current law (KCL) at the top node says that the current leaving through the capacitor plus the current leaving through the resistor is zero:</p>
+    \[ C\,\frac{dv}{dt} + \frac{v}{R} = 0. \]
+    <p><strong>Separate the variables</strong>, everything with \(v\) on one side and everything with \(t\) on the other:</p>
+    \[ \frac{dv}{v} = -\frac{dt}{RC}. \]
+    <p>Integrate from the initial state to a later time. The variables of integration are renamed \(u\) and \(s\) to keep them apart from the limits:</p>
+    \[ \int_{V_0}^{v(t)} \frac{du}{u} = -\frac{1}{RC}\int_0^t ds \quad\Longrightarrow\quad \ln\frac{v(t)}{V_0} = -\frac{t}{RC}. \]
+    <p>Take the exponential of both sides:</p>
+    <div class="def"><span class="tag">Natural response of an RC circuit</span>
+      \[ v(t) = V_0\,e^{-t/\tau}, \qquad \tau = RC, \qquad t \ge 0 \]
+    </div>
+    <p>Ohms times farads is (volts per ampere) times (coulombs per volt), which is coulombs per ampere, that is, seconds. A larger resistance lets less current out, and a larger capacitance holds more charge at the same voltage. Either one slows the discharge.</p>
+    <h3>How much is left</h3>
+    <p>After \(n\) time constants the fraction \(e^{-n}\) of the starting value remains, whatever the values of \(R\), \(C\) and \(V_0\).</p>
+    <div class="scroll"><table id="fractions"></table></div>
+    <p>The exponential never reaches zero. In practice a transient is treated as over after about five time constants, when less than 1% is left. Where a measurement resolves finer than that, wait longer.</p>
+    <h3>The initial slope</h3>
+    <p>Differentiating gives \(dv/dt = -(V_0/\tau)\,e^{-t/\tau}\), so the slope at \(t = 0\) is \(-V_0/\tau\). A straight line that starts at \(V_0\) with that slope reaches zero at exactly \(t = \tau\). The same holds from any point of the curve: the tangent drawn at time \(t_1\) reaches the final value at \(t_1 + \tau\).</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <p class="controls">
+        <button id="setFall" class="on" aria-pressed="true">discharging</button>
+        <button id="setRise" aria-pressed="false">charging</button>
+      </p>
+      <div id="setSliders"></div>
+      <svg id="setPlot" class="plotbox drag" viewBox="0 0 640 300" role="img" aria-label="Exponential curve with a movable time marker and the tangent at the marker"></svg>
+      <dl class="readout" id="setOut"></dl>
+      <figcaption>Drag on the plot, or use the slider, to move the time marker. The dashed tangent at the marker always meets the final value one time constant later. Compare what is left at 1, 2 and 3 time constants: each step multiplies it by the same factor.</figcaption>
+    </figure>
+    <h3>RL circuit</h3>
+    <p>Let the inductor carry \(i(0) = I_0\) around a loop of resistance \(R\). KVL gives</p>
+    \[ L\,\frac{di}{dt} + R\,i = 0 \quad\Longrightarrow\quad \frac{di}{i} = -\frac{R}{L}\,dt. \]
+    <p>The integration is the one above with \(R/L\) in place of \(1/(RC)\):</p>
+    <div class="def"><span class="tag">Natural response of an RL circuit</span>
+      \[ i(t) = I_0\,e^{-t/\tau}, \qquad \tau = \frac{L}{R}, \qquad t \ge 0 \]
+    </div>
+    <p>Here a larger resistance makes the transient <em>shorter</em>: it turns the stored energy \(\tfrac12 L i^2\) into heat faster. Henries divided by ohms is seconds.</p>
+    <details class="try"><summary>The resistance in an RC circuit and in an RL circuit is doubled. What happens to each time constant?</summary>
+      <p>\(\tau = RC\) doubles. \(\tau = L/R\) is halved.</p>
+    </details>
+
+    <div class="example">
+      <h3>A capacitor discharging through a resistor</h3>
+      <p>A 22 µF capacitor charged to 12 V is connected across a 47 kΩ resistor (Ω is the Greek letter omega, the ohm) at \(t = 0\). Find the time constant, the initial current, the voltage at 2 s, and the time at which the voltage reaches 1 V.</p>
+      <figure>
+        <svg id="schEx1" class="sch" viewBox="0 0 380 170" role="img" aria-label="12 volt source, switch, 22 microfarad capacitor and 47 kilohm resistor"></svg>
+        <figcaption>The switch moves at \(t = 0\) from the source to the resistor.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\(\tau = RC = 47\,\text{k}\Omega \times 22\,\mu\text{F} = 1.034\,\text{s}\).</p>
+        <p>The capacitor voltage is still 12 V at \(0^+\), so the current is \(12\,\text{V}/47\,\text{k}\Omega = 255.3\,\mu\text{A}\).</p>
+        <p>\(v(2\,\text{s}) = 12\,e^{-2/1.034} = 1.734\,\text{V}\).</p>
+        <p>Set \(12\,e^{-t/\tau} = 1\) and take the natural logarithm: \(t = \tau \ln 12 = 2.569\,\text{s}\).</p>
+        <p><b>Check:</b> 2.569 s is about 2.5 time constants, and the table puts the remainder between 13.5% (2τ) and 5% (3τ). One volt out of twelve is 8.3%.</p>
+      </div>
+    </div>
+
+    <div class="example">
+      <h3>Opening a switch on an inductor</h3>
+      <p>A 6 V source feeds a 33 mH inductor through 150 Ω. A 2.2 kΩ resistor is connected across the inductor. The switch in series with the source has been closed for a long time and opens at \(t = 0\). Find the inductor current and the voltage across the inductor for \(t > 0\).</p>
+      <figure>
+        <svg id="schEx2" class="sch" viewBox="0 0 400 180" role="img" aria-label="6 volt source, 150 ohm resistor, switch, 33 millihenry inductor in parallel with a 2.2 kilohm resistor"></svg>
+        <figcaption>After the switch opens, the inductor's current has only the 2.2 kΩ resistor to flow through.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Before the switch opens the current is constant, so \(v_L = 0\). The inductor is a short circuit, no current flows in the 2.2 kΩ resistor, and \(i_L(0^-) = 6/150 = 40\,\text{mA}\). The inductor current cannot jump, so \(I_0 = 40\,\text{mA}\).</p>
+        <p>After the switch opens the loop is the inductor and 2.2 kΩ: \(\tau = 33\,\text{mH}/2.2\,\text{k}\Omega = 15\,\mu\text{s}\), and \(i_L(t) = 40\,e^{-t/15\,\mu\text{s}}\,\text{mA}\).</p>
+        <p>The same current now flows <em>upward</em> through the resistor, from the bottom node to the top node. With \(v_L\) positive at the top,</p>
+        \[ v_L(t) = -2.2\,\text{k}\Omega \times 40\,\text{mA}\; e^{-t/\tau} = -88\,e^{-t/15\,\mu\text{s}}\,\text{V}. \]
+        <p><b>Check:</b> \(L\,di_L/dt\) at \(0^+\) is \(33\,\text{mH} \times (-40\,\text{mA}/15\,\mu\text{s}) = -88\,\text{V}\). A 6 V circuit produces 88 V because the resistor that carries the current after switching is much larger than the one that set it.</p>
+      </div>
+    </div>
+    <div class="warn"><span class="tag">Caution</span>With no resistor across the inductor, opening the switch leaves the current no path. The voltage rises until something conducts: an arc at the switch contacts, or the breakdown of a transistor. Relay and motor drivers put a diode across the coil to give the current a path.</div>
+  </section>
+
+  <section id="step">
+    <h2>Step Response and the General Solution</h2>
+    <p>The <strong>step response</strong> is what the circuit does when a constant source is applied suddenly.</p>
+    <figure>
+      <svg id="schStep" class="sch wide" viewBox="0 0 470 180" role="img" aria-label="A source and switch driving a series resistor and capacitor, and a source and switch driving a series resistor and inductor"></svg>
+      <figcaption>The switch closes at \(t = 0\) and applies \(V_s\).</figcaption>
+    </figure>
+    <h3>RC circuit</h3>
+    <p>For \(t > 0\), KVL gives \(RC\,dv/dt + v = V_s\). Let \(v(0^+) = V_0\), which need not be zero. Separate the variables:</p>
+    \[ \frac{dv}{v - V_s} = -\frac{dt}{RC}. \]
+    <p>Integrate from \(V_0\) to \(v(t)\) on the left and from 0 to \(t\) on the right:</p>
+    \[ \ln\frac{v(t) - V_s}{V_0 - V_s} = -\frac{t}{RC} \quad\Longrightarrow\quad v(t) = V_s + (V_0 - V_s)\,e^{-t/RC}. \]
+    <p>For a capacitor that starts uncharged, \(v(t) = V_s\,(1 - e^{-t/\tau})\). The current is \(i = C\,dv/dt = \big((V_s - V_0)/R\big)\,e^{-t/\tau}\): largest at the start, when the whole difference between source and capacitor is across the resistor, and zero in the end.</p>
+    <h3>RL circuit</h3>
+    <p>KVL gives \(L\,di/dt + R\,i = V_s\). Divide by \(R\) and separate:</p>
+    \[ \frac{di}{i - V_s/R} = -\frac{R}{L}\,dt \quad\Longrightarrow\quad i(t) = \frac{V_s}{R} + \left(I_0 - \frac{V_s}{R}\right) e^{-tR/L}. \]
+    <p>The inductor voltage is \(v_L = L\,di/dt = (V_s - I_0 R)\,e^{-t/\tau}\): the part of the source voltage that the resistor does not yet take.</p>
+    <h3>One formula for all of them</h3>
+    <p>The two results have the same shape, and so do the natural responses, for which the final value is zero.</p>
+    <div class="def"><span class="tag">General solution, first order, constant sources</span>
+      \[ x(t) = x(\infty) + \big[x(0^+) - x(\infty)\big]\,e^{-t/\tau} \]
+      \(x(0^+)\) is the value just after switching, \(x(\infty)\) the value long after. If the switching happens at \(t = t_0\), replace \(t\) by \(t - t_0\) and \(0^+\) by \(t_0^+\).
+    </div>
+    <p>The formula holds for <strong>every</strong> voltage and current in a first-order circuit, not only for \(v_C\) and \(i_L\). Each resistor voltage or current is a constant plus a multiple of the source values and of the storage variable, so it changes with the same exponential and the same τ. Only its initial and final values differ.</p>
+    <p>The first term is the <strong>forced response</strong>, which the source maintains; the second is the transient, which dies out.</p>
+    <details class="try"><summary>A capacitor at 2 V is connected through a resistor to an 8 V source. What is its voltage after one time constant?</summary>
+      <p>\(8 + (2 - 8)e^{-1} = 5.79\,\text{V}\). The 63.2% applies to the <em>change</em>, 6 V, not to the final value.</p>
+    </details>
+    <h3 id="energy">Where the energy goes while charging</h3>
+    <p>Charge an uncharged capacitor to \(V_s\) through \(R\). The source voltage is constant, so the energy it delivers is</p>
+    \[ w_s = \int_0^\infty V_s\, i\,dt = V_s \int_0^\infty \frac{V_s}{R}\,e^{-t/RC}\,dt = C V_s^2. \]
+    <p>The capacitor ends with \(w_C = \tfrac12 C V_s^2\). The resistor dissipates</p>
+    \[ w_R = \int_0^\infty i^2 R\,dt = \frac{V_s^2}{R}\int_0^\infty e^{-2t/RC}\,dt = \frac12 C V_s^2. \]
+    <p>Half of the delivered energy is lost as heat, whatever the value of \(R\). A small resistance makes a large current for a short time; a large one makes a small current for a long time. Reducing the loss takes a different method of charging, such as raising the source voltage gradually or charging through an inductor in a switching converter.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="enSliders"></div>
+      <svg id="enBars" class="plotbox" viewBox="0 0 640 300" role="img" aria-label="Bar chart of energy delivered by the source, stored in the capacitor and dissipated in the resistor, for two resistances"></svg>
+      <dl class="readout" id="enOut"></dl>
+      <figcaption>A 100 µF capacitor charged from rest through two different resistors. Move the time slider: the circuit with the smaller resistor finishes first, and both end with the same three bars. Early on, far more of the delivered energy is in the resistor than in the capacitor.</figcaption>
+    </figure>
+  </section>
+
+  <section id="three-step">
+    <h2>The Three-Step Method</h2>
+    <p>The general solution needs three numbers. Each comes from a resistive circuit, with no differential equation.</p>
+    <h3>What can jump and what cannot</h3>
+    <p>A jump in capacitor voltage would make \(C\,dv_C/dt\) infinite, which takes an infinite current. A jump in inductor current would take an infinite voltage. Finite sources and resistances supply neither.</p>
+    <div class="def"><span class="tag">Continuity</span>
+      \[ v_C(0^+) = v_C(0^-), \qquad i_L(0^+) = i_L(0^-) \]
+    </div>
+    <p>Nothing else is protected. Capacitor current, inductor voltage, and every resistor voltage and current may change abruptly at a switching instant, and must be found again from the circuit at \(0^+\).</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <p class="controls">
+        <button id="jumpC" class="on" aria-pressed="true">series RC</button>
+        <button id="jumpL" aria-pressed="false">series RL</button>
+      </p>
+      <div id="jumpSliders"></div>
+      <svg id="jumpTop" class="plotbox" viewBox="0 0 640 210" role="img" aria-label="The source voltage and the continuous storage variable across the switching instant"></svg>
+      <svg id="jumpBottom" class="plotbox" viewBox="0 0 640 200" role="img" aria-label="The quantity that jumps at the switching instant"></svg>
+      <div class="scroll"><table id="jumpTable"></table></div>
+      <figcaption>The source steps from one level to another at \(t = 0\). The upper plot holds the quantity that cannot jump, the lower one a quantity that can. Set the two levels equal and every jump disappears; set the level after below the level before and watch the sign of the lower trace.</figcaption>
+    </figure>
+    <h3>The method</h3>
+    <ol class="steps">
+      <li><strong>Initial value.</strong> Draw the circuit as it was just before the switching. If it had been left alone for a long time, it is in direct current (DC) steady state: replace the capacitor by an open circuit, or the inductor by a short circuit, and find \(v_C(0^-)\) or \(i_L(0^-)\). By continuity this is also the value at \(0^+\). For any other quantity, draw the circuit just after switching with the capacitor replaced by a voltage source of value \(v_C(0^+)\), or the inductor by a current source of value \(i_L(0^+)\), and solve.</li>
+      <li><strong>Final value.</strong> Draw the circuit after the switching, again with the capacitor open or the inductor shorted, and solve.</li>
+      <li><strong>Time constant.</strong> In the circuit after the switching, remove the storage element, set the independent sources to zero (voltage sources become short circuits, current sources open circuits), and find the resistance \(R_{Th}\) between the element's terminals. Then \(\tau = R_{Th}C\) or \(\tau = L/R_{Th}\). With dependent sources, find \(R_{Th}\) with a test source, as in <a href="thevenin-and-norton.html">the Thevenin chapter</a>.</li>
+    </ol>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <p class="controls">
+        <button id="tsC" class="on" aria-pressed="true">capacitor</button>
+        <button id="tsL" aria-pressed="false">inductor</button>
+      </p>
+      <div class="values" id="tsInputs"></div>
+      <svg id="tsSch" class="sch wide" viewBox="0 0 440 240" role="img" aria-label="Two sources with their resistors, a selector switch, a resistor R3 and a capacitor or inductor"></svg>
+      <svg id="tsPlot" class="plotbox" viewBox="0 0 640 260" role="img" aria-label="The capacitor voltage or inductor current before and after the switch moves"></svg>
+      <dl class="readout" id="tsOut" aria-live="polite"></dl>
+      <figcaption>The switch has rested at contact a for a long time and moves to contact b at \(t = 0\). Edit any value (4.7k, 220n and 33m are accepted). Change \(R_1\) and see that it moves the initial value only; change \(R_2\) and see that it moves both the final value and τ.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>A load switched onto a charged capacitor</h3>
+      <p>A 15 V source charges a 4.7 µF capacitor through \(R_1 = 4.7\,\text{k}\Omega\), and has been connected for a long time. At \(t = 0\) a switch connects \(R_2 = 10\,\text{k}\Omega\) across the capacitor. Find \(v(t)\) and the current \(i_2(t)\) in \(R_2\).</p>
+      <figure>
+        <svg id="schEx3" class="sch" viewBox="0 0 400 180" role="img" aria-label="15 volt source, 4.7 kilohm resistor, 4.7 microfarad capacitor, and a switch that connects a 10 kilohm resistor across the capacitor"></svg>
+        <figcaption>The load \(R_2\) is connected at \(t = 0\).</figcaption>
+      </figure>
+      <div class="sol">
+        <p><b>Initial:</b> with the capacitor open, no current flows in \(R_1\), so \(v(0^+) = v(0^-) = 15\,\text{V}\).</p>
+        <p><b>Final:</b> with the capacitor open, \(R_1\) and \(R_2\) form a divider: \(v(\infty) = 15 \times 10/14.7 = 10.20\,\text{V}\).</p>
+        <p><b>Time constant:</b> with the source shorted, the capacitor sees \(R_1\) in parallel with \(R_2\), written \(R_1 \parallel R_2 = 3.197\,\text{k}\Omega\), so \(\tau = 3.197\,\text{k}\Omega \times 4.7\,\mu\text{F} = 15.03\,\text{ms}\).</p>
+        \[ v(t) = 10.20 + 4.80\,e^{-t/15.03\,\text{ms}}\,\text{V} \]
+        <p>\(R_2\) is across the capacitor, so \(i_2 = v/R_2 = 1.020 + 0.480\,e^{-t/15.03\,\text{ms}}\,\text{mA}\).</p>
+        <p><b>Check:</b> \(i_2\) jumps from 0 to 1.5 mA at \(t = 0\), which is allowed, while \(v\) stays at 15 V.</p>
+      </div>
+    </div>
+
+    <div class="example">
+      <h3>Shorting out a resistor in an RL circuit</h3>
+      <p>A 9 V source drives \(R_1 = 330\,\Omega\), \(R_2 = 680\,\Omega\) and a 47 mH inductor in series. The circuit has settled when a switch across \(R_2\) closes at \(t = 0\). Find \(i(t)\), the inductor voltage just after closing, and when the current reaches 20 mA.</p>
+      <figure>
+        <svg id="schEx4" class="sch" viewBox="0 0 400 200" role="img" aria-label="9 volt source, 330 ohm resistor, 680 ohm resistor with a switch across it, and a 47 millihenry inductor in series"></svg>
+        <figcaption>Closing the switch removes \(R_2\) from the loop.</figcaption>
+      </figure>
+      <div class="sol">
+        <p><b>Initial:</b> with the inductor shorted, \(i(0^-) = 9/(330 + 680) = 8.911\,\text{mA} = i(0^+)\).</p>
+        <p><b>Final:</b> \(R_2\) is shorted, so \(i(\infty) = 9/330 = 27.27\,\text{mA}\).</p>
+        <p><b>Time constant:</b> \(\tau = L/R_1 = 47\,\text{mH}/330\,\Omega = 142.4\,\mu\text{s}\).</p>
+        \[ i(t) = 27.27 - 18.36\,e^{-t/142.4\,\mu\text{s}}\,\text{mA} \]
+        <p>\(v_L(0^+) = 9 - 330 \times 8.911\,\text{mA} = 6.059\,\text{V}\), up from zero.</p>
+        <p>Set \(i(t) = 20\,\text{mA}\): \(e^{-t/\tau} = (27.27 - 20)/18.36\), so \(t = \tau \ln 2.525 = 131.9\,\mu\text{s}\).</p>
+        <p><b>Check:</b> \(L\,di/dt\) at \(0^+\) is \(47\,\text{mH} \times 18.36\,\text{mA}/142.4\,\mu\text{s} = 6.06\,\text{V}\).</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="sequences">
+    <h2>Sequential Switching and Square Waves</h2>
+    <p>When the circuit switches more than once, treat each interval as a new first-order problem. The storage variable at the end of one interval is the initial value of the next, because it cannot jump. The resistance, and with it τ, may differ from interval to interval.</p>
+    <div class="example">
+      <h3>Charge, then discharge before settling</h3>
+      <p>A 0.68 µF capacitor at rest is connected to 10 V through 15 kΩ at \(t = 0\). At \(t = 12\,\text{ms}\) the switch moves it from the source to a 33 kΩ resistor to ground. Find the voltage at 30 ms.</p>
+      <figure>
+        <svg id="schEx5" class="sch" viewBox="0 0 400 190" role="img" aria-label="A 10 volt source with 15 kilohms, a selector switch, a 0.68 microfarad capacitor, and a 33 kilohm resistor to ground"></svg>
+        <figcaption>Position a from 0 to 12 ms, position b afterwards.</figcaption>
+      </figure>
+      <div class="sol">
+        <p><b>First interval:</b> \(\tau_1 = 15\,\text{k}\Omega \times 0.68\,\mu\text{F} = 10.2\,\text{ms}\), and \(v(12\,\text{ms}) = 10\,(1 - e^{-12/10.2}) = 6.916\,\text{V}\). The capacitor has not finished charging.</p>
+        <p><b>Second interval:</b> \(v(t_0) = 6.916\,\text{V}\), \(v(\infty) = 0\), \(\tau_2 = 33\,\text{k}\Omega \times 0.68\,\mu\text{F} = 22.44\,\text{ms}\).</p>
+        \[ v(t) = 6.916\, e^{-(t - 12\,\text{ms})/22.44\,\text{ms}}\,\text{V}, \qquad v(30\,\text{ms}) = 3.101\,\text{V}. \]
+        <p><b>Check:</b> the second interval lasts 18 ms, 0.80 of \(\tau_2\), so a little under half of 6.916 V should remain.</p>
+      </div>
+    </div>
+    <h3>Square-wave drive</h3>
+    <p>A function generator's square wave switches between two levels, \(V_{hi}\) and \(V_{lo}\), every half period \(T/2\). Each half period is one step response.</p>
+    <p>If \(T/2\) is at least about \(5\tau\), each step starts from a settled circuit: the capacitor voltage goes from one level all the way to the other, and the picture on the oscilloscope is the single step response, repeated.</p>
+    <p>If \(T/2\) is shorter, the capacitor turns around before it arrives. Starting from rest, the turning points creep upward cycle after cycle until each cycle repeats the one before. In that <strong>periodic steady state</strong> let the voltage be \(V_1\) at the start of a high half and \(V_2\) at its end, and write \(a = e^{-T/(2\tau)}\). The two half periods give</p>
+    \[ V_2 = V_{hi} + (V_1 - V_{hi})\,a, \qquad V_1 = V_{lo} + (V_2 - V_{lo})\,a. \]
+    <p>Solve the pair. With \(\Delta V = V_{hi} - V_{lo}\) (Δ is the Greek capital delta, a difference):</p>
+    <div class="def"><span class="tag">Periodic steady state, square wave with equal halves</span>
+      \[ V_2 = V_{lo} + \frac{\Delta V}{1 + a}, \qquad V_1 = V_{lo} + \frac{a\,\Delta V}{1 + a}, \qquad V_2 - V_1 = \Delta V\,\frac{1 - a}{1 + a}, \qquad a = e^{-T/(2\tau)} \]
+    </div>
+    <p>The two turning points sit symmetrically about the average of the input. When \(T/2 \ll \tau\), only the nearly straight start of each exponential is used, the waveform is close to a triangle, and the peak-to-peak ripple is approximately</p>
+    \[ V_2 - V_1 \approx \Delta V\,\frac{T}{4\tau}. \]
+    <p>The capacitor voltage is then proportional to the running integral of the input's departure from its average. <a href="active-filters.html">An op amp integrator</a> does the same with a much larger output.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="sqSliders"></div>
+      <p class="controls">
+        <button id="sqLong">T/2 = 6 τ</button>
+        <button id="sqShort">T/2 = 0.2 τ</button>
+      </p>
+      <svg id="sqPlot" class="plotbox" viewBox="0 0 640 300" role="img" aria-label="Square wave input and capacitor voltage from rest, with the steady state turning points"></svg>
+      <dl class="readout" id="sqOut"></dl>
+      <figcaption>The capacitor starts at 0 V and the input switches between 0 V and 4 V. The dashed lines are the steady-state turning points from the formulas above. Shorten the half period and show more periods: the ripple shrinks, but it takes more cycles to get there, about the same time measured in τ.</figcaption>
+    </figure>
+    <details class="try"><summary>With a very short half period, what does a DC voltmeter across the capacitor read?</summary>
+      <p>The average of the square wave, \((V_{hi} + V_{lo})/2\). The ripple is small and the meter averages what is left of it.</p>
+    </details>
+  </section>
+
+  <section id="measuring">
+    <h2>Measuring the Time Constant</h2>
+    <p>An oscilloscope shows \(x(t)\). Three constructions turn the trace into τ; all need the final value, read where the trace has gone flat.</p>
+    <ul>
+      <li><strong>63.2% point.</strong> τ is the time from the switching instant until the change is \(1 - e^{-1} = 63.2\%\) complete. It needs the switching instant and one reading.</li>
+      <li><strong>Initial slope.</strong> Extend the tangent at the start of the transient to the final value; it arrives τ later. This is quick to do by eye and the least accurate of the three, since a slope drawn on a screen is rough.</li>
+      <li><strong>Two points.</strong> Read \((t_1, x_1)\) and \((t_2, x_2)\) anywhere on the transient. The distance to the final value shrinks by \(e^{-(t_2 - t_1)/\tau}\) between them, so the switching instant does not need to be known.</li>
+    </ul>
+    <div class="def"><span class="tag">Two-point formula</span>
+      \[ \tau = \frac{t_2 - t_1}{\ln\dfrac{x(\infty) - x_1}{x(\infty) - x_2}} \]
+    </div>
+    <p>The two points should be well apart and still well short of the flat tail. Close together, the logarithm is near zero and a small reading error becomes a large error in τ. In the tail, \(x(\infty) - x\) is itself no bigger than the noise.</p>
+    <figure class="live">
+      <span class="tag">Interactive</span>
+      <div id="tpSliders"></div>
+      <p class="controls"><button id="tpNew">New trace</button> <button id="tpShow" aria-pressed="false">show the true τ</button></p>
+      <svg id="tpPlot" class="plotbox drag" viewBox="0 0 640 300" role="img" aria-label="Noisy charging trace with two movable readout points"></svg>
+      <dl class="readout" id="tpOut" aria-live="polite"></dl>
+      <figcaption>Drag either point along the trace, or use the sliders. Estimate τ with the points far apart, then bring them close together, then push both into the tail, and compare the range that the noise allows. Turn the noise to zero to check the formula.</figcaption>
+    </figure>
+    <p>A plot of \(\ln\,[x(\infty) - x(t)]\) against \(t\) is a straight line with slope \(-1/\tau\). With exported data, fit that line to many points; a curved plot means that the final value is wrong or the circuit is not first order.</p>
+    <h3>Real parts</h3>
+    <p>τ contains <em>all</em> the resistance that the storage element sees, including resistance that is not drawn as a resistor.</p>
+    <ul>
+      <li><strong>Generator output resistance</strong>, usually 50 Ω, is in series with the source. It adds to \(R\).</li>
+      <li><strong>Inductor winding resistance</strong> \(R_W\), the DC resistance of the wire, is in series with the inductance. In a series loop the resistance in \(\tau = L/R\) is the sum of the series resistor, the generator and the winding, and the final current is the source voltage divided by that sum. Once the current is steady, the coil's terminals still show \(i\,R_W\), not zero.</li>
+      <li><strong>Oscilloscope input and probe</strong> place a large resistance and a small capacitance (typically 10 to 20 pF with a times-ten probe, about 100 pF with a direct cable) across the measured points. They matter when \(C\) is very small or \(R\) very large.</li>
+      <li><strong>Tolerance.</strong> A 5% capacitor and a 1% resistor allow τ to differ from the marked product by about 6%. An electrolytic capacitor may be off by 20% or more.</li>
+    </ul>
+    <div class="bench"><span class="tag">At the bench</span>Trigger on the edge of the square wave, pick the time per division so that the transient fills most of the screen, and set the volts per division so that it fills most of the height. Measure a coil's \(R_W\) with the ohmmeter before connecting it. <a href="../labs/L7-first-order/index.html">The Lab 7 page</a> has simulated RC and RL circuits on an oscilloscope screen and a bench for finding τ with cursors.</div>
+    <details class="try"><summary>A trace predicted from the resistor alone is consistently faster than the measured one. Name two likely causes.</summary>
+      <p>Resistance left out of τ raises τ in an RC circuit (the generator's 50 Ω), and so does capacitance above the marked value. In an RL circuit, added resistance makes the transient faster, so a slower trace points to the inductance.</p>
+    </details>
+  </section>
+
+  <section id="frequency">
+    <h2>Time Domain and Frequency Domain</h2>
+    <p>Drive the series RC circuit with a sinusoid instead of a step and take the output across the capacitor. The voltage divider rule with <a href="phasors-and-impedance.html">impedances</a> gives</p>
+    \[ \frac{\mathbf{V}_C}{\mathbf{V}_s} = \frac{1/(j\omega C)}{R + 1/(j\omega C)} = \frac{1}{1 + j\omega\tau}, \]
+    <p>where ω (omega) is the radian frequency, \(j\) the imaginary unit and \(\tau = RC\) the same time constant. The circuit is a low-pass filter. Its amplitude ratio \(1/\sqrt{1 + (\omega\tau)^2}\) falls to \(1/\sqrt2\) at the <strong>cutoff frequency</strong></p>
+    <div class="def"><span class="tag">One circuit, two descriptions</span>
+      \[ \omega_c = \frac1\tau, \qquad f_c = \frac{1}{2\pi\tau} \]
+      π (pi) is 3.14159…, \(f_c\) is in hertz. The same holds for the RL circuit with \(\tau = L/R\).
+    </div>
+    <p>A short time constant means a fast step response and a wide passband; a long one means a slow response and a low cutoff. A square wave whose half period is much longer than τ has its main frequencies well below \(f_c\) and passes almost unchanged. One whose half period is much shorter than τ lies above \(f_c\) and is reduced to the small triangle of the previous sections. <a href="frequency-response-and-filters.html">Frequency response and passive filters</a> develops the sinusoidal view, and <a href="s-domain.html">the s domain</a> obtains both views from one function.</p>
+    <figure>
+      <svg id="tfStep" class="plotbox" viewBox="0 0 640 230" role="img" aria-label="Step responses of two RC circuits with time constants of 20 and 200 microseconds"></svg>
+      <svg id="tfFreq" class="plotbox" viewBox="0 0 640 230" role="img" aria-label="Amplitude ratio against frequency for the same two circuits, with their cutoff frequencies"></svg>
+      <figcaption>Two RC circuits whose time constants differ by a factor of ten. The faster one (blue) also passes frequencies ten times higher.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>From a cutoff frequency to a step response</h3>
+      <p>A sine-wave sweep of an RC low-pass filter built with an 8.2 nF capacitor finds the output at \(1/\sqrt2\) of the input at 5.1 kHz. Find τ and the total series resistance, and predict the output 50 µs after a 0 V to 3 V step.</p>
+      <figure>
+        <svg id="schEx6" class="sch" viewBox="0 0 380 170" role="img" aria-label="Source, resistor R and 8.2 nanofarad capacitor with the output across the capacitor"></svg>
+        <figcaption>\(R\) includes the source's output resistance.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\(\tau = 1/(2\pi f_c) = 1/(2\pi \times 5.1\,\text{kHz}) = 31.21\,\mu\text{s}\).</p>
+        <p>\(R = \tau/C = 31.21\,\mu\text{s}/8.2\,\text{nF} = 3.806\,\text{k}\Omega\).</p>
+        <p>\(v(50\,\mu\text{s}) = 3\,(1 - e^{-50/31.21}) = 2.396\,\text{V}\).</p>
+        <p><b>Check:</b> 50 µs is 1.6 τ, between one time constant (63%) and two (86%) of 3 V.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="summary nonum" id="summary">
+    <h2>Summary</h2>
+    <div class="scroll"><table>
+      <tr><th>Idea</th><th>Result</th></tr>
+      <tr><td>First-order equation</td><td>\(\tau\,dx/dt + x = x_f\)</td></tr>
+      <tr><td>Time constant</td><td>\(\tau = R_{Th}C\) or \(\tau = L/R_{Th}\)</td></tr>
+      <tr><td>Natural response</td><td>\(v = V_0 e^{-t/\tau}\), \(i = I_0 e^{-t/\tau}\)</td></tr>
+      <tr><td>General solution</td><td>\(x(t) = x(\infty) + [x(0^+) - x(\infty)]\,e^{-t/\tau}\)</td></tr>
+      <tr><td>Continuity</td><td>\(v_C\) and \(i_L\) cannot jump</td></tr>
+      <tr><td>DC steady state</td><td>capacitor open, inductor short</td></tr>
+      <tr><td>Initial slope</td><td>\([x(\infty) - x(0^+)]/\tau\): the tangent reaches the final value after τ</td></tr>
+      <tr><td>Charging a capacitor from rest</td><td>source delivers \(CV^2\), half stored, half dissipated</td></tr>
+      <tr><td>Square wave, periodic steady state</td><td>\(V_2 - V_1 = \Delta V\,(1-a)/(1+a)\), \(a = e^{-T/(2\tau)}\)</td></tr>
+      <tr><td>Two-point measurement</td><td>\(\tau = (t_2 - t_1)/\ln\{[x(\infty)-x_1]/[x(\infty)-x_2]\}\)</td></tr>
+      <tr><td>Cutoff frequency</td><td>\(f_c = 1/(2\pi\tau)\)</td></tr>
+    </table></div>
+  </section>
+
+  <section class="nonum" id="exercises">
+    <h2>Exercises</h2>
+    <ol class="exercises">
+      <li>A 68 nF capacitor charged to 9 V discharges through 15 kΩ. Find τ and the voltage 3 ms after the start.
+        <details><summary>Answer</summary><p>\(\tau = 15\,\text{k}\Omega \times 68\,\text{nF} = 1.02\,\text{ms}\). \(v = 9\,e^{-3/1.02} = 0.475\,\text{V}\).</p></details></li>
+      <li>A 100 mH inductor carrying 25 mA is left in a loop with 470 Ω. Find τ, the time at which 5% of the current remains, and the energy dissipated from the start until the current is gone.
+        <details><summary>Answer</summary><p>\(\tau = 100\,\text{mH}/470\,\Omega = 212.8\,\mu\text{s}\). \(t = \tau \ln 20 = 637\,\mu\text{s}\). All the stored energy, \(\tfrac12 \times 0.1 \times 0.025^2 = 31.25\,\mu\text{J}\).</p></details></li>
+      <li>How many time constants must pass before a response is within 0.1% of its total change from the final value?
+        <details><summary>Answer</summary><p>\(e^{-t/\tau} = 0.001\) gives \(t/\tau = \ln 1000 = 6.91\).</p></details></li>
+      <li>A switch in an RC circuit closes. Which of these can jump: capacitor voltage, capacitor current, the voltage across a resistor, the charge on the capacitor, the energy stored in the capacitor?
+        <details><summary>Answer</summary><p>The capacitor current and the resistor voltage can. The voltage cannot, and the charge \(Cv\) and energy \(\tfrac12 Cv^2\) are fixed by the voltage, so neither can they.</p></details></li>
+      <li>A 330 nF capacitor is at −4 V when it is connected to an 8 V source through 2.2 kΩ. Write \(v(t)\), find when it passes through zero, and find the current just after connection.
+        <details><summary>Answer</summary><p>\(\tau = 726\,\mu\text{s}\). \(v(t) = 8 - 12\,e^{-t/726\,\mu\text{s}}\,\text{V}\). \(v = 0\) when \(e^{-t/\tau} = 2/3\): \(t = \tau \ln 1.5 = 294\,\mu\text{s}\). \(i(0^+) = 12/2200 = 5.45\,\text{mA}\).</p></details></li>
+      <li>A 20 V source in series with 12 kΩ feeds a node that has 18 kΩ to ground and an uncharged 10 µF capacitor to ground. The source is switched on at \(t = 0\). Find \(v_C(t)\).
+        <details><summary>Answer</summary><p>\(v_C(\infty) = 20 \times 18/30 = 12\,\text{V}\). \(R_{Th} = 12 \parallel 18 = 7.2\,\text{k}\Omega\), \(\tau = 72\,\text{ms}\). \(v_C = 12\,(1 - e^{-t/72\,\text{ms}})\,\text{V}\).</p></details></li>
+      <li>A 12 mA current source has 1.5 kΩ across it. At \(t = 0\) a switch connects, also across it, a branch of 470 Ω in series with a 22 mH inductor that carries no current before \(t = 0\). Find the inductor current and voltage for \(t > 0\).
+        <details><summary>Answer</summary><p>\(i(\infty) = 12 \times 1500/1970 = 9.137\,\text{mA}\). \(R_{Th} = 1500 + 470 = 1970\,\Omega\), \(\tau = 11.17\,\mu\text{s}\). \(i = 9.137\,(1 - e^{-t/\tau})\,\text{mA}\). \(v_L = L\,di/dt = 18\,e^{-t/\tau}\,\text{V}\), which at \(0^+\) is 12 mA × 1.5 kΩ.</p></details></li>
+      <li>A 1000 µF capacitor is charged from rest to 16 V through 8.2 Ω. How much energy does the source deliver, how much heats the resistor, and what is the peak resistor power?
+        <details><summary>Answer</summary><p>Source: \(CV^2 = 0.256\,\text{J}\). Resistor: half, 0.128 J. Peak power, at \(0^+\): \(16^2/8.2 = 31.2\,\text{W}\), far above the rating of a quarter-watt resistor, though only for a time of order \(\tau = 8.2\,\text{ms}\).</p></details></li>
+      <li>(Bench) A generator with 50 Ω output resistance drives 150 Ω in series with 220 nF. What τ will the oscilloscope show, how far off is a calculation from 150 Ω alone, and what is the highest square-wave frequency that gives five time constants per half period?
+        <details><summary>Answer</summary><p>\(\tau = 200\,\Omega \times 220\,\text{nF} = 44\,\mu\text{s}\). Using 150 Ω gives 33 µs, 25% low. \(T/2 \ge 220\,\mu\text{s}\), so \(f \le 2.27\,\text{kHz}\).</p></details></li>
+      <li>(Bench) On a discharge toward 0 V, cursors read 3.20 V at \(t = 20\,\mu\text{s}\) and 1.10 V at \(t = 85\,\mu\text{s}\). Find τ and the voltage at \(t = 0\).
+        <details><summary>Answer</summary><p>\(\tau = 65\,\mu\text{s}/\ln(3.20/1.10) = 60.9\,\mu\text{s}\). \(v(0) = 3.20\,e^{20/60.9} = 4.44\,\text{V}\).</p></details></li>
+      <li>(Bench) A 6 V supply is connected to 270 Ω in series with a 150 mH coil whose winding resistance is 63 Ω. After the current has settled, what does a multimeter read across the resistor and across the coil? What is τ? Neglect the supply's output resistance.
+        <details><summary>Answer</summary><p>\(i = 6/333 = 18.02\,\text{mA}\). Resistor: 4.865 V. Coil: 1.135 V, all of it across the winding resistance. \(\tau = 150\,\text{mH}/333\,\Omega = 450\,\mu\text{s}\).</p></details></li>
+      <li>A square wave from 0 V to 6 V at 2.5 kHz drives 10 kΩ in series with 100 nF. Find the turning points of the capacitor voltage in steady state and compare the ripple with the triangle approximation.
+        <details><summary>Answer</summary><p>\(\tau = 1\,\text{ms}\), \(T/2 = 0.2\,\text{ms}\), \(a = e^{-0.2} = 0.8187\). \(V_2 = 6/(1+a) = 3.299\,\text{V}\), \(V_1 = 6a/(1+a) = 2.701\,\text{V}\), ripple 0.598 V. Approximation: \(6 \times 0.4/4 = 0.600\,\text{V}\).</p></details></li>
+      <li>A 2.2 µF capacitor at rest is connected to 24 V through 56 kΩ. When it reaches 15 V a circuit disconnects the source and connects 1.2 kΩ across the capacitor. How long does the charging take, and how long after that does the voltage fall to 1 V?
+        <details><summary>Answer</summary><p>Charging: \(\tau_1 = 123.2\,\text{ms}\), \(15 = 24\,(1 - e^{-t/\tau_1})\), \(t = \tau_1 \ln(24/9) = 120.8\,\text{ms}\). Discharging: \(\tau_2 = 2.64\,\text{ms}\), \(t = \tau_2 \ln 15 = 7.15\,\text{ms}\).</p></details></li>
+      <li>An RL low-pass filter (output across the resistor) uses a 4.7 mH coil and must have a cutoff frequency of 12 kHz. What total series resistance is needed, and how long does its step response take to complete 95% of the change?
+        <details><summary>Answer</summary><p>\(\tau = 1/(2\pi \times 12\,\text{kHz}) = 13.26\,\mu\text{s}\). \(R = L/\tau = 354\,\Omega\), including the winding and source resistances. \(t = \tau \ln 20 = 39.7\,\mu\text{s}\).</p></details></li>
+    </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="first-order-circuits.js"></script>
+</body>
+</html>

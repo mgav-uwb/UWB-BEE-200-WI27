@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thevenin and Norton Equivalents · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<style>
+  figure svg{width:100%;max-width:440px}
+  figure svg.plot{max-width:560px}
+  .pair{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+  .pair > svg{flex:1 1 260px;max-width:340px;min-width:0}
+  .ladder{overflow-x:auto}
+  .ladder svg{display:block;margin:0 auto}
+  #llType{width:auto}
+  /* small screens: larger schematic text (plots and the scrolling ladder keep theirs) */
+  @media (max-width:560px){ figure svg:not(.plot):not(#stSvg) text{font-size:15.5px} }
+  .readout dd{overflow-wrap:anywhere}
+  @media (max-width:560px){ .readout{grid-template-columns:1fr} .readout dd{margin-bottom:4px} }
+</style>
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>Thevenin and Norton Equivalents</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>A circuit of sources and resistors, looked at from two of its terminals, can be replaced by one source and one resistor. This chapter shows why that is so, how to find the two numbers by calculation and by measurement, and what they say about loading, real instruments and power delivery.</p>
+    <p><b>Before this chapter:</b> <a href="kirchhoffs-laws.html">Kirchhoff's Laws and Simple Resistive Circuits</a> and <a href="node-and-mesh-analysis.html">Node Voltages, Mesh Currents and Superposition</a>.</p>
+    <p><b>After this chapter you can:</b></p>
+    <ul>
+      <li>draw the terminal current-voltage line of a linear circuit and place a load on it;</li>
+      <li>find a Thevenin or Norton equivalent, including for a circuit with dependent sources;</li>
+      <li>reduce a ladder circuit by source transformations;</li>
+      <li>measure an equivalent at the bench without shorting the output;</li>
+      <li>predict how much a source or an instrument loads a circuit;</li>
+      <li>choose a load for maximum power, and state what that choice costs in efficiency.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <section id="terminal-line">
+    <h2>The Terminal Line</h2>
+    <p>Pick two terminals, a and b, of a circuit. Whatever is connected there can learn about the circuit only through two quantities: the voltage \(v\) from a to b and the current \(i\) that leaves terminal a, passes through the attached element and returns to b. The relation between \(v\) and \(i\) is the circuit's <strong>terminal characteristic</strong>.</p>
+    <p>A circuit is <strong>linear</strong> when it contains independent sources, resistors and dependent sources whose values are proportional to some voltage or current. For such a circuit the terminal characteristic is a straight line. To see why, replace the load by an independent current source that draws the current \(i\). Superposition gives the terminal voltage as a sum of two parts:</p>
+    <ul>
+      <li>the internal independent sources on, the external source set to zero (an open circuit): the voltage is the <strong>open-circuit voltage</strong> \(v_{oc}\);</li>
+      <li>the internal independent sources off, the external source on: the circuit is now a resistance, call it \(R_{Th}\), and drawing \(i\) out of terminal a makes the voltage \(-R_{Th}\,i\). The \(\Omega\) (omega) used below is the ohm.</li>
+    </ul>
+    <p>Dependent sources stay on in both parts; they are proportional to something, so the second part is still proportional to \(i\). Adding the parts,</p>
+    \[ v = v_{oc} - R_{Th}\,i . \]
+    <p>Setting \(v = 0\) (a wire across the terminals) gives the <strong>short-circuit current</strong> \(i_{sc} = v_{oc}/R_{Th}\). Two points fix a line, so \(v_{oc}\) and \(i_{sc}\) describe everything a load can detect, however many parts the circuit has.</p>
+    <div class="def"><span class="tag">Terminal line</span>
+      <p>\[ v = v_{oc} - R_{Th}\,i, \qquad R_{Th} = \frac{v_{oc}}{i_{sc}} \]</p>
+    </div>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="tlSlider"></div>
+      <svg id="tlCircuit" viewBox="0 0 440 210" role="img" aria-label="A 12 volt source with resistors R1, R2 and R3 driving an adjustable load resistor between terminals a and b"></svg>
+      <svg id="tlPlot" class="plot" viewBox="0 0 520 300" role="img" aria-label="Terminal current against terminal voltage: the straight source line, the load line and the operating point"></svg>
+      <dl class="readout" id="tlOut"></dl>
+      <figcaption>Sweep the load from 10 Ω to 1 MΩ. The operating point (dark dot) leaves a trail that never departs from the blue line. Small loads sit near the short-circuit end, large loads near the open-circuit end.</figcaption>
+    </figure>
+
+    <h3>Load lines</h3>
+    <p>The load has its own characteristic. For a resistor it is \(i = v/R_L\), a line through the origin. Source and load share one \(v\) and one \(i\), so the circuit settles at the point that lies on both curves: the <strong>operating point</strong>. Drawing the two curves on the same axes and reading their intersection is the <strong>load line</strong> construction. The straight line of the source is traditionally called the load line when the other element is nonlinear, such as a diode or a transistor, because then the drawing replaces algebra that has no closed-form answer.</p>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="controls"><label>Load <select id="llType"><option value="led" selected>light-emitting diode (LED)</option><option value="r">resistor</option></select></label></div>
+      <div id="llSliders"></div>
+      <svg id="llPlot" class="plot" viewBox="0 0 520 300" role="img" aria-label="Source line and load curve with their intersection marked"></svg>
+      <dl class="readout" id="llOut"></dl>
+      <figcaption>The LED is modeled by an exponential curve with 10 mA at 2.0 V. Double the source voltage and watch how little the LED voltage changes compared with its current. Change \(R_{Th}\) and notice that the line pivots about the open-circuit voltage.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>A nonlinear load</h3>
+      <p>A source with \(v_{oc} = 6\,\text{V}\) and \(R_{Th} = 1\,\text{k}\Omega\) drives a device that obeys \(i = k v^2\) for \(v \ge 0\), with \(k = 0.5\,\text{mA/V}^2\). Find the operating point.</p>
+      <figure>
+        <svg id="exQuad" viewBox="0 0 360 200" role="img" aria-label="Thevenin source of 6 volts and 1 kilohm driving a nonlinear device"></svg>
+        <figcaption>The box marked N is the nonlinear device.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Both relations hold at once. With \(v\) in volts and \(i\) in milliamperes:</p>
+        \[ i = \frac{6 - v}{1} = 0.5\,v^2 \quad\Rightarrow\quad 0.5v^2 + v - 6 = 0 \]
+        \[ v = -1 + \sqrt{1 + 12} = 2.606\,\text{V}, \qquad i = 6 - 2.606 = 3.394\,\text{mA} \]
+        <p>The other root is negative and outside the range of the device model. Check: \(0.5 \times 2.606^2 = 3.394\,\text{mA}\).</p>
+      </div>
+    </div>
+
+    <details class="try"><summary>A terminal line is measured to be v = 9 V − (300 Ω) i. What are the intercepts?</summary>
+      <p>Open circuit: 9 V at 0 A. Short circuit: 0 V at 9 V / 300 Ω = 30 mA.</p></details>
+    <details class="try"><summary>Two circuits have the same terminal line. Can any measurement at a and b tell them apart?</summary>
+      <p>No. Every load sees the same \(v\) and \(i\) from both. A measurement inside the box (a temperature, a supply current) can differ.</p></details>
+  </section>
+
+  <section id="two-equivalents">
+    <h2>Thevenin and Norton Equivalents</h2>
+    <p>Any source with the same terminal line will do. The simplest is a voltage source \(V_{Th}\) in series with a resistance \(R_{Th}\): Kirchhoff's voltage law (KVL) around it gives \(v = V_{Th} - R_{Th}i\). Matching the line found above requires \(V_{Th} = v_{oc}\). This is the <strong>Thevenin equivalent</strong>.</p>
+    <p>Dividing the line by \(R_{Th}\) and solving for the current gives a second reading of the same equation,</p>
+    \[ i = \frac{V_{Th}}{R_{Th}} - \frac{v}{R_{Th}}, \]
+    <p>which is Kirchhoff's current law (KCL) for a current source \(I_N\) in parallel with \(R_{Th}\): the source supplies \(I_N\), the resistor takes \(v/R_{Th}\), and the remainder leaves terminal a. This is the <strong>Norton equivalent</strong>, with \(I_N = i_{sc}\). The resistance is the same in both.</p>
+    <figure>
+      <div class="pair">
+        <svg id="eqThev" viewBox="0 0 280 210" role="img" aria-label="Thevenin equivalent: voltage source V Th in series with R Th"></svg>
+        <svg id="eqNort" viewBox="0 0 280 210" role="img" aria-label="Norton equivalent: current source I N in parallel with R Th"></svg>
+      </div>
+      <figcaption>The two standard equivalents of one terminal line. The plus terminal of \(V_{Th}\) and the arrow of \(I_N\) both point toward terminal a.</figcaption>
+    </figure>
+    <div class="def"><span class="tag">Equivalents</span>
+      <p>\[ V_{Th} = v_{oc}, \qquad I_N = i_{sc}, \qquad V_{Th} = I_N R_{Th} \]</p>
+    </div>
+    <div class="warn"><span class="tag">Caution</span>Equivalent means equivalent at the two terminals only. The power dissipated inside the equivalent resistor is not the power dissipated inside the original circuit, and currents inside the original cannot be read from the equivalent.</div>
+
+    <div class="example">
+      <h3>Both equivalents of a three-resistor circuit</h3>
+      <p>Find the Thevenin and Norton equivalents at a and b, then the voltage across a \(1\,\text{k}\Omega\) load.</p>
+      <figure>
+        <svg id="ex1Circuit" viewBox="0 0 440 210" role="img" aria-label="12 volt source, R1 2.2 kilohms in series, R2 4.7 kilohms to ground, R3 680 ohms to terminal a"></svg>
+        <figcaption>The same circuit as in the first interactive figure.</figcaption>
+      </figure>
+      <div class="sol">
+        <p><b>Open circuit.</b> No current flows in R3, so there is no voltage across it and \(v_{oc}\) is the divider voltage:</p>
+        \[ v_{oc} = 12\,\frac{4.7}{2.2 + 4.7} = 8.174\,\text{V} \]
+        <p><b>Short circuit.</b> With a wire from a to b, R3 is in parallel with R2, \(4.7 \parallel 0.68 = 0.5941\,\text{k}\Omega\). The source current is \(12/(2.2 + 0.5941) = 4.295\,\text{mA}\), and current division gives the part through R3:</p>
+        \[ i_{sc} = 4.295 \times \frac{4.7}{4.7 + 0.68} = 3.752\,\text{mA} \]
+        <p><b>Equivalents.</b> \(V_{Th} = 8.174\,\text{V}\), \(I_N = 3.752\,\text{mA}\), \(R_{Th} = 8.174/3.752 = 2.179\,\text{k}\Omega\).</p>
+        <p><b>Load.</b> \(v_L = 8.174 \times 1/(2.179 + 1) = 2.571\,\text{V}\).</p>
+        <p><b>Check</b> on the original circuit: the source sees \(2.2 + 4.7 \parallel 1.68 = 3.438\,\text{k}\Omega\) and drives \(3.491\,\text{mA}\). The voltage across R2 is \(12 - 2.2 \times 3.491 = 4.320\,\text{V}\), and \(v_L = 4.320 \times 1/1.68 = 2.571\,\text{V}\), the same.</p>
+      </div>
+    </div>
+    <details class="try"><summary>The 12 V source in the example is raised to 18 V. Which of V_Th, I_N and R_Th change?</summary>
+      <p>\(V_{Th}\) and \(I_N\) scale by 1.5. \(R_{Th}\) depends on the resistors alone.</p></details>
+    <details class="try"><summary>A circuit has no independent sources. What is its Thevenin equivalent?</summary>
+      <p>A resistor. With nothing to drive it, \(v_{oc} = 0\) and \(i_{sc} = 0\), and \(R_{Th}\) must be found by one of the methods of the next section other than their ratio.</p></details>
+  </section>
+
+  <section id="finding-resistance">
+    <h2>Three Ways to Find the Thevenin Resistance</h2>
+    <h3>Open-circuit voltage over short-circuit current</h3>
+    <p>\(R_{Th} = v_{oc}/i_{sc}\) follows directly from the terminal line and holds with any mix of sources. It costs two circuit solutions, and it fails when both are zero.</p>
+
+    <h3>Turn off the independent sources and look in</h3>
+    <p>The second part of the superposition argument says that \(R_{Th}\) is the resistance between a and b with every independent source set to zero. A voltage source set to 0 V is a wire. A current source set to 0 A is an open circuit. Then combine resistors in series and parallel. For the circuit of the last example:</p>
+    <figure>
+      <svg id="offCircuit" viewBox="0 0 440 210" role="img" aria-label="The same three resistor circuit with the voltage source replaced by a wire"></svg>
+      <figcaption>With the source replaced by a wire, looking in from a: 680 Ω in series with the parallel pair 2.2 kΩ and 4.7 kΩ, which is 2.179 kΩ.</figcaption>
+    </figure>
+    <div class="warn"><span class="tag">Caution</span>Dependent sources are never turned off. Their value is set by the circuit, and zeroing one by hand changes the resistance.</div>
+
+    <div class="example">
+      <h3>A voltage source and a current source</h3>
+      <p>Find the Thevenin equivalent at a and b.</p>
+      <figure>
+        <svg id="twoSrc" viewBox="-8 0 418 210" role="img" aria-label="15 volt source with R1 3.3 kilohms to node x, a 2 milliampere current source into node x, R2 6.8 kilohms to ground, R3 1.2 kilohms to terminal a"></svg>
+        <figcaption>One independent source of each kind.</figcaption>
+      </figure>
+      <div class="sol">
+        <p><b>Open circuit.</b> No current flows in R3, so \(v_{oc} = v_x\). KCL at x, in volts, kilohms and milliamperes:</p>
+        \[ \frac{v_x - 15}{3.3} + \frac{v_x}{6.8} = 2 \quad\Rightarrow\quad v_x = \frac{2 + 15/3.3}{1/3.3 + 1/6.8} = 14.54\,\text{V} \]
+        <p><b>Resistance.</b> Replace the 15 V source by a wire and remove the 2 mA source:</p>
+        \[ R_{Th} = 1.2 + 3.3 \parallel 6.8 = 1.2 + 2.222 = 3.422\,\text{k}\Omega \]
+        <p><b>Result.</b> \(V_{Th} = 14.54\,\text{V}\), \(R_{Th} = 3.422\,\text{k}\Omega\), \(I_N = 14.54/3.422 = 4.250\,\text{mA}\).</p>
+        <p><b>Check</b> by solving the short circuit separately: R3 now joins x to ground, so \(v_x = (2 + 4.545)/(0.3030 + 0.1471 + 0.8333) = 5.100\,\text{V}\) and \(i_{sc} = 5.100/1.2 = 4.250\,\text{mA}\), the same.</p>
+      </div>
+    </div>
+
+    <h3>A test source</h3>
+    <p>When dependent sources are present, series and parallel rules are not enough. Turn off the independent sources only, connect a <strong>test source</strong> \(v_t\) to a and b, compute the current \(i_t\) it delivers into terminal a, and take the ratio \(R_{Th} = v_t/i_t\). The test voltage cancels, so any value, 1 V for instance, can be used. A test current source with the resulting voltage computed works equally well.</p>
+
+    <div class="example">
+      <h3>A dependent current source</h3>
+      <p>The dependent source delivers 99 times the current \(i_x\) in R1, a simple model of a transistor stage with a current gain β (beta) of 99. Find the equivalent at a and b.</p>
+      <figure>
+        <svg id="depCircuit" viewBox="0 0 360 215" role="img" aria-label="5 volt source, R1 12 kilohms to node a, dependent current source 99 i x into node a, R2 2.2 kilohms from a to ground"></svg>
+        <figcaption>The diamond is the dependent source.</figcaption>
+      </figure>
+      <div class="sol">
+        <p><b>Open circuit.</b> Here \(i_x = (5 - v)/12\) in milliamperes. KCL at a says that \(i_x + 99 i_x\) flows down R2:</p>
+        \[ 100\,\frac{5 - v}{12} = \frac{v}{2.2} \quad\Rightarrow\quad v_{oc} = 5\,\frac{100 \times 2.2}{12 + 100 \times 2.2} = 4.741\,\text{V} \]
+        <p><b>Test source.</b> Replace the 5 V source by a wire and drive a with \(v_t\). Now \(i_x = -v_t/R_1\).</p>
+        <figure>
+          <svg id="depTest" viewBox="0 0 390 215" role="img" aria-label="The same circuit with the 5 volt source replaced by a wire and a test source connected to terminals a and b"></svg>
+          <figcaption>The test setup. The dependent source stays.</figcaption>
+        </figure>
+        <p>KCL at a: the test current plus \(i_x + 99i_x\) equals the current in R2.</p>
+        \[ i_t = \frac{v_t}{R_2} + 100\,\frac{v_t}{R_1} \quad\Rightarrow\quad R_{Th} = \frac{v_t}{i_t} = R_2 \parallel \frac{R_1}{100} = 2200 \parallel 120 = 113.8\,\Omega \]
+        <p><b>Check.</b> \(i_{sc}\): with a shorted, \(i_x = 5/12 = 0.4167\,\text{mA}\) and no current flows in R2, so \(i_{sc} = 100 i_x = 41.67\,\text{mA}\). Then \(v_{oc}/i_{sc} = 4.741/0.04167 = 113.8\,\Omega\).</p>
+        <p>Deleting the dependent source would give \(12\,\text{k}\Omega \parallel 2.2\,\text{k}\Omega = 1.859\,\text{k}\Omega\), wrong by a factor of 16.</p>
+      </div>
+    </div>
+    <p>A dependent source can also make \(R_{Th}\) negative: the terminals then deliver more current as the voltage across them is raised. The equivalent is still a correct description of the line.</p>
+    <details class="try"><summary>Which method would you use for a circuit with ten resistors, two voltage sources and no dependent sources?</summary>
+      <p>Turn off the sources and combine resistors for \(R_{Th}\), then solve the circuit once for \(v_{oc}\). The short-circuit solution is not needed, though it makes a good check.</p></details>
+    <details class="try"><summary>A current source is in series with a resistor, and that branch leads to terminal a. Does the resistor appear in R_Th?</summary>
+      <p>No. Turned off, the current source opens the branch, so the resistor in series with it carries nothing.</p></details>
+  </section>
+
+  <section id="source-transformation">
+    <h2>Source Transformations</h2>
+    <p>The Thevenin and Norton forms are two drawings of one terminal line, so either may replace the other wherever it appears inside a larger circuit. A voltage source \(v_s\) in series with \(R\) is exchanged for a current source \(i_s = v_s/R\) in parallel with \(R\), and back. This exchange is a <strong>source transformation</strong>. Repeating it, and combining the series or parallel resistors that appear after each exchange, reduces a ladder without writing simultaneous equations.</p>
+    <div class="def"><span class="tag">Source transformation</span>
+      <p>\[ v_s \text{ in series with } R \quad\Longleftrightarrow\quad i_s = \frac{v_s}{R} \text{ in parallel with } R \]</p>
+      <p>The current arrow points toward the terminal that the plus sign of the voltage source faced.</p>
+    </div>
+    <ul>
+      <li>Resistors in series add; resistors in parallel combine as \(R_1R_2/(R_1+R_2)\).</li>
+      <li>Voltage sources in series add, with signs. Current sources in parallel add, with signs.</li>
+      <li>A resistor in parallel with an ideal voltage source, or in series with an ideal current source, does not affect the terminals and may be dropped when finding the equivalent.</li>
+      <li>Keep the element whose voltage or current you want out of the transformation: once absorbed, it no longer exists in the drawing.</li>
+    </ul>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="controls"><button id="stBack" type="button">Back</button><button id="stNext" type="button">Next move</button><button id="stReset" type="button">Start over</button></div>
+      <p id="stText" aria-live="polite"></p>
+      <div class="ladder"><svg id="stSvg" viewBox="0 0 560 205" role="img" aria-label="Ladder circuit with a voltage source, a current source and five resistors, reduced one move at a time to its equivalent"></svg></div>
+      <dl class="readout" id="stOut"></dl>
+      <figcaption>The shaded parts are what the next move changes. The two numbers under the drawing are recomputed from each new circuit and stay the same through all the moves. On a narrow screen the widest drawings scroll sideways.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>A current through one resistor</h3>
+      <p>A 10 mA current source, with \(1.5\,\text{k}\Omega\) in parallel, is followed by a series \(500\,\Omega\) resistance (two \(1\,\text{k}\Omega\) resistors in parallel) and then a load of \(3\,\text{k}\Omega\). Find the load current.</p>
+      <figure>
+        <svg id="exTrans" viewBox="0 0 400 210" role="img" aria-label="10 milliampere current source with 1.5 kilohms across it, then 500 ohms in series and a 3 kilohm load"></svg>
+        <figcaption>The load current is wanted, so the load stays outside every transformation.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Transform the source and its parallel resistor: \(v_s = 10\,\text{mA} \times 1.5\,\text{k}\Omega = 15\,\text{V}\) in series with \(1.5\,\text{k}\Omega\). The series \(500\,\Omega\) adds, giving \(15\,\text{V}\) behind \(2\,\text{k}\Omega\). Then</p>
+        \[ i_L = \frac{15}{2 + 3} = 3\,\text{mA} \]
+        <p><b>Check</b> by current division in the original: \(10 \times 1.5/(1.5 + 0.5 + 3) = 3\,\text{mA}\).</p>
+      </div>
+    </div>
+    <details class="try"><summary>In the example, does the 1.5 kΩ resistor in the transformed circuit carry the same current as in the original?</summary>
+      <p>No. In the original it carries \(10 - 3 = 7\,\text{mA}\), and in the transformed circuit \(3\,\text{mA}\). Quantities inside a transformed part are not preserved.</p></details>
+    <details class="try"><summary>Can an ideal 5 V source with no series resistor be transformed?</summary>
+      <p>No. \(R = 0\) would require an infinite current source. Its terminal line is vertical in the \(v\) against \(i\) plane of the figures above, with no finite short-circuit current.</p></details>
+  </section>
+
+  <section id="bench-measurement">
+    <h2>Measuring an Equivalent at the Bench</h2>
+    <p>The definition suggests measuring \(v_{oc}\) with a voltmeter and \(i_{sc}\) with an ammeter. The second step short-circuits the output, which can exceed a current rating, overheat a part, drive a supply into current limit or blow the meter's fuse. The terminal line allows any two points, so use two safe ones.</p>
+    <h3>Open circuit, then a known load</h3>
+    <p>Measure \(v_{oc}\). Connect a known resistor \(R_L\) and measure \(v_L\). The loaded circuit is a voltage divider, \(v_L = v_{oc}R_L/(R_{Th}+R_L)\), and solving for the unknown gives</p>
+    \[ R_{Th} = R_L\left(\frac{v_{oc}}{v_L} - 1\right). \]
+    <h3>The half-voltage method</h3>
+    <p>Make the load adjustable (a decade resistance box or a potentiometer) and turn it until \(v_L = v_{oc}/2\). The ratio in parentheses is then 1, so \(R_{Th} = R_L\): read the box, or lift the potentiometer out and measure it with an ohmmeter.</p>
+    <h3>Two loads</h3>
+    <p>If the output must not be left open, use two loads. Each reading gives one point \((v, i = v/R_L)\), and the line through them is</p>
+    \[ R_{Th} = \frac{v_1 - v_2}{i_2 - i_1}, \qquad V_{Th} = v_1 + R_{Th}\,i_1 . \]
+    <div class="def"><span class="tag">Choosing the load</span>
+      <p>Both \(R_{Th}\) formulas subtract two voltages. Take a load comparable to \(R_{Th}\), so that the voltage drops by a large, easily read fraction. With a very large load the two readings are almost equal, and a small reading error becomes a large error in \(R_{Th}\).</p>
+    </div>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="tmSliders"></div>
+      <div class="controls">
+        <label><input type="checkbox" id="tmOpen"> reading A with no load</label>
+        <button id="tmAgain" type="button">Read again</button>
+        <button id="tmNew" type="button">New source</button>
+      </div>
+      <svg id="tmPlot" class="plot" viewBox="0 0 520 300" role="img" aria-label="Two measured points, the line through them and the true terminal line"></svg>
+      <dl class="readout" id="tmOut"></dl>
+      <figcaption>Each voltage reading is off by a random amount within the meter error, and the loads are taken as exact. The last line gives the root mean square (RMS) error over many repeats. Set both loads near 50 kΩ and read again several times, then move load B down toward the true \(R_{Th}\).</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>An unknown box</h3>
+      <p>A two-terminal box reads 6.42 V with nothing connected and 4.15 V with a \(470\,\Omega\) resistor across it. Find its equivalent, and the power the resistor must survive.</p>
+      <figure>
+        <svg id="exBox" viewBox="0 0 400 190" role="img" aria-label="Unknown box with a voltmeter and a switched 470 ohm load"></svg>
+        <figcaption>Switch open for the first reading, closed for the second.</figcaption>
+      </figure>
+      <div class="sol">
+        \[ R_{Th} = 470\left(\frac{6.42}{4.15} - 1\right) = 257.1\,\Omega, \qquad I_N = \frac{6.42}{257.1} = 24.97\,\text{mA} \]
+        <p>The load dissipates \(4.15^2/470 = 36.6\,\text{mW}\), well within a quarter-watt resistor.</p>
+        <p><b>Check.</b> \(6.42 \times 470/(257.1 + 470) = 4.150\,\text{V}\).</p>
+      </div>
+    </div>
+    <div class="bench"><span class="tag">At the bench</span>The <a href="../labs/L2-thevenin/index.html">Lab 2 companion page</a> has a solver that compares a two-supply circuit with its equivalent under the same load, and a bench for measuring a voltmeter's input resistance. The accuracy of a value computed from readings is treated in <a href="measurement-and-uncertainty.html">Measurement and Uncertainty</a>.</div>
+    <details class="try"><summary>In the half-voltage method, does the voltmeter's accuracy in volts matter?</summary>
+      <p>Only the ratio of the two readings matters, so a scale error common to both cancels. A fixed offset does not cancel.</p></details>
+    <details class="try"><summary>A circuit behind the terminals is not linear (a regulator, a current limit). Does the two-point method work?</summary>
+      <p>It gives the line through the two points, which describes the circuit only over the range where it behaves linearly. Take a third point to find out.</p></details>
+  </section>
+
+  <section id="real-sources">
+    <h2>Output Resistance and Input Resistance</h2>
+    <p>The Thevenin resistance of something used as a source is called its <strong>output resistance</strong> \(R_{out}\). The Thevenin resistance of something used as a load, with no sources of its own that matter, is its <strong>input resistance</strong> \(R_{in}\). One divider describes every connection between two blocks:</p>
+    \[ v_{in} = v_{oc}\,\frac{R_{in}}{R_{out} + R_{in}} \]
+    <p>The voltage arrives nearly whole when \(R_{in} \gg R_{out}\). An input ten times the output resistance loses 9.1% of the voltage; an input a hundred times loses 1.0%. A source with a small \(R_{out}\) compared with its loads is called <strong>stiff</strong>, one with a large \(R_{out}\) <strong>soft</strong>. The words compare a source with a load; they are not properties of the source alone.</p>
+    <table>
+      <tr><th>Source or instrument</th><th>Resistance seen at its terminals (typical)</th></tr>
+      <tr><td>Alkaline AA cell, fresh</td><td>0.1 to 0.3 Ω, rising as the cell discharges</td></tr>
+      <tr><td>Alkaline 9 V battery</td><td>a few ohms</td></tr>
+      <tr><td>Bench supply in constant-voltage mode</td><td>milliohms, plus the resistance of the leads</td></tr>
+      <tr><td>Function generator output</td><td>50 Ω</td></tr>
+      <tr><td>Digital multimeter (DMM) on DC volts</td><td>about 10 MΩ</td></tr>
+      <tr><td>Oscilloscope input</td><td>1 MΩ in parallel with about 20 pF; 10 MΩ with a 10× probe</td></tr>
+    </table>
+    <p>DC means direct current. A regulated bench supply is a reminder that a terminal line need not be one straight segment. Below its current limit the voltage stays almost fixed; at the limit the supply holds the current instead, and the characteristic turns sharply. Each segment has its own equivalent.</p>
+    <p>A function generator's 50 Ω is large enough to matter on a breadboard. Many generators show the amplitude on their screen on the assumption that a 50 Ω load is attached; with a high-resistance load the real voltage is then twice the displayed value. The output setting (50 Ω load or high impedance) changes only the displayed number, never the 50 Ω inside.</p>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="ssSliders"></div>
+      <svg id="ssPlot" class="plot" viewBox="0 0 520 300" role="img" aria-label="Load voltage against load resistance for a stiff source and a soft source"></svg>
+      <dl class="readout" id="ssOut"></dl>
+      <figcaption>Both sources read 5 V with no load. Find the load at which each has lost half its voltage, then find the range of loads over which a voltmeter alone could not tell them apart.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>The internal resistance of a cell</h3>
+      <p>A cell reads 1.580 V open and 1.490 V while it supplies a \(4.7\,\Omega\) resistor. Find \(R_{out}\) and the terminal voltage with a \(1\,\Omega\) load.</p>
+      <figure>
+        <svg id="exCell" viewBox="0 0 360 200" role="img" aria-label="Cell modeled as a source with internal resistance, feeding a 4.7 ohm load"></svg>
+        <figcaption>The dashed outline encloses what is inside the cell.</figcaption>
+      </figure>
+      <div class="sol">
+        \[ R_{out} = 4.7\left(\frac{1.580}{1.490} - 1\right) = 0.2839\,\Omega \]
+        \[ v = 1.580 \times \frac{1}{0.2839 + 1} = 1.231\,\text{V} \]
+        <p>The current is then 1.231 A. The loaded reading should be brief, since the cell discharges quickly at this current and the load resistor must be rated for \(1.231^2 \times 1 = 1.5\,\text{W}\).</p>
+      </div>
+    </div>
+    <div class="bench"><span class="tag">At the bench</span>The effect of an instrument on the circuit it measures is developed in <a href="inside-the-instruments.html">Inside the Instruments</a>. The equipment pages for <a href="../labs/E1-equipment/index.html">the meter and supply</a> and <a href="../labs/E2-scope/index.html">the generator and oscilloscope</a> show the front-panel settings.</div>
+    <details class="try"><summary>A DMM reads a divider made of two 22 MΩ resistors on a 10 V supply. Near what value is the reading?</summary>
+      <p>The divider's equivalent is 5 V behind 11 MΩ. With 10 MΩ across it the reading is \(5 \times 10/21 = 2.38\,\text{V}\).</p></details>
+    <details class="try"><summary>Why can a car battery of 12 V be dangerous to short when a 12 V battery of eight AA cells is less so?</summary>
+      <p>The short-circuit current is \(v_{oc}/R_{out}\). The car battery has milliohms and can drive hundreds of amperes; eight small cells in series add up to a couple of ohms and deliver a few amperes.</p></details>
+  </section>
+
+  <section id="maximum-power">
+    <h2>Maximum Power Transfer</h2>
+    <p>A source with equivalent \(V_{Th}\), \(R_{Th}\) drives a load \(R_L\). The load current is \(V_{Th}/(R_{Th}+R_L)\), so the load power is</p>
+    \[ p(R_L) = i^2 R_L = \frac{V_{Th}^2\,R_L}{(R_{Th} + R_L)^2}. \]
+    <p>It is zero for a short circuit (no voltage) and tends to zero for an open circuit (no current), so there is a maximum between. Differentiate with respect to \(R_L\) with the quotient rule:</p>
+    \[ \frac{dp}{dR_L} = V_{Th}^2\,\frac{(R_{Th}+R_L)^2 - 2R_L(R_{Th}+R_L)}{(R_{Th}+R_L)^4} = V_{Th}^2\,\frac{R_{Th} - R_L}{(R_{Th}+R_L)^3}. \]
+    <p>The denominator is positive, so the derivative is positive for \(R_L \lt R_{Th}\), zero at \(R_L = R_{Th}\) and negative beyond. The point is therefore a maximum, and substituting gives</p>
+    <div class="def"><span class="tag">Maximum power transfer</span>
+      <p>\[ R_L = R_{Th}, \qquad p_{max} = \frac{V_{Th}^2}{4R_{Th}} \]</p>
+    </div>
+    <p>The <strong>efficiency</strong> η (eta) of the equivalent source is the fraction of the power from \(V_{Th}\) that reaches the load. The same current flows in \(R_{Th}\) and \(R_L\), so</p>
+    \[ \eta = \frac{i^2R_L}{i^2(R_{Th}+R_L)} = \frac{R_L}{R_{Th}+R_L}. \]
+    <p>At maximum power \(\eta = 50\%\): the source wastes as much as it delivers. Efficiency keeps rising with \(R_L\) while the delivered power falls.</p>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="mpSlider"></div>
+      <svg id="mpPlot" class="plot" viewBox="0 0 520 300" role="img" aria-label="Load power as a fraction of its maximum, and efficiency, against load resistance"></svg>
+      <dl class="readout" id="mpOut"></dl>
+      <figcaption>The source is the three-resistor circuit of the earlier examples, 8.174 V behind 2.179 kΩ. The power curve is flat near its peak: find the range of loads that still receive 90% of the maximum. The dashed line marks \(R_L = R_{Th}\).</figcaption>
+    </figure>
+
+    <h3>Where matching is used, and where it is not</h3>
+    <p>A power system is built to move energy at high efficiency. At 50% efficiency half of the generated energy would heat generators and lines, and the voltage at the customer would swing by a large fraction as loads switched. Utilities, battery chargers and power supplies therefore keep the source resistance far below the load resistance. Matching matters where the source is fixed and its signal is weak, as with an antenna feeding a receiver: the power available is tiny, and the aim is to capture as much of it as possible. Cables carrying fast signals are also terminated in their own characteristic resistance, for the separate reason of preventing reflections.</p>
+    <div class="warn"><span class="tag">Caution</span>The result answers "which load, for a given source". If the load is given and the source resistance can be chosen, the best \(R_{Th}\) is the smallest one, not \(R_L\).</div>
+
+    <div class="example">
+      <h3>Maximum power, and the power the real source supplies</h3>
+      <p>For the three-resistor circuit (12 V, 2.2 kΩ, 4.7 kΩ, 680 Ω) find the load for maximum power, that power, and the fraction it is of the power delivered by the 12 V source.</p>
+      <figure>
+        <svg id="exMax" viewBox="0 0 440 210" role="img" aria-label="The three resistor circuit with a 2.179 kilohm load"></svg>
+        <figcaption>The load equals the Thevenin resistance.</figcaption>
+      </figure>
+      <div class="sol">
+        \[ R_L = 2.179\,\text{k}\Omega, \qquad p_{max} = \frac{8.174^2}{4 \times 2179} = 7.666\,\text{mW} \]
+        <p>In the original circuit the source sees \(2.2 + 4.7 \parallel (0.68 + 2.179) = 3.977\,\text{k}\Omega\), so it delivers \(12^2/3977 = 36.20\,\text{mW}\). The load receives \(7.666/36.20 = 21.2\%\) of it, not 50%. The 50% figure belongs to the equivalent, which does not account for the power burned inside the original network.</p>
+      </div>
+    </div>
+    <p>The same problem with sinusoidal sources, where the equivalent has a complex impedance, is solved in <a href="ac-power.html">Power in AC Circuits</a>, AC meaning alternating current.</p>
+    <details class="try"><summary>With R_L = 3 R_Th, what fraction of p_max is delivered, and at what efficiency?</summary>
+      <p>\(p/p_{max} = 4R_LR_{Th}/(R_L+R_{Th})^2 = 12/16 = 75\%\), at \(\eta = 3/4 = 75\%\).</p></details>
+    <details class="try"><summary>Two loads, R_Th/2 and 2 R_Th: which receives more power?</summary>
+      <p>They receive the same: \(4 \times 0.5/1.5^2 = 4 \times 2/3^2 = 8/9\) of the maximum. The larger one does it at higher efficiency.</p></details>
+  </section>
+
+  <section class="summary nonum" id="summary">
+    <h2>Summary</h2>
+    <div class="tw"><table>
+      <tr><th>Idea</th><th>Relation</th></tr>
+      <tr><td>Terminal line of a linear circuit</td><td>\(v = v_{oc} - R_{Th}\,i\)</td></tr>
+      <tr><td>Thevenin and Norton equivalents</td><td>\(V_{Th} = v_{oc}\), \(I_N = i_{sc}\), \(V_{Th} = I_N R_{Th}\)</td></tr>
+      <tr><td>Resistance, sources off</td><td>independent voltage source to wire, current source to open; dependent sources stay</td></tr>
+      <tr><td>Resistance, test source</td><td>\(R_{Th} = v_t/i_t\) with independent sources off</td></tr>
+      <tr><td>Source transformation</td><td>\(v_s\) in series with \(R\) equals \(v_s/R\) in parallel with \(R\)</td></tr>
+      <tr><td>Operating point</td><td>intersection of the source line and the load characteristic</td></tr>
+      <tr><td>From one loaded reading</td><td>\(R_{Th} = R_L(v_{oc}/v_L - 1)\); half voltage gives \(R_{Th} = R_L\)</td></tr>
+      <tr><td>From two loads</td><td>\(R_{Th} = (v_1 - v_2)/(i_2 - i_1)\)</td></tr>
+      <tr><td>Loading between blocks</td><td>\(v_{in} = v_{oc}R_{in}/(R_{out} + R_{in})\)</td></tr>
+      <tr><td>Maximum power</td><td>\(R_L = R_{Th}\), \(p_{max} = V_{Th}^2/4R_{Th}\)</td></tr>
+      <tr><td>Efficiency of the equivalent</td><td>\(\eta = R_L/(R_{Th} + R_L)\)</td></tr>
+    </table></div>
+  </section>
+
+  <section class="nonum" id="exercises">
+    <h2>Exercises</h2>
+    <ol class="exercises">
+      <li>A circuit has \(v_{oc} = 7.5\,\text{V}\) and \(i_{sc} = 15\,\text{mA}\). Find \(R_{Th}\), and the voltage and current of a \(1.5\,\text{k}\Omega\) load.
+        <details><summary>Answer</summary><p>\(R_{Th} = 7.5/0.015 = 500\,\Omega\). \(v = 7.5 \times 1500/2000 = 5.625\,\text{V}\), \(i = 5.625/1500 = 3.75\,\text{mA}\).</p></details></li>
+      <li>A terminal line is \(v = 10 - 250\,i\) (volts, amperes). Draw both equivalents.
+        <details><summary>Answer</summary><p>Thevenin: 10 V in series with 250 Ω. Norton: \(10/250 = 40\,\text{mA}\) in parallel with 250 Ω.</p></details></li>
+      <li>A divider of 6.8 kΩ over 3.3 kΩ (the output is across the 3.3 kΩ) runs from 24 V. Find the Thevenin equivalent of the output.
+        <details><summary>Answer</summary><p>\(V_{Th} = 24 \times 3.3/10.1 = 7.842\,\text{V}\). \(R_{Th} = 6.8 \parallel 3.3 = 2.222\,\text{k}\Omega\).</p></details></li>
+      <li>Transform a 5 mA source in parallel with 1.2 kΩ to a voltage source, add 1.8 kΩ in series, and transform back.
+        <details><summary>Answer</summary><p>6 V in series with 1.2 kΩ; then 6 V in series with 3 kΩ; then 2 mA in parallel with 3 kΩ.</p></details></li>
+      <li>A 10 V source in series with 2.7 kΩ feeds node a. Between a and ground are a 5.6 kΩ resistor and a 3 mA source pushing current into a. Find the equivalent at a and ground.
+        <details><summary>Answer</summary><p>KCL: \((v - 10)/2.7 + v/5.6 = 3\), so \(v_{oc} = 12.21\,\text{V}\). Sources off: \(R_{Th} = 2.7 \parallel 5.6 = 1.822\,\text{k}\Omega\). \(I_N = 6.704\,\text{mA}\), which is \(10/2.7 + 3\).</p></details></li>
+      <li>Between two terminals are a 4.7 kΩ resistor and, in parallel with it, a dependent current source drawing \(g v\) from the top terminal to the bottom one, with \(g = 1\,\text{mA/V}\) and \(v\) the terminal voltage. Find the equivalent.
+        <details><summary>Answer</summary><p>No independent source, so \(V_{Th} = 0\). A test voltage \(v_t\) drives \(i_t = v_t/4700 + 0.001v_t\), so \(R_{Th} = 4700 \parallel 1000 = 824.6\,\Omega\).</p></details></li>
+      <li>A 12 V source feeds two dividers in parallel: 1.2 kΩ over 2.2 kΩ with midpoint a, and 3.3 kΩ over 1.5 kΩ with midpoint b. Find the equivalent between a and b. (This is a bridge; see <a href="bridges-and-delta-wye.html">Bridge Circuits and Delta-Wye Transformations</a>.)
+        <details><summary>Answer</summary><p>\(v_a = 12 \times 2.2/3.4 = 7.765\,\text{V}\), \(v_b = 12 \times 1.5/4.8 = 3.75\,\text{V}\), \(V_{Th} = 4.015\,\text{V}\). With the source shorted, \(R_{Th} = 1.2 \parallel 2.2 + 3.3 \parallel 1.5 = 0.7765 + 1.031 = 1.808\,\text{k}\Omega\).</p></details></li>
+      <li>At the bench, a sensor output reads 3.27 V open and 2.45 V with 820 Ω across it. The sensor is rated for at most 10 mA. Find the equivalent. Would a short-circuit measurement have been safe?
+        <details><summary>Answer</summary><p>\(R_{Th} = 820(3.27/2.45 - 1) = 274.4\,\Omega\). \(i_{sc} = 3.27/274.4 = 11.92\,\text{mA}\), above the rating, so no.</p></details></li>
+      <li>A 5.00 V source has an output resistance of 330 kΩ. What does a 10 MΩ DMM read? What does an oscilloscope with a 1 MΩ input read, and what does it read through a 10× probe (10 MΩ in all, with the screen already multiplied by ten)?
+        <details><summary>Answer</summary><p>DMM: \(5 \times 10/10.33 = 4.840\,\text{V}\). Oscilloscope input: \(5 \times 1/1.33 = 3.759\,\text{V}\). With the probe the load is 10 MΩ, so 4.840 V.</p></details></li>
+      <li>A function generator set for a high-impedance load shows 3.0 V peak-to-peak. It is connected to an 8 Ω loudspeaker, treated as a resistor. What appears across the speaker, and what would help?
+        <details><summary>Answer</summary><p>\(3.0 \times 8/58 = 0.414\,\text{V}\) peak-to-peak. A buffer amplifier with a small output resistance and enough current capability (see <a href="operational-amplifiers.html">The Operational Amplifier</a>) keeps the voltage; a series resistor would only make it worse.</p></details></li>
+      <li>In a half-voltage measurement the open reading is 2.80 V, and the decade box reads 1.30 kΩ when the meter shows 1.40 V. State the equivalent and the largest power the terminals can deliver.
+        <details><summary>Answer</summary><p>2.80 V behind 1.30 kΩ. \(p_{max} = 2.80^2/(4 \times 1300) = 1.508\,\text{mW}\).</p></details></li>
+      <li>A source is 15 V behind 600 Ω. Find the maximum load power, then the load that gives 90% efficiency and the power it receives.
+        <details><summary>Answer</summary><p>\(p_{max} = 15^2/2400 = 93.75\,\text{mW}\). \(\eta = 0.9\) needs \(R_L = 9R_{Th} = 5.4\,\text{k}\Omega\), which receives \(15^2 \times 5400/6000^2 = 33.75\,\text{mW}\).</p></details></li>
+      <li>A 9 V battery has an output resistance of 1.8 Ω. Compute the "maximum available power" from the formula and explain why the battery should not be used that way.
+        <details><summary>Answer</summary><p>\(9^2/(4 \times 1.8) = 11.25\,\text{W}\), at a current of 2.5 A. An equal 11.25 W heats the inside of the battery, and the straight-line model does not hold for long at such a current.</p></details></li>
+      <li>From a 12 V supply, design a two-resistor divider whose equivalent is 4 V behind 500 Ω. What is the output with a 10 kΩ load, and what current does the supply give with no load?
+        <details><summary>Answer</summary><p>\(R_2/(R_1+R_2) = 1/3\) and \(R_1 \parallel R_2 = R_1/3 = 500\), so \(R_1 = 1.50\,\text{k}\Omega\), \(R_2 = 750\,\Omega\). Loaded: \(4 \times 10/10.5 = 3.810\,\text{V}\). Supply current: \(12/2250 = 5.333\,\text{mA}\).</p></details></li>
+    </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="thevenin-and-norton.js"></script>
+</body>
+</html>

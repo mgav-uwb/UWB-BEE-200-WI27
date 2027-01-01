@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capacitors and Inductors · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<style>
+  svg.sch{width:100%;max-width:440px}
+  svg.sch.wide{max-width:600px}
+  svg.graph{width:100%}
+  @media (max-width:560px){ figure .readout{grid-template-columns:1fr} figure .readout dd{margin-bottom:4px} }
+  .scroll{overflow-x:auto;position:relative}
+  .scroll table{min-width:480px}
+  input[type=text].code{width:8em}
+</style>
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>Capacitors and Inductors</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>A resistor turns electrical energy into heat as fast as it receives it. A capacitor stores energy in an electric field and an inductor stores it in a magnetic field, and both can give it back. Their voltages and currents are related by derivatives, so the circuit's behavior depends on how fast signals change.</p>
+    <p><b>Before this chapter:</b> <a href="circuit-variables.html">Voltage, Current, Power and Resistance</a> and <a href="kirchhoffs-laws.html">Kirchhoff's Laws and Simple Resistive Circuits</a>; derivatives and integrals from calculus.</p>
+    <p><b>After this chapter you can:</b></p>
+    <ul>
+      <li>compute the current of a capacitor from its voltage waveform, and the voltage of an inductor from its current waveform, and go the other way by integrating;</li>
+      <li>find the energy stored in either element;</li>
+      <li>say what each element does in direct current (DC) steady state and at the instant a circuit is switched;</li>
+      <li>combine capacitors or inductors in series and in parallel;</li>
+      <li>read a capacitor's marking and choose a part by type, tolerance and voltage rating;</li>
+      <li>name the ways a real capacitor or inductor departs from the ideal element, and measure them.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <!-- 1 -->
+  <section id="capacitor">
+    <h2>The Capacitor</h2>
+    <p>A capacitor is two conductors separated by an insulator, called the <b>dielectric</b>. Push charge onto one conductor and an equal charge leaves the other, so one plate holds \(+q\) and the other \(-q\). The separated charge sets up an electric field across the dielectric, and with it a voltage \(v\) between the plates. No charge crosses the dielectric.</p>
+
+    <figure>
+      <svg id="figCapSym" class="sch wide" viewBox="0 0 520 190" role="img" aria-label="Left: two parallel plates of area A a distance d apart, carrying charge plus q and minus q. Right: the capacitor symbol with voltage v, positive at the top, and current i entering the positive terminal"></svg>
+      <figcaption>A parallel-plate capacitor and the circuit symbol. The current \(i\) is drawn into the terminal marked +, the passive sign convention.</figcaption>
+    </figure>
+
+    <p>For a linear capacitor the charge is proportional to the voltage. The constant is the <b>capacitance</b> \(C\), in farads (F); one farad is one coulomb per volt. The farad is large: circuit parts run from picofarads (pF, \(10^{-12}\) F) through nanofarads (nF) to microfarads (µF, where µ, the Greek letter mu, means \(10^{-6}\)).</p>
+    <div class="def"><span class="tag">Capacitance</span>
+      \[ q = Cv \qquad\qquad C = \frac{\varepsilon A}{d} = \frac{\varepsilon_r \varepsilon_0 A}{d} \]
+      <p>\(A\) is the area where the plates face each other, \(d\) their separation, and \(\varepsilon\) (epsilon) the <b>permittivity</b> of the dielectric. It is written as the relative permittivity \(\varepsilon_r\) (also called the dielectric constant) times the permittivity of vacuum, \(\varepsilon_0 = 8.854\,\text{pF/m}\). The formula assumes \(d\) is small compared with the width of the plates, so that the field at the edges can be neglected.</p>
+    </div>
+    <p>The formula says how to get more capacitance: more area, a thinner dielectric, or a material with larger \(\varepsilon_r\). The limit on thinning the dielectric is breakdown. The field between the plates is \(E = v/d\), and above a certain field the insulator conducts. Every capacitor therefore has a maximum voltage.</p>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="controls">
+        <label>Dielectric <select id="plateMat"></select></label>
+      </div>
+      <div id="plateSliders"></div>
+      <svg id="plateSvg" class="sch" viewBox="0 0 400 190" role="img" aria-label="Two parallel plates whose width and spacing follow the sliders, with charge marks and field lines"></svg>
+      <dl class="readout" id="plateOut"></dl>
+      <figcaption>Parallel-plate calculator. Double the area, then halve the spacing, and compare the two effects on \(C\). How large must the plates be to reach 1 µF with air? The drawing is not to scale; permittivities are typical values.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>A film capacitor</h3>
+      <p>Two foil strips, each 20 mm wide and 1.5 m long, are separated by 6 µm of polypropylene film (\(\varepsilon_r = 2.2\)). Find the capacitance.</p>
+      <div class="sol">
+        <p>The facing area is \(A = 0.020 \times 1.5 = 0.030\,\text{m}^2\).</p>
+        \[ \begin{gathered} C = \frac{\varepsilon_r \varepsilon_0 A}{d} \\[4pt] = \frac{2.2 \times 8.854\,\text{pF/m} \times 0.030\,\text{m}^2}{6\,\mu\text{m}} \\[4pt] = 97.4\,\text{nF} \end{gathered} \]
+        <p>Check: a strip this long is rolled into a cylinder the size of a fingertip, which is a normal size for a film capacitor near 100 nF. Rolling with a second film lets both faces of each foil work, which nearly doubles the value.</p>
+      </div>
+    </div>
+
+    <h3>Current and voltage</h3>
+    <p>Current is the rate of change of charge, \(i = dq/dt\). Differentiating \(q = Cv\) with \(C\) constant gives the capacitor's terminal law. Integrating that law from an initial time \(t_0\) gives the voltage in terms of the current.</p>
+    <div class="def"><span class="tag">Capacitor, passive sign convention</span>
+      \[ \begin{gathered} i = C\,\frac{dv}{dt} \\[4pt] v(t) = \frac{1}{C}\int_{t_0}^{t} i\,d\tau + v(t_0) \end{gathered} \]
+      <p>Here \(\tau\) (tau) is the variable of integration.</p>
+    </div>
+    <p>Two facts follow at once.</p>
+    <ul>
+      <li><b>In DC steady state a capacitor is an open circuit.</b> A constant voltage has \(dv/dt = 0\), so the current is zero, whatever the voltage is.</li>
+      <li><b>The voltage across a capacitor cannot jump.</b> A jump would be an infinite \(dv/dt\) and need an infinite current. Just after a switch moves, at \(t = 0^+\), the capacitor voltage equals its value just before, at \(t = 0^-\): \(v(0^+) = v(0^-)\). The current may jump.</li>
+    </ul>
+    <p>The integral form shows that a capacitor has memory: its voltage now depends on all the current that has ever flowed into it, summarized in the one number \(v(t_0)\).</p>
+
+    <h3>Stored energy</h3>
+    <p>The power absorbed is \(p = vi = Cv\,dv/dt\). Energy is the integral of power, and \(Cv\,dv\) integrates directly. Starting from an uncharged capacitor,</p>
+    \[ w = \int p\,dt = \int_0^{v} C v'\,dv' = \tfrac12 C v^2 \]
+    <div class="def"><span class="tag">Energy in a capacitor</span>
+      \[ w = \tfrac12 C v^2 = \frac{q^2}{2C} \]
+    </div>
+    <p>The energy depends only on the present voltage, not on how it was reached. While \(|v|\) rises, \(p\) is positive and the capacitor absorbs energy; while \(|v|\) falls, \(p\) is negative and the energy goes back to the circuit. An ideal capacitor dissipates none.</p>
+
+    <div class="example">
+      <h3>Charging with a constant current</h3>
+      <p>A 470 µF capacitor holds 1.00 V. A source then feeds it a constant 2.00 mA for 3.00 s. Find the final voltage and the energy added.</p>
+      <div class="sol">
+        <p>With \(i\) constant the integral is current times time, so the voltage rises in a straight line:</p>
+        \[ \begin{gathered} v = \frac{(2.00\,\text{mA})(3.00\,\text{s})}{470\,\mu\text{F}} + 1.00\,\text{V} \\[4pt] = 13.77\,\text{V} \end{gathered} \]
+        \[ \begin{gathered} \Delta w = \tfrac12 C\left(v_2^2 - v_1^2\right) \\[4pt] = \tfrac12 (470\,\mu\text{F})\left(13.77^2 - 1.00^2\right)\text{V}^2 \\[4pt] = 44.3\,\text{mJ} \end{gathered} \]
+        <p>Here \(\Delta\) (capital delta) means "change in". Check: the added charge is \(6.00\,\text{mC}\), and it moved through an average voltage of \((1.00 + 13.77)/2 = 7.38\,\text{V}\), giving \(44.3\,\text{mJ}\).</p>
+      </div>
+    </div>
+
+    <details class="try"><summary>A charged capacitor is lifted out of the circuit. What are its current and voltage?</summary>
+      <p>With nothing connected, \(i = 0\), so \(dv/dt = 0\): the voltage stays where it was. A real capacitor discharges slowly through its own leakage, but a large one can stay charged for hours.</p>
+    </details>
+    <details class="try"><summary>Doubling the voltage on a capacitor multiplies its stored energy by what factor?</summary>
+      <p>Four. The charge doubles, and each coulomb sits at twice the voltage.</p>
+    </details>
+  </section>
+
+  <!-- 2 -->
+  <section id="inductor">
+    <h2>The Inductor</h2>
+    <p>A current produces a magnetic field around its path. Winding the wire into a coil, often on a core of iron or ferrite (a magnetic ceramic), concentrates the field so that the same flux passes through many turns. With \(N\) turns each linking a flux \(\phi\) (phi), measured in webers (Wb), the <b>flux linkage</b> is \(\lambda = N\phi\) (lambda). In a coil whose core is not saturated, \(\lambda\) is proportional to the current, and the constant is the <b>inductance</b> \(L\), in henries (H).</p>
+    <p>Faraday's law says that a changing flux linkage induces a voltage, \(v = d\lambda/dt\). With \(\lambda = Li\) and \(L\) constant, this is the inductor's terminal law. Lenz's law gives the sign: the induced voltage opposes the change of current. With \(i\) entering the + terminal, a rising current makes \(v\) positive, as for any element absorbing power.</p>
+
+    <figure>
+      <svg id="figIndSym" class="sch wide" viewBox="0 0 520 190" role="img" aria-label="Left: a coil of several turns on a core, with current i and magnetic flux phi along the axis. Right: the inductor symbol with voltage v, positive at the top, and current i entering the positive terminal"></svg>
+      <figcaption>A coil and the circuit symbol. Each turn links the flux \(\phi\).</figcaption>
+    </figure>
+
+    <div class="def"><span class="tag">Inductor, passive sign convention</span>
+      \[ \begin{gathered} v = L\,\frac{di}{dt} \\[4pt] i(t) = \frac{1}{L}\int_{t_0}^{t} v\,d\tau + i(t_0) \end{gathered} \]
+    </div>
+    <ul>
+      <li><b>In DC steady state an inductor is a short circuit.</b> A constant current has \(di/dt = 0\), so the voltage is zero.</li>
+      <li><b>The current through an inductor cannot jump.</b> A jump would need an infinite voltage, so \(i(0^+) = i(0^-)\). The voltage may jump.</li>
+    </ul>
+    <p>The energy follows the same steps as for the capacitor, with \(p = vi = Li\,di/dt\):</p>
+    <div class="def"><span class="tag">Energy in an inductor</span>
+      \[ w = \int_0^{i} L i'\,di' = \tfrac12 L i^2 \]
+    </div>
+    <p>A capacitor can be disconnected and keep its energy. An inductor's energy exists only while current flows, so keeping it requires a closed path.</p>
+
+    <h3>Interrupting an inductor current</h3>
+    <p>Open a switch in series with an inductor that carries current. The current cannot stop at once, and the energy \(\tfrac12 L i^2\) has to go somewhere. The inductor voltage reverses and rises to whatever value keeps the current flowing: it arcs across the switch contacts, breaks down a transistor, or charges the stray capacitance of the wiring to a high voltage. The usual protection in DC circuits is a <b>flyback diode</b> across the coil. A diode conducts in one direction only. It is off while the supply drives the coil, and when the switch opens it gives the current a loop in which to die away, with the coil voltage held to about 0.7 V (the forward voltage of a silicon diode).</p>
+
+    <figure>
+      <svg id="figFlyback" class="sch wide" viewBox="0 0 520 210" role="img" aria-label="Left: switch closed, current flows from the source through the switch and the coil, the diode is off. Right: switch open, the current circulates through the coil and the diode"></svg>
+      <figcaption>A coil (inductance \(L\) with winding resistance \(R_w\)) with a flyback diode, switch closed (left) and just opened (right). The arrows show the current path; its direction through the coil is the same in both.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>The voltage spike</h3>
+      <p>A 47 mH coil carries 80 mA. A switch interrupts the current in about 2 µs, with no diode. Estimate the voltage, then find the energy that must be absorbed.</p>
+      <div class="sol">
+        \[ |v| \approx L\,\frac{\Delta i}{\Delta t} = (47\,\text{mH})\,\frac{80\,\text{mA}}{2\,\mu\text{s}} = 1880\,\text{V} \]
+        \[ w = \tfrac12 (47\,\text{mH})(80\,\text{mA})^2 = 150\,\mu\text{J} \]
+        <p>Here \(\Delta t\) (delta t) is the time the switch takes. The energy is small; the voltage is large because the time is short. The supply that established the current may have been only a few volts. Check with a second model: if the energy all moves into 100 pF of stray capacitance, \(\tfrac12 C v^2 = w\) gives \(v = 80\,\text{mA}\sqrt{L/C} = 1730\,\text{V}\), the same order.</p>
+      </div>
+    </div>
+
+    <h3>Duality</h3>
+    <p>The two sets of equations are the same equations with the letters exchanged. Replace \(v\) with \(i\), \(i\) with \(v\) and \(C\) with \(L\) in any statement about a capacitor, and the result is a true statement about an inductor. Such a pair is called <b>dual</b>. The exchange also swaps series with parallel and open with short.</p>
+    <div class="scroll"><table>
+      <tr><th></th><th>Capacitor</th><th>Inductor</th></tr>
+      <tr><td>Stores energy in</td><td>electric field (charge \(q = Cv\))</td><td>magnetic field (flux linkage \(\lambda = Li\))</td></tr>
+      <tr><td>Terminal law</td><td>\(i = C\,dv/dt\)</td><td>\(v = L\,di/dt\)</td></tr>
+      <tr><td>Energy</td><td>\(\tfrac12 Cv^2\)</td><td>\(\tfrac12 Li^2\)</td></tr>
+      <tr><td>Cannot jump</td><td>voltage</td><td>current</td></tr>
+      <tr><td>DC steady state</td><td>open circuit</td><td>short circuit</td></tr>
+      <tr><td>Holds its energy when</td><td>left open</td><td>shorted (with no resistance)</td></tr>
+    </table></div>
+
+    <details class="try"><summary>A 5 V supply, a switch, a 100 Ω (Ω is the Greek capital omega) resistor and an inductor have been connected in series for a long time. What is the current?</summary>
+      <p>In DC steady state the ideal inductor is a short, so \(i = 5/100 = 50\,\text{mA}\), independent of \(L\). A real coil's winding resistance adds to the 100 Ω.</p>
+    </details>
+    <details class="try"><summary>In the flyback figure, which way does the inductor voltage point just after the switch opens?</summary>
+      <p>The current starts to fall, so \(di/dt &lt; 0\) and \(v = L\,di/dt\) is negative: the end of the coil that was at the higher voltage is now at the lower one. That polarity turns the diode on.</p>
+    </details>
+  </section>
+
+  <!-- 3 -->
+  <section id="waveforms">
+    <h2>Responses to Simple Waveforms</h2>
+    <p>Many waveforms are made of straight pieces, and for those the calculus can be done by eye.</p>
+    <ul>
+      <li><b>Differentiating</b> (capacitor voltage to current, inductor current to voltage): take the slope of each piece, then multiply by \(C\) or \(L\). A ramp becomes a constant, a flat piece becomes zero, and a corner becomes a jump.</li>
+      <li><b>Integrating</b> (capacitor current to voltage, inductor voltage to current): accumulate area under the curve, divide by \(C\) or \(L\), and start from the initial value. A constant becomes a ramp, zero holds the value, and a jump becomes a corner.</li>
+    </ul>
+    <p>So a triangle voltage across a capacitor draws a square current, and a square current into it produces a triangle voltage. A sine stays a sine, shifted by a quarter period.</p>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="controls" id="cwShapes" role="group" aria-label="Capacitor voltage waveform"></div>
+      <div id="cwSliders"></div>
+      <svg id="cwV" class="graph" viewBox="0 0 640 150" role="img" aria-label="Capacitor voltage against time"></svg>
+      <svg id="cwI" class="graph" viewBox="0 0 640 150" role="img" aria-label="Capacitor current against time"></svg>
+      <svg id="cwW" class="graph" viewBox="0 0 640 150" role="img" aria-label="Energy stored in the capacitor against time"></svg>
+      <dl class="readout" id="cwOut"></dl>
+      <figcaption>A capacitor with a chosen voltage across it: \(v\), \(i = C\,dv/dt\) and \(w = \tfrac12 Cv^2\). Choose the square wave and shorten its edges: the current pulses grow taller and narrower while the area under each (the charge moved) stays the same. Notice that the energy is never negative although \(v\) is.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>Triangle in, square out</h3>
+      <p>A 330 nF capacitor has a symmetric triangle voltage across it, from −3.00 V to +3.00 V at 2.50 kHz. Find the current.</p>
+      <div class="sol">
+        <p>The period is \(T = 400\,\mu\text{s}\). The voltage moves 6.00 V in half a period, so the slope is \(\pm 6.00\,\text{V} / 200\,\mu\text{s} = \pm 30.0\,\text{kV/s}\).</p>
+        \[ \begin{gathered} i = C\,\frac{dv}{dt} = (330\,\text{nF})(\pm 30.0\,\text{kV/s}) \\[4pt] = \pm 9.90\,\text{mA} \end{gathered} \]
+        <p>The current is a square wave of 9.90 mA amplitude, positive while the voltage rises. Check: the charge moved in one rising half period is \(9.90\,\text{mA} \times 200\,\mu\text{s} = 1.98\,\mu\text{C}\), which equals \(C\,\Delta v = 330\,\text{nF} \times 6.00\,\text{V}\).</p>
+      </div>
+    </div>
+
+    <p>The dual figure drives an inductor with a chosen current.</p>
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="controls" id="lwShapes" role="group" aria-label="Inductor current waveform"></div>
+      <div id="lwSliders"></div>
+      <svg id="lwI" class="graph" viewBox="0 0 640 150" role="img" aria-label="Inductor current against time"></svg>
+      <svg id="lwV" class="graph" viewBox="0 0 640 150" role="img" aria-label="Inductor voltage against time"></svg>
+      <svg id="lwW" class="graph" viewBox="0 0 640 150" role="img" aria-label="Energy stored in the inductor against time"></svg>
+      <dl class="readout" id="lwOut"></dl>
+      <figcaption>An inductor carrying a chosen current: \(i\), \(v = L\,di/dt\) and \(w = \tfrac12 Li^2\). Set the same shape here and above: the middle graphs match. Then raise the frequency tenfold and watch the voltage.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>Integrating a voltage</h3>
+      <p>A 22 mH inductor has no current at \(t = 0\). Its voltage is +5.00 V for 200 µs, then zero for 100 µs, then −2.50 V for 200 µs. Find the current.</p>
+      <figure>
+        <svg id="exV" class="graph" viewBox="0 0 640 150" role="img" aria-label="Inductor voltage: 5 volts, then zero, then minus 2.5 volts"></svg>
+        <svg id="exI" class="graph" viewBox="0 0 640 150" role="img" aria-label="Inductor current: a rising ramp, a flat part, a falling ramp"></svg>
+        <figcaption>Voltage (given) and current (found by accumulating area).</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Each piece changes the current by its area divided by \(L\):</p>
+        \[ \begin{gathered} \Delta i_1 = \frac{(5.00\,\text{V})(200\,\mu\text{s})}{22\,\text{mH}} = 45.5\,\text{mA} \\[4pt] \Delta i_2 = 0 \\[4pt] \Delta i_3 = \frac{(-2.50\,\text{V})(200\,\mu\text{s})}{22\,\text{mH}} = -22.7\,\text{mA} \end{gathered} \]
+        <p>The current ramps from 0 to 45.5 mA, holds there while the voltage is zero (the ideal inductor is shorted and its current circulates), then ramps down to 22.7 mA and stays there. The final stored energy is \(\tfrac12 (22\,\text{mH})(22.7\,\text{mA})^2 = 5.68\,\mu\text{J}\).</p>
+      </div>
+    </div>
+
+    <details class="try"><summary>A capacitor's current is a square wave that is positive longer than it is negative. What does the voltage do over many periods?</summary>
+      <p>Each period adds net charge, so the triangle drifts upward without limit. In a real circuit it stops at a supply limit or when leakage carries away the average current. This is why op amp integrators need a way to remove the drift; see <a href="active-filters.html">Op Amp Circuits with Capacitors</a>.</p>
+    </details>
+    <details class="try"><summary>Can a function generator put a true square voltage across a capacitor?</summary>
+      <p>No. The edges would need infinite current. The generator's output resistance (typically 50 Ω) limits the current, and the edges become exponential curves, the subject of <a href="first-order-circuits.html">First-Order Circuits</a>.</p>
+    </details>
+  </section>
+
+  <!-- 4 -->
+  <section id="combinations">
+    <h2>Series and Parallel Combinations</h2>
+    <h3>Capacitors</h3>
+    <p><b>In parallel</b> the capacitors share the voltage \(v\) and their currents add, by Kirchhoff's current law (KCL):</p>
+    \[ \begin{gathered} i = C_1\frac{dv}{dt} + C_2\frac{dv}{dt} = (C_1 + C_2)\frac{dv}{dt} \\[4pt] C_{eq} = C_1 + C_2 \end{gathered} \]
+    <p><b>In series</b> they share the current and their voltages add, by Kirchhoff's voltage law (KVL). Differentiating the sum,</p>
+    \[ \begin{gathered} \frac{dv}{dt} = \frac{dv_1}{dt} + \frac{dv_2}{dt} = \frac{i}{C_1} + \frac{i}{C_2} \\[4pt] \frac{1}{C_{eq}} = \frac{1}{C_1} + \frac{1}{C_2} \end{gathered} \]
+    <p>These are the resistor rules exchanged. The reason is where the constant sits: a resistor has \(v = R\,i\), while a capacitor has \(i = C\,dv/dt\), so \(C\) plays the part of a conductance. In terms of plates: parallel capacitors add plate area, and series capacitors add dielectric thickness.</p>
+    <p>Series capacitors that started uncharged have carried the same current for the same time, so they hold <em>equal charges</em>. The voltages divide as \(v_k = q/C_k\): the smallest capacitor takes the largest voltage. Their initial voltages add in the equivalent, \(v(t_0) = v_1(t_0) + v_2(t_0)\).</p>
+
+    <h3>Inductors</h3>
+    <p>With no magnetic coupling between the coils, the dual derivations give the resistor rules. In series the current is shared and the voltages add, \(v = (L_1 + L_2)\,di/dt\). In parallel the voltage is shared and the current slopes add, \(di/dt = v/L_1 + v/L_2\).</p>
+    <div class="def"><span class="tag">Equivalent values</span>
+      \[ \begin{gathered} \text{series:}\quad \frac{1}{C_{eq}} = \sum_k \frac{1}{C_k} \\[4pt] \text{series:}\quad L_{eq} = \sum_k L_k \end{gathered} \]
+      \[ \begin{gathered} \text{parallel:}\quad C_{eq} = \sum_k C_k \\[4pt] \text{parallel:}\quad \frac{1}{L_{eq}} = \sum_k \frac{1}{L_k} \end{gathered} \]
+      <p>\(\sum\) (capital sigma) means the sum over all the elements.</p>
+    </div>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="controls">
+        <span id="cbKind" role="group" aria-label="Element type"></span>
+        <span id="cbConn" role="group" aria-label="Connection"></span>
+      </div>
+      <div id="cbSliders"></div>
+      <div class="row">
+        <svg id="cbSch" class="sch" viewBox="0 0 360 200" role="img" aria-label="Two elements connected as chosen, across a source"></svg>
+        <svg id="cbPlates" class="sch" viewBox="0 0 360 200" role="img" aria-label="Plate picture of the two capacitors and their equivalent"></svg>
+      </div>
+      <dl class="readout" id="cbOut"></dl>
+      <figcaption>Combination calculator. For capacitors the plate drawing gives each part the same dielectric: width stands for area, so for a fixed gap it grows with \(C\) (parallel), and gap stands for thickness, so for a fixed area it grows as \(1/C\) (series). Make one value much smaller than the other and see which one controls the result.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>A series pair across a supply</h3>
+      <p>Uncharged capacitors of 47 µF and 100 µF are connected in series across 12.0 V. Find the equivalent capacitance and each voltage.</p>
+      <figure>
+        <svg id="figSeries" class="sch" viewBox="0 0 320 210" role="img" aria-label="A 12 volt source with a 47 microfarad capacitor C1 and a 100 microfarad capacitor C2 in series"></svg>
+        <figcaption>Two capacitors in series across a DC source.</figcaption>
+      </figure>
+      <div class="sol">
+        \[ \begin{gathered} C_{eq} = \frac{(47)(100)}{47 + 100}\,\mu\text{F} = 31.97\,\mu\text{F} \\[4pt] q = C_{eq}V = 383.7\,\mu\text{C} \end{gathered} \]
+        \[ V_1 = \frac{q}{C_1} = 8.16\,\text{V} \qquad V_2 = \frac{q}{C_2} = 3.84\,\text{V} \]
+        <p>Check: \(V_1 + V_2 = 12.0\,\text{V}\). The smaller capacitor has the larger share. In steady state the leakage resistances, not the capacitances, eventually set the division, so the split drifts over minutes in real electrolytic parts.</p>
+      </div>
+    </div>
+
+    <details class="try"><summary>You need 20 µF and have only 10 µF parts. How many, connected how?</summary>
+      <p>Two in parallel. Two in series would give 5 µF, with twice the voltage rating.</p>
+    </details>
+    <details class="try"><summary>Is the equivalent of two series capacitors larger or smaller than the smaller of the two?</summary>
+      <p>Smaller, just as two parallel resistors give less than the smaller resistor.</p>
+    </details>
+  </section>
+
+  <!-- 5 -->
+  <section id="sinusoids">
+    <h2>Sinusoids: a First Look</h2>
+    <p>Apply \(v = V_m\cos\omega t\) to a capacitor, where \(V_m\) is the amplitude and \(\omega = 2\pi f\) (omega; \(\pi\) is pi) is the angular frequency in radians per second, for a frequency \(f\) in hertz. Differentiate:</p>
+    \[ \begin{gathered} i = C\frac{dv}{dt} = -\omega C V_m \sin\omega t \\[4pt] = \omega C V_m \cos(\omega t + 90^\circ) \end{gathered} \]
+    <p>The current is a sinusoid of the same frequency, with two differences from a resistor's current.</p>
+    <ul>
+      <li>It <b>leads</b> the voltage by 90°: it reaches each peak a quarter period earlier. The current is largest when the voltage crosses zero, where the slope is steepest.</li>
+      <li>Its amplitude \(I_m = \omega C V_m\) is <b>proportional to frequency</b>. A faster sinusoid of the same height has a steeper slope. At \(\omega = 0\) the current is zero (open circuit).</li>
+    </ul>
+    <p>By duality, an inductor carrying \(i = I_m\cos\omega t\) has \(v = \omega L I_m\cos(\omega t + 90^\circ)\): its voltage leads its current by 90°, and grows with frequency.</p>
+
+    <figure>
+      <svg id="sinSlow" class="graph" viewBox="0 0 640 170" role="img" aria-label="Voltage and current of a 100 nanofarad capacitor at 1.5 kilohertz"></svg>
+      <svg id="sinFast" class="graph" viewBox="0 0 640 170" role="img" aria-label="Voltage and current of the same capacitor at 3 kilohertz: the current amplitude has doubled"></svg>
+      <figcaption>A 100 nF capacitor with a 2 V amplitude sinusoid at 1.5 kHz (top) and 3 kHz (bottom). The voltage is read in volts and the current in milliamperes on the same scale. Doubling the frequency doubles the current; the quarter-period lead stays.</figcaption>
+    </figure>
+
+    <p>The ratio of the amplitudes, \(V_m/I_m = 1/(\omega C)\) for a capacitor and \(\omega L\) for an inductor, is measured in ohms. Writing the ratio and the 90° shift together as one complex number gives the impedance, with which sinusoidal circuits are solved like resistive ones: <a href="phasors-and-impedance.html">Phasors and Impedance</a>. The <a href="../labs/L4-impedance/index.html">Lab 4 page</a> has the reactance plots and a simulated impedance measurement. A sudden step instead of a sinusoid gives exponential responses: <a href="first-order-circuits.html">First-Order Circuits</a>, practiced on the <a href="../labs/L7-first-order/index.html">Lab 7 page</a>.</p>
+    <details class="try"><summary>At which instants does a capacitor with a sinusoidal voltage hold the most energy, and what is its current then?</summary>
+      <p>At the voltage peaks, positive or negative. The slope is zero there, so the current is zero.</p>
+    </details>
+    <details class="try"><summary>A capacitor passes 3 mA amplitude at 400 Hz. What does it pass at 1.2 kHz with the same voltage amplitude?</summary>
+      <p>Three times the frequency gives three times the current, 9 mA.</p>
+    </details>
+  </section>
+
+  <!-- 6 -->
+  <section id="real-capacitors">
+    <h2>Real Capacitors</h2>
+    <h3>Types</h3>
+    <div class="scroll"><table>
+      <tr><th>Type</th><th>Typical range</th><th>Character</th><th>Use</th></tr>
+      <tr><td>Ceramic, class 1 (C0G, also called NP0)</td><td>1 pF to 100 nF</td><td>very stable, low loss</td><td>timing, filters</td></tr>
+      <tr><td>Ceramic, class 2 (X7R, X5R, Y5V)</td><td>100 pF to 100 µF</td><td>small and cheap; value changes with temperature and drops under DC voltage</td><td>supply bypass, coupling</td></tr>
+      <tr><td>Film (polyester, polypropylene)</td><td>1 nF to 10 µF</td><td>stable, low leakage</td><td>filters, audio, power</td></tr>
+      <tr><td>Aluminum electrolytic</td><td>1 µF to tens of mF</td><td>polarized, wide tolerance, higher ESR and leakage</td><td>supply smoothing</td></tr>
+      <tr><td>Tantalum</td><td>0.1 µF to 1 mF</td><td>polarized, compact; can fail short and burn if abused</td><td>compact supplies</td></tr>
+      <tr><td>Supercapacitor</td><td>0.1 F to thousands of F</td><td>polarized, a few volts per cell</td><td>backup power</td></tr>
+    </table></div>
+
+    <h3>Marking codes, tolerance and voltage rating</h3>
+    <p>Large capacitors print the value. Small ones carry a three-digit code in <b>picofarads</b>: two digits, then the number of zeros. So 104 is \(10 \times 10^4\,\text{pF} = 100\,\text{nF}\). A following letter gives the tolerance: F ±1%, G ±2%, J ±5%, K ±10%, M ±20%, and Z +80% / −20%. Below 10 pF an R marks the decimal point (4R7 is 4.7 pF). A second group such as 50V, or a code such as 1H (50 V), gives the voltage rating.</p>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="controls">
+        <label>Code <input type="text" class="code" id="decCode" value="104K" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <dl class="readout" id="decOut"></dl>
+      <div class="controls">
+        <label>Value <input type="text" class="code" id="encValue" value="3.3n" autocomplete="off" spellcheck="false"> F</label>
+      </div>
+      <dl class="readout" id="encOut"></dl>
+      <figcaption>Capacitor code decoder. Type a code such as 472J to get the value and its tolerance band, or a value with a prefix (p, n, u) to get the code. Try 225M, 220 (which is not 220 pF) and 4R7.</figcaption>
+    </figure>
+
+    <p>The voltage rating is the largest DC voltage plus signal peak the part is meant to withstand. Choose a rating well above the largest voltage in the circuit; twice is a common rule. A class 2 ceramic used near its rating may have lost much of its capacitance, which the marking does not show.</p>
+    <div class="warn"><span class="tag">Polarity</span>
+      <p>An electrolytic or tantalum capacitor has a positive and a negative lead. On an aluminum can the stripe marks the <em>negative</em> lead, and the longer lead of a new part is positive. Connected backward, or above its rating, the part draws large current, heats, and may vent or burst. Check the orientation before switching on, and remember that a signal swinging both signs reverses the voltage every cycle.</p>
+    </div>
+
+    <h3>Beyond the ideal element</h3>
+    <figure>
+      <svg id="figRealC" class="sch wide" viewBox="0 0 520 150" role="img" aria-label="Model of a real capacitor: lead inductance ESL, series resistance ESR and capacitance C in series, with a leakage resistance in parallel with C"></svg>
+      <figcaption>A model of a real capacitor: equivalent series resistance (ESR), equivalent series inductance (ESL) of the leads and plates, and a leakage resistance \(R_{leak}\) across the capacitance.</figcaption>
+    </figure>
+    <ul>
+      <li><b>ESR</b> stands for the resistance of leads, plates and electrolyte and the losses in the dielectric. A current step \(\Delta i\) makes a voltage step \(\Delta i \times \text{ESR}\) that an ideal capacitor would not have, and alternating current heats the part. It ranges from milliohms in ceramics to ohms in small electrolytics, and rises as electrolytics age or get cold.</li>
+      <li><b>Leakage</b> is a small DC current through the dielectric. It discharges an isolated capacitor and is much larger in electrolytics than in film parts.</li>
+      <li><b>Self-resonance.</b> The lead inductance, of order 10 nH, resonates with \(C\) at \(f = 1/(2\pi\sqrt{LC})\). Above that frequency the part behaves as an inductor. See <a href="resonance.html">Resonance</a>.</li>
+    </ul>
+    <div class="bench"><span class="tag">At the bench</span>
+      <p>Discharge a capacitor through a resistor before measuring or handling it; a meter's capacitance range can be damaged by a charged part. A handheld digital multimeter (DMM) with a capacitance range is usually good to a few percent. An LCR meter (inductance, capacitance, resistance) applies a sinusoid at a chosen frequency and reports the value together with ESR. Leakage: connect the capacitor to a DC supply through the DMM set to DC volts. After the capacitor charges, the reading divided by the meter's 10 MΩ input resistance is the leakage current. With the part already in a circuit, measure it out of circuit instead, because parallel paths change the reading.</p>
+    </div>
+
+    <details class="try"><summary>A capacitor marked 106 on a bag: what is its value?</summary>
+      <p>\(10 \times 10^6\,\text{pF} = 10\,\mu\text{F}\).</p>
+    </details>
+    <details class="try"><summary>Which type would you pick for a 10 nF capacitor that sets a filter frequency, and why?</summary>
+      <p>A C0G ceramic or a film capacitor: the value holds with temperature and voltage and can be bought with a tight tolerance.</p>
+    </details>
+  </section>
+
+  <!-- 7 -->
+  <section id="real-inductors">
+    <h2>Real Inductors</h2>
+    <p>An inductor is usually further from its ideal element than a capacitor is. It is a long, thin wire, often around a magnetic core.</p>
+    <figure>
+      <svg id="figRealL" class="sch wide" viewBox="0 0 520 150" role="img" aria-label="Model of a real inductor: winding resistance in series with inductance L, with a winding capacitance in parallel with both"></svg>
+      <figcaption>A model of a real inductor: winding resistance \(R_w\) in series with \(L\), and the capacitance \(C_w\) between turns across the pair.</figcaption>
+    </figure>
+    <h3>Winding resistance</h3>
+    <p>The wire's resistance is in series with the inductance, and it is often tens of ohms in millihenry parts. The terminal voltage is</p>
+    \[ v = L\frac{di}{dt} + R_w i \]
+    <p>so in DC steady state a real coil is not a short but a resistor \(R_w\). It also adds to the series resistance in every time constant and damping calculation.</p>
+
+    <h3>Core saturation</h3>
+    <p>A magnetic core multiplies the flux only up to a limit. As the current approaches the <b>saturation current</b> of the part, the flux stops growing in proportion, and the effective inductance \(d\lambda/di\) falls. With a fixed voltage applied, the current then rises faster and faster. Datasheets give the saturation current, often as the current at which \(L\) has dropped by a stated percentage.</p>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="controls">
+        <label><input type="checkbox" id="rlSat"> include core saturation</label>
+      </div>
+      <div id="rlSliders"></div>
+      <svg id="rlI" class="graph" viewBox="0 0 640 150" role="img" aria-label="Applied current: a ramp from zero and then constant"></svg>
+      <svg id="rlV" class="graph" viewBox="0 0 640 220" role="img" aria-label="Voltage across the real inductor and its inductive and resistive parts"></svg>
+      <dl class="readout" id="rlOut"></dl>
+      <figcaption>A current source ramps the current through a real inductor, then holds it. The terminal voltage is the sum of \(L\,di/dt\) and \(R_w i\). Set \(R_w\) to 0 for the ideal element. Shorten the ramp to make the inductive part dominate, and lengthen it until the coil looks like a resistor. Turn on saturation with the peak current near the saturation current. The saturation curve \(L(i) = L/[1 + (i/I_{sat})^4]\) is an illustration, not a particular part.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>A ramp through a real coil</h3>
+      <p>A 33 mH coil with \(R_w = 85\,\Omega\) carries a current that rises uniformly from 0 to 60 mA in 1.00 ms. Find the terminal voltage at the start and at the end of the ramp, and just after it.</p>
+      <div class="sol">
+        <p>The inductive part is constant during the ramp:</p>
+        \[ L\frac{di}{dt} = (33\,\text{mH})\,\frac{60\,\text{mA}}{1.00\,\text{ms}} = 1.98\,\text{V} \]
+        <p>The resistive part grows from 0 to \((85\,\Omega)(60\,\text{mA}) = 5.10\,\text{V}\). So the terminal voltage starts at 1.98 V, ends the ramp at 7.08 V, and drops to 5.10 V when the current stops changing. An ideal 33 mH coil would show 1.98 V and then 0 V. The resistance is the larger effect here.</p>
+      </div>
+    </div>
+
+    <h3>Self-resonance</h3>
+    <p>Neighboring turns act as small capacitors. Their total \(C_w\) resonates with \(L\) at the <b>self-resonant frequency</b> \(f_0 = 1/(2\pi\sqrt{LC_w})\). Well below \(f_0\) the part is an inductor; at \(f_0\) its impedance peaks; above it the part behaves as a capacitor. A 4.7 mH coil with 15 pF of winding capacitance resonates near 600 kHz.</p>
+    <p>Small molded inductors use the capacitor style of code in <b>microhenries</b>: 471 is \(47 \times 10^1\,\mu\text{H} = 470\,\mu\text{H}\).</p>
+    <div class="bench"><span class="tag">At the bench</span>
+      <ul>
+        <li><b>\(R_w\):</b> the ohmmeter, which measures at DC and so sees only the winding. Subtract the lead resistance for values of a few ohms.</li>
+        <li><b>\(L\):</b> an LCR meter, or a calculation from a measured time constant (<a href="../labs/L7-first-order/index.html">Lab 7</a>) or resonant frequency (<a href="resonance.html">Resonance</a>).</li>
+        <li><b>Saturation:</b> drive the coil with a square voltage through a small sense resistor and view the current on the oscilloscope. A ramp that curves upward near its peak marks the onset.</li>
+        <li><b>Self-resonance:</b> put the coil in series with a resistor, sweep the function generator, and find the frequency where the current (the resistor voltage) is smallest. The probe's own capacitance, about 10 to 20 pF for a 10× probe, adds to \(C_w\) if it touches the coil.</li>
+      </ul>
+    </div>
+
+    <details class="try"><summary>A coil measures 60 Ω on the ohmmeter. Does that say anything about its inductance?</summary>
+      <p>No. The ohmmeter measures the winding at DC, where \(L\) has no effect.</p>
+    </details>
+    <details class="try"><summary>Why does a coil with more turns of finer wire, on the same core, tend to have larger \(L\) and larger \(R_w\)?</summary>
+      <p>The wire is longer and thinner, which raises \(R_w\). Inductance grows roughly as the square of the turn count, since each turn adds to the field and also links it.</p>
+    </details>
+  </section>
+
+  <section class="summary nonum" id="summary"><h2>Summary</h2>
+    <div class="scroll"><table>
+      <tr><th>Quantity</th><th>Capacitor</th><th>Inductor</th></tr>
+      <tr><td>Defining relation</td><td>\(q = Cv\)</td><td>\(\lambda = Li\)</td></tr>
+      <tr><td>Terminal law</td><td>\(i = C\,dv/dt\)</td><td>\(v = L\,di/dt\)</td></tr>
+      <tr><td>Integral form</td><td>\(v = \frac1C\int_{t_0}^t i\,d\tau + v(t_0)\)</td><td>\(i = \frac1L\int_{t_0}^t v\,d\tau + i(t_0)\)</td></tr>
+      <tr><td>Energy</td><td>\(\tfrac12 Cv^2\)</td><td>\(\tfrac12 Li^2\)</td></tr>
+      <tr><td>Continuity</td><td>\(v(0^+) = v(0^-)\)</td><td>\(i(0^+) = i(0^-)\)</td></tr>
+      <tr><td>DC steady state</td><td>open</td><td>short (real coil: \(R_w\))</td></tr>
+      <tr><td>Series</td><td>\(1/C_{eq} = \sum 1/C_k\)</td><td>\(L_{eq} = \sum L_k\)</td></tr>
+      <tr><td>Parallel</td><td>\(C_{eq} = \sum C_k\)</td><td>\(1/L_{eq} = \sum 1/L_k\)</td></tr>
+      <tr><td>Sinusoid</td><td>\(I_m = \omega C V_m\), current leads by 90°</td><td>\(V_m = \omega L I_m\), voltage leads by 90°</td></tr>
+      <tr><td>Geometry and model</td><td>\(C = \varepsilon A/d\); ESR, ESL, leakage</td><td>\(R_w\), saturation, \(C_w\)</td></tr>
+    </table></div>
+  </section>
+
+  <section class="nonum" id="exercises"><h2>Exercises</h2>
+    <ol class="exercises">
+      <li>A 68 nF capacitor is charged to 15 V. Find the charge and the stored energy.
+        <details><summary>Answer</summary><p>\(q = Cv = 1.02\,\mu\text{C}\). \(w = \tfrac12 Cv^2 = 7.65\,\mu\text{J}\).</p></details></li>
+
+      <li>The voltage across a 4.7 µF capacitor rises uniformly from 0 to 9.0 V in 3.0 ms. Find the current.
+        <details><summary>Answer</summary><p>\(i = C\,\Delta v/\Delta t = (4.7\,\mu\text{F})(3000\,\text{V/s}) = 14.1\,\text{mA}\).</p></details></li>
+
+      <li>The current in a 15 mH inductor falls uniformly from 40 mA to 10 mA in 50 µs. Find the voltage, with the current entering the + terminal.
+        <details><summary>Answer</summary><p>\(v = L\,\Delta i/\Delta t = (15\,\text{mH})(-30\,\text{mA}/50\,\mu\text{s}) = -9.0\,\text{V}\). The negative sign means the terminal the current enters is at the lower voltage.</p></details></li>
+
+      <li>For \(t \ge 0\), the current in a 68 mH inductor is \(i = 25\,(1 - e^{-t/\tau})\,\text{mA}\) with \(\tau = 0.40\,\text{ms}\). Find \(v\) at \(t = 0^+\) and at \(t = \tau\).
+        <details><summary>Answer</summary><p>\(v = L\,di/dt = \dfrac{L(25\,\text{mA})}{\tau}e^{-t/\tau} = 4.25\,e^{-t/\tau}\,\text{V}\). So \(v(0^+) = 4.25\,\text{V}\) and \(v(\tau) = 1.56\,\text{V}\). The current starts at zero without a jump; the voltage jumps.</p></details></li>
+
+      <li>The circuit below has been connected for a long time. Find the inductor current, the capacitor voltage and the energy in each.
+        <figure><svg id="exDc" class="sch" viewBox="0 0 380 200" role="img" aria-label="A 9 volt source, a 470 ohm resistor to a node; from the node a 100 microfarad capacitor to ground, and a 22 millihenry inductor in series with a 680 ohm resistor to ground"></svg></figure>
+        <details><summary>Answer</summary><p>In DC steady state the capacitor is open and the inductor is a short. \(I_L = 9.0/(470 + 680) = 7.83\,\text{mA}\). \(V_C\) is the voltage across the 680 Ω, \(5.32\,\text{V}\). \(w_L = \tfrac12 L I_L^2 = 0.674\,\mu\text{J}\); \(w_C = \tfrac12 C V_C^2 = 1.42\,\text{mJ}\).</p></details></li>
+
+      <li>A 220 nF capacitor starts at 1.0 V. It receives +0.50 mA for 2.0 ms, then −1.0 mA for 0.50 ms. Find the voltage after each interval.
+        <details><summary>Answer</summary><p>First interval: \(\Delta v = (0.50\,\text{mA})(2.0\,\text{ms})/220\,\text{nF} = 4.55\,\text{V}\), giving \(5.55\,\text{V}\). Second: \(\Delta v = -2.27\,\text{V}\), giving \(3.27\,\text{V}\). Both changes are straight lines in time.</p></details></li>
+
+      <li>Find the equivalent of a 15 mH and a 33 mH inductor in parallel, in series with 6.8 mH. No coupling.
+        <details><summary>Answer</summary><p>Parallel: \((15)(33)/48 = 10.31\,\text{mH}\). Adding 6.8 mH gives \(17.1\,\text{mH}\).</p></details></li>
+
+      <li>Two 100 µF capacitors rated 16 V are connected in series across 24 V. Find the equivalent capacitance and the voltages. Then let the values be at opposite ends of a ±20% tolerance, starting uncharged. Is the rating exceeded?
+        <details><summary>Answer</summary><p>Nominally \(50\,\mu\text{F}\) and 12 V each. With 80 µF and 120 µF, equal charges give \(v_{80} = 24 \times 120/200 = 14.4\,\text{V}\) and \(v_{120} = 9.6\,\text{V}\). Within 16 V, with little margin. Unequal leakage can move the split further, which is why a large resistor is often placed across each capacitor of a series stack.</p></details></li>
+
+      <li>Bench: you want to see a capacitor's current on the oscilloscope. A 68 nF capacitor is in series with a 47 Ω sense resistor, driven by a triangle wave of 4.0 V peak to peak at 500 Hz. Neglecting the small resistor voltage, what appears across the 47 Ω, and about what vertical setting shows it?
+        <details><summary>Answer</summary><p>The slope is \(4.0\,\text{V}/1.0\,\text{ms} = 4000\,\text{V/s}\), so \(i = \pm 272\,\mu\text{A}\) and the resistor shows a square wave of \(\pm 12.8\,\text{mV}\) (25.6 mV peak to peak). At 5 mV per division it spans about 5 divisions. It is small, so expect visible noise; bandwidth limiting or averaging helps. The resistor voltage is far smaller than 4 V, so the approximation holds.</p></details></li>
+
+      <li>Bench: a capacitor is marked 473J. What range of values is within tolerance? The DMM reads 49.8 nF. What do you conclude?
+        <details><summary>Answer</summary><p>\(47\,\text{nF} \pm 5\%\) is 44.65 nF to 49.35 nF. The reading is 6.0% above nominal, just outside. Before rejecting the part, consider the meter: with a few percent of accuracy on this range, and lead capacitance included, the reading does not settle the question. Zero the leads or use an LCR meter. See <a href="measurement-and-uncertainty.html">Measurement and Uncertainty</a>.</p></details></li>
+
+      <li>Bench: an electrolytic capacitor is connected to a 10.0 V supply through a DMM (10 MΩ input resistance) on DC volts. After several minutes the meter reads 0.35 V. Find the leakage current and the equivalent leakage resistance.
+        <details><summary>Answer</summary><p>\(I = 0.35\,\text{V}/10\,\text{M}\Omega = 35\,\text{nA}\). The capacitor has \(10.0 - 0.35 = 9.65\,\text{V}\) across it, so \(R_{leak} = 9.65/35\,\text{nA} = 276\,\text{M}\Omega\).</p></details></li>
+
+      <li>A 220 µF capacitor with an ESR of 0.40 Ω suddenly supplies 500 mA for 100 µs. By how much does its terminal voltage drop?
+        <details><summary>Answer</summary><p>ESR step: \((0.50)(0.40) = 0.200\,\text{V}\), at once. Discharge: \((0.50\,\text{A})(100\,\mu\text{s})/220\,\mu\text{F} = 0.227\,\text{V}\), gradually. Total \(0.427\,\text{V}\) at the end of the pulse. The ESR accounts for almost half.</p></details></li>
+
+      <li>A relay coil (120 mH, 200 Ω) runs from 12 V with a flyback diode (0.70 V forward). Find the coil current and energy while on. Just after the switch opens, find the voltage across the switch and the rate of change of the current.
+        <details><summary>Answer</summary><p>\(I = 12/200 = 60\,\text{mA}\); \(w = \tfrac12 (0.12)(0.060)^2 = 216\,\mu\text{J}\). The current continues at 60 mA through the diode. The switch holds the supply plus the diode drop, \(12.7\,\text{V}\). Around the coil and diode loop, \(L\,di/dt + R\,i + 0.70 = 0\), so \(di/dt = -(0.70 + 12)/0.12 = -106\,\text{A/s}\).</p></details></li>
+
+      <li>A 33 nF capacitor has a sinusoidal voltage of 2.0 V amplitude at 5.0 kHz. Find the current amplitude. At what frequency would it reach 5.0 mA?
+        <details><summary>Answer</summary><p>\(I_m = 2\pi f C V_m = 2.07\,\text{mA}\). Current is proportional to frequency: \(f = 5.0\,\text{kHz} \times 5.0/2.073 = 12.1\,\text{kHz}\).</p></details></li>
+    </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="capacitors-and-inductors.js"></script>
+</body>
+</html>

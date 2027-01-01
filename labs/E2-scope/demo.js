@@ -701,7 +701,7 @@ const QUESTIONS = [
     why: 'T = 4 × 250 µs = 1 ms, so f = 1/T = 1 kHz.' },
   { q: 'A sine wave has V<sub>pp</sub> = 6 V and no offset. What is its RMS value?',
     opts: ['2.12 V', '3.00 V', '4.24 V'], a: 0,
-    why: 'V<sub>p</sub> = 3 V and V<sub>rms</sub> = 3 V / √2 = 2.12 V.' },
+    why: 'V<sub>m</sub> = 3 V and V<sub>rms</sub> = 3 V / √2 = 2.12 V.' },
   { q: 'A signal is 50 mV<sub>pp</sub> riding on a 4 V offset. How do you make the 50 mV variation fill several divisions?',
     opts: ['Reduce the time per division', 'Switch to AC coupling, then reduce the volts per division', 'Raise the trigger level to 4 V'], a: 1,
     why: 'AC coupling removes the 4 V mean, so the fine vertical scale no longer pushes the trace off the screen.' },

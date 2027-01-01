@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a Circuit Simulator Works · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+<style>
+  figure svg{width:100%;max-width:560px}
+  figure svg.wide{max-width:660px}
+  figure svg.small{max-width:440px}
+  .sidebyside{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .sidebyside > svg{flex:1 1 320px;min-width:0}
+  .sidebyside > pre{flex:1 1 220px;min-width:0;margin:0}
+  table.mat{width:auto;margin:8px auto;font:14px ui-monospace,Menlo,monospace}
+  table.mat th, table.mat td{text-align:right;padding:4px 10px;white-space:nowrap}
+  table.mat .bar{border-left:2px solid #26252e}
+  table.mat td.hit{background:var(--lemon)}
+  table.mat tr.hitrow td{background:#eef5fd}
+  table.mat td.pivot{background:var(--rose);font-weight:700}
+  figure .readout{overflow-wrap:anywhere}
+  @media (max-width:560px){ table.mat{font-size:12px} table.mat th, table.mat td{padding:3px 5px} figure .readout{grid-template-columns:1fr} figure .readout dd{margin-bottom:4px} }
+</style>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>How a Circuit Simulator Works</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>LTspice and other simulators of the SPICE (Simulation Program with Integrated Circuit Emphasis) family turn a schematic into equations and solve them numerically. This chapter builds those equations and the methods that solve them: for DC (direct current), for AC (alternating current), and step by step through time. The steps for operating LTspice are in the <a href="../guides/ltspice.html">LTspice quick start</a>.</p>
+    <p><b>Before this chapter:</b> <a href="node-and-mesh-analysis.html">Node Voltages, Mesh Currents and Superposition</a>, <a href="capacitors-and-inductors.html">Capacitors and Inductors</a>, and <a href="phasors-and-impedance.html">Phasors and Impedance</a>.</p>
+    <p><b>After this chapter you can:</b></p>
+    <ul>
+      <li>write the netlist of a schematic and count the unknowns the simulator solves for,</li>
+      <li>build the matrix equation of a small circuit by stamping its parts, including voltage sources,</li>
+      <li>diagnose a "singular matrix" message from the circuit,</li>
+      <li>state what an operating point, an AC sweep and a transient analysis each compute, and what each cannot show,</li>
+      <li>choose a time step, and recognize results that are artifacts of the numerical method,</li>
+      <li>compare a simulated value with a measured one.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <section id="netlist">
+    <h2>From Schematic to Netlist</h2>
+    <p>A simulator does not see a drawing. The schematic editor reduces the drawing to a <strong>netlist</strong>: a list of parts, each with a name, the nodes its terminals connect to, and a value. Positions, wire routes and rotation are discarded. Two schematics with the same netlist are the same circuit.</p>
+    <p>A <strong>node</strong> is everything joined by wire, so a wire of any shape contributes one name. One node is named <code>0</code>. It is <strong>ground</strong>, the reference whose voltage is defined to be zero; every other node voltage is measured from it. Without node 0 the voltages are not determined, because adding the same constant to all of them would leave every current unchanged.</p>
+    <figure>
+      <div class="sidebyside">
+        <svg id="figNetlist" viewBox="0 0 390 200" role="img" aria-label="Source V1 of 9 volts between node in and ground, R1 from in to x, R2 from x to ground, R3 from x to out, C1 from out to ground"></svg>
+<pre>* name  node node  value
+V1      in   0     9
+R1      in   x     1.5k
+R2      x    0     3.3k
+R3      x    out   2.2k
+C1      out  0     330n
+.op
+.end</pre>
+      </div>
+      <figcaption>A schematic and its netlist. The first letter of a name gives the kind of part (R, C, L, V for a voltage source, I for a current source, D for a diode). For a voltage source the first node is the plus terminal. The line starting with a dot is the analysis to run. Ω (capital omega) is the ohm.</figcaption>
+    </figure>
+    <p>The order of the two node names matters for sources and for the sign of reported currents. A current through a two-terminal part is counted positive when it enters the first listed node's terminal and leaves by the second. For a current source written <code>I1 a b 1m</code>, 1 mA flows from node a, through the source, into node b.</p>
+
+    <div class="example">
+      <h3>Writing a netlist from a description</h3>
+      <p>A 12 V source feeds a 4.7 kΩ resistor. The far end of the resistor, node <code>m</code>, connects to ground through a 10 kΩ resistor, and also through a 100 nF capacitor. Write the netlist and count the unknown node voltages.</p>
+      <div class="sol">
+<pre>V1 s 0 12
+R1 s m 4.7k
+R2 m 0 10k
+C1 m 0 100n</pre>
+        <p>The node names are <code>s</code>, <code>m</code> and <code>0</code>. Ground is known, so there are two unknown node voltages, \(v_s\) and \(v_m\). The source fixes \(v_s = 12\,\text{V}\), but the simulator still carries \(v_s\) as an unknown with one equation that states its value. Check: four parts, each line naming two nodes, and every node name appearing at least twice (a name that appears once is a terminal left open).</p>
+      </div>
+    </div>
+    <details class="try"><summary>Predict: two separate wires are both labeled <code>out</code>. How many nodes are they?</summary><p>One. The netlist records only names, so parts on either wire are connected. This is useful for tidy schematics and a source of faults when a name is reused by accident.</p></details>
+  </section>
+
+  <section id="stamps">
+    <h2>Node Equations as a Matrix</h2>
+    <p>The simulator writes Kirchhoff's current law (KCL) at every node except ground: the currents leaving the node through resistors equal the current pushed in by sources. With conductance \(G = 1/R\), the current leaving node a through a resistor to node b is \(G\,(v_a - v_b)\). This is the node-voltage method, arranged so that a program can do it. The equations for all nodes form</p>
+    <div class="def"><span class="tag">Nodal analysis</span>
+      \[ \mathbf{G}\,\mathbf{v} = \mathbf{i} \]
+      <p>\(\mathbf{v}\) is the column of unknown node voltages, \(\mathbf{i}\) is the column of source currents flowing <em>into</em> each node, and \(\mathbf{G}\) is the square matrix of conductances.</p>
+    </div>
+    <h3>Stamps</h3>
+    <p>The program does not write the equations node by node. It starts with \(\mathbf{G}\) and \(\mathbf{i}\) filled with zeros and goes down the netlist once; each part adds its own small pattern of numbers, its <strong>stamp</strong>. A resistor between nodes a and b appears in exactly two equations. In the equation of node a it contributes \(+G v_a - G v_b\), and in the equation of node b, \(-G v_a + G v_b\):</p>
+    <div class="def"><span class="tag">Resistor stamp</span>
+      \[ \begin{array}{c|cc} & v_a & v_b \\ \hline \text{row } a & +G & -G \\ \text{row } b & -G & +G \end{array} \]
+      A terminal on ground has no row and no column, so a resistor from node a to ground adds \(+G\) to the one diagonal entry of a.
+    </div>
+    <div class="def"><span class="tag">Current source stamp</span>
+      For a source of \(I\) that takes current out of node a and pushes it into node b, add \(-I\) to row a of \(\mathbf{i}\) and \(+I\) to row b. Nothing is added to \(\mathbf{G}\).
+    </div>
+    <p>Each stamp only adds, so the order of the netlist does not matter.</p>
+    <pre>// add conductance g between rows p and q; a row of -1 is ground
+function stampConductance(G, p, q, g) {
+  if (p >= 0) G[p][p] += g;
+  if (q >= 0) G[q][q] += g;
+  if (p >= 0 &amp;&amp; q >= 0) { G[p][q] -= g; G[q][p] -= g; }
+}</pre>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="controls"><button id="stampAdd">Add R1</button><button id="stampBack">Remove last</button><button id="stampReset">Clear</button></div>
+      <svg id="figStamp" class="wide" viewBox="0 0 475 200" role="img" aria-label="Three-node circuit: 3 mA source into node a, 2 kilohm from a to ground, 1 kilohm from a to b, 10 kilohm from b to ground, 2 kilohm from b to c, 1 kilohm from c to ground, 1 mA source into node c"></svg>
+      <div class="tw" id="stampMatrix"></div>
+      <p id="stampText" aria-live="polite"></p>
+      <p id="stampSolve"></p>
+      <figcaption>Place the parts one at a time. Conductances are in millisiemens (mS, the reciprocal of kΩ) and currents in mA, so voltages come out in volts. Highlighted entries changed with the last part. Notice that the matrix stays symmetric, that a part to ground touches one diagonal entry, and that no solution exists until every node has a path to ground.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>A three-node circuit by hand</h3>
+      <p>Find the node voltages of the circuit below.</p>
+      <figure>
+        <svg id="figThree" class="wide" viewBox="0 0 475 200" role="img" aria-label="The three-node circuit with all seven parts"></svg>
+        <figcaption>Two current sources and five resistors.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Conductances in mS: R1 is 0.5, R2 is 1, R3 is 0.1, R4 is 0.5, R5 is 1. Each diagonal entry collects every conductance touching its node; each off-diagonal entry is minus the conductance linking the two nodes. Nodes a and c have no direct link.</p>
+        \[ \begin{bmatrix} 0.5+1 & -1 & 0 \\ -1 & 1+0.1+0.5 & -0.5 \\ 0 & -0.5 & 0.5+1 \end{bmatrix} \begin{bmatrix} v_a \\ v_b \\ v_c \end{bmatrix} = \begin{bmatrix} 3 \\ 0 \\ 1 \end{bmatrix} \]
+        <p>Add \(1/1.5\) of row a to row b to remove \(v_a\):</p>
+        \[ 0.9333\,v_b - 0.5\,v_c = 2 \]
+        <p>Add \(0.5/0.9333 = 0.5357\) of this new row to row c to remove \(v_b\):</p>
+        \[ (1.5 - 0.2679)\,v_c = 1 + 0.5357 \times 2 \]
+        \[ v_c = \frac{2.0714}{1.2321} = 1.681\,\text{V} \]
+        <p>Substitute backward: \(v_b = (2 + 0.5 \times 1.681)/0.9333 = 3.043\,\text{V}\), then \(v_a = (3 + 3.043)/1.5 = 4.029\,\text{V}\).</p>
+        <p>Check KCL at node a: \(4.029/2 = 2.014\,\text{mA}\) to ground and \((4.029-3.043)/1 = 0.986\,\text{mA}\) to node b, together 3.000 mA, the current the source delivers.</p>
+      </div>
+    </div>
+
+    <h3>Voltage sources: modified nodal analysis</h3>
+    <p>A voltage source has no conductance to stamp: its current can be anything. Simulators therefore use <strong>modified nodal analysis (MNA)</strong>. Each voltage source adds one unknown, its current \(i_V\), and one equation, which states its voltage. The matrix grows by one row and one column per source.</p>
+    <div class="def"><span class="tag">Voltage source stamp</span>
+      For a source \(V\) with plus terminal on node a and minus terminal on node b, with \(i_V\) counted from a through the source to b:
+      \[ \begin{array}{c|ccc|c} & v_a & v_b & i_V & \text{right side} \\ \hline \text{row } a & & & +1 & \\ \text{row } b & & & -1 & \\ \text{new row} & +1 & -1 & & V \end{array} \]
+      The new column puts the source current into the two KCL equations. The new row reads \(v_a - v_b = V\).
+    </div>
+
+    <div class="example">
+      <h3>One voltage source and one current source</h3>
+      <p>Find \(v_1\), \(v_2\) and the current of V1.</p>
+      <figure>
+        <svg id="figMna" class="small" viewBox="0 0 375 200" role="img" aria-label="Source V1 of 6 volts at node 1, R1 of 1 kilohm from node 1 to node 2, R2 of 2 kilohm from node 2 to ground, current source of 1.5 mA into node 2"></svg>
+        <figcaption>Two nodes and one voltage source, so three unknowns.</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Stamp R1 (1 mS) between 1 and 2, R2 (0.5 mS) from 2 to ground, I1 into row 2, and V1 as a new row and column. Units are V, mA and mS:</p>
+        \[ \begin{bmatrix} 1 & -1 & 1 \\ -1 & 1.5 & 0 \\ 1 & 0 & 0 \end{bmatrix} \begin{bmatrix} v_1 \\ v_2 \\ i_V \end{bmatrix} = \begin{bmatrix} 0 \\ 1.5 \\ 6 \end{bmatrix} \]
+        <p>Row 3 gives \(v_1 = 6\,\text{V}\). Row 2 gives \(-6 + 1.5\,v_2 = 1.5\), so \(v_2 = 5\,\text{V}\). Row 1 gives \(i_V = v_2 - v_1 = -1\,\text{mA}\).</p>
+        <p>The current is negative because \(i_V\) is counted into the plus terminal: a source that delivers power reports a negative current. Check at node 2: 1 mA arrives through R1 and 1.5 mA from I1, and \(5\,\text{V} / 2\,\text{k}\Omega = 2.5\,\text{mA}\) leaves through R2.</p>
+      </div>
+    </div>
+    <details class="try"><summary>Predict: a circuit has 6 nodes besides ground and 2 voltage sources. How large is the matrix?</summary><p>8 by 8: six node voltages and two source currents.</p></details>
+  </section>
+
+  <section id="solving">
+    <h2>Solving the Equations</h2>
+    <p>The system \(\mathbf{G}\mathbf{x} = \mathbf{b}\), where \(\mathbf{x}\) holds node voltages and source currents, is solved by <strong>Gaussian elimination</strong>. For each column in turn, choose a row with a nonzero entry there (the <strong>pivot</strong>), and subtract multiples of it from the rows below so that their entries in that column become zero. The result is triangular, and the unknowns follow from the last row upward (<strong>back substitution</strong>). Choosing the largest available entry as pivot (<strong>partial pivoting</strong>) limits rounding error and handles the zeros that voltage source rows put on the diagonal.</p>
+    <pre>// M holds the matrix with the right side as its last column
+for (let col = 0; col &lt; n; col++) {
+  const best = largestEntryBelow(M, col);          // partial pivoting
+  if (Math.abs(M[best][col]) &lt; tiny) return null;  // singular
+  swapRows(M, col, best);
+  for (let r = col + 1; r &lt; n; r++) {
+    const factor = M[r][col] / M[col][col];
+    for (let c = col; c &lt;= n; c++) M[r][c] -= factor * M[col][c];
+  }
+}</pre>
+    <p>A real circuit of hundreds of nodes gives a matrix that is almost entirely zeros, since each node touches only a few parts. Simulators store and eliminate only the nonzero entries (<strong>sparse</strong> methods), which is why thousands of nodes solve quickly.</p>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div class="controls"><label>Circuit <select id="gaussCase" style="width:auto;max-width:100%">
+        <option value="full">three-node circuit</option>
+        <option value="floating">R2, R3, R5 removed</option>
+        <option value="loop">two sources, 5 V and 6 V, on node a</option>
+      </select></label><button id="gaussBack">Back</button><button id="gaussNext">Next step</button></div>
+      <div class="tw" id="gaussTable"></div>
+      <p id="gaussText" aria-live="polite"></p>
+      <figcaption>Step through the elimination of the three-node system (the pivot is shaded), then choose each faulty circuit and watch where it stops. Units are mS, mA and V.</figcaption>
+    </figure>
+
+    <h3>A singular matrix in circuit terms</h3>
+    <p>A matrix is <strong>singular</strong> when no usable pivot remains in some column: the equations either contradict each other or leave an unknown free. A circuit does this in two characteristic ways.</p>
+    <div class="tw"><table>
+      <tr><th>Fault</th><th>Why the equations fail</th><th>Typical fix</th></tr>
+      <tr><td><b>Floating node</b>: a node, or group of nodes, with no path to ground through parts that carry DC current (a missing ground, an unconnected terminal, two capacitors in series)</td><td>Any constant can be added to its voltage without changing a current, or a current source pushes charge in with no way out.</td><td>Connect the ground; add the intended connection, or a very large resistor to ground.</td></tr>
+      <tr><td><b>Loop of voltage sources</b>: sources in parallel, or a source shorted by a wire or by an inductor at DC</td><td>Two rows fix the same voltage difference. If the values differ they contradict; if equal, the split of current between them is free.</td><td>Add the series resistance that the real source, wire or winding has.</td></tr>
+    </table></div>
+    <p>Messages such as "singular matrix", "node is floating" or "voltage source loop" name these conditions; the wording differs between programs. Many simulators add a very small conductance from nodes to ground when a solution fails. A floating node can then return a number instead of an error, and that number means nothing.</p>
+    <div class="warn"><span class="tag">Caution</span>A message naming a node such as <code>n003</code> refers to an automatic name. Label the nodes you care about, and open the netlist view to find which wire the automatic name belongs to.</div>
+    <details class="try"><summary>Predict: a single voltage source has both terminals joined by a wire. Which rows fail?</summary><p>The source row reads \(v_a - v_a = V\), that is \(0 = V\): a row of zeros in the matrix with a nonzero right side. The equations have no solution.</p></details>
+  </section>
+
+  <section id="dc-ac">
+    <h2>Operating Point and AC Analysis</h2>
+    <h3>DC operating point</h3>
+    <p>With constant sources and all transients over, nothing changes in time. A capacitor current \(i = C\,dv/dt\) is then zero: the capacitor is an <strong>open circuit</strong> and stamps nothing. An inductor voltage \(v = L\,di/dt\) is zero: the inductor is a <strong>short circuit</strong>, stamped in MNA as a 0 V source so that its current is still computed. The result is one linear solve when the circuit has only resistors, sources, capacitors and inductors. This analysis (<code>.op</code>) also supplies the starting state for the other analyses.</p>
+    <h3>AC analysis</h3>
+    <p>For sinusoids of one angular frequency \(\omega = 2\pi f\) (ω is omega, π is pi), every voltage and current becomes a phasor, and each part has a complex <a href="phasors-and-impedance.html">admittance</a>, the reciprocal of impedance:</p>
+    <div class="def"><span class="tag">AC stamps</span>
+      \[ Y_R = \frac{1}{R}, \qquad Y_C = j\omega C, \qquad Y_L = \frac{1}{j\omega L} \]
+      Each is stamped exactly like a conductance. Sources contribute their amplitude and phase.
+    </div>
+    <p>The matrix is now complex, and elimination runs unchanged in complex arithmetic. An AC sweep (<code>.ac</code>) repeats this one solve for each frequency in the list. No time passes in the computation, and no transient appears.</p>
+
+    <div class="example">
+      <h3>One frequency of an RC low-pass filter</h3>
+      <p>Find the output of the RC (resistor and capacitor) circuit below at \(f = 5\,\text{kHz}\) for a source of 1 V at 0°.</p>
+      <figure>
+        <svg id="figAcRc" class="small" viewBox="0 0 290 190" role="img" aria-label="AC source, 2.7 kilohm series resistor, 22 nF capacitor from node out to ground"></svg>
+        <figcaption>\(R = 2.7\,\text{k}\Omega\), \(C = 22\,\text{nF}\).</figcaption>
+      </figure>
+      <div class="sol">
+        <p>Admittances: \(1/R = 0.3704\,\text{mS}\) and \(\omega C = 2\pi \times 5000 \times 22\times10^{-9} = 0.6912\,\text{mS}\). The KCL equation at node out, with \(V_{in} = 1\,\text{V}\) already known, is</p>
+        \[ (0.3704 + j0.6912)\,V_{out} = 0.3704 \times 1 \]
+        \[ V_{out} = \frac{0.3704}{0.3704 + j0.6912} \]
+        \[ V_{out} = 0.472\,\angle\,{-61.8^\circ}\,\text{V} \]
+        <p>Check: the cutoff frequency is \(1/(2\pi RC) = 2.68\,\text{kHz}\); at 5 kHz, above cutoff, the gain must be below 0.707 and the lag more than 45°.</p>
+      </div>
+    </div>
+
+    <h3>Linear and small-signal</h3>
+    <p>Every AC stamp is linear in the voltages, so doubling the source doubles every result. Nonlinear parts (diodes, transistors, operational amplifiers) are first replaced by their slopes at the DC operating point, a model valid only for signals small enough that the curve looks straight. Supply limits do not enter. An AC analysis therefore never shows clipping: an amplifier with gain 100 and a 1 V AC source reports 100 V on a 9 V supply. For that reason the AC source amplitude is usually set to 1, so that each plotted voltage is directly a gain. To see distortion or saturation, run a transient analysis.</p>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="acSliders"></div>
+      <svg id="acPlot" class="wide" viewBox="0 0 440 300" role="img" aria-label="Output amplitude against frequency on logarithmic axes for a series RLC circuit"></svg>
+      <dl class="readout" id="acOut"></dl>
+      <div class="tw" id="acMatrix"></div>
+      <figcaption>A series RLC (resistor, inductor, capacitor) circuit, \(L = 33\,\text{mH}\), \(C = 68\,\text{nF}\), output across C, computed by solving the complex 4 by 4 system shown (node entries in mS) at 601 frequencies. Lower R and watch the resonant peak rise. Raise the source amplitude to 100 V: the curve moves up without changing shape, however large the numbers get.</figcaption>
+    </figure>
+    <details class="try"><summary>Predict: what does an AC analysis report at the midpoint of two series capacitors, and what does a DC analysis report?</summary><p>In AC both capacitors have finite admittance, so the midpoint is an ordinary voltage divider. At DC both are open, the midpoint floats, and the operating point fails or depends on the simulator's added conductance.</p></details>
+  </section>
+
+  <section id="transient">
+    <h2>Transient Analysis and the Time Step</h2>
+    <p>A transient analysis (<code>.tran</code>) computes voltages at a sequence of instants separated by a <strong>time step</strong> Δt (delta t; Δ is the capital Greek letter delta). The computer cannot take a derivative, so it replaces it by a difference between the present instant, number \(n\), and the previous one.</p>
+    <h3>Backward Euler</h3>
+    <p>The simplest choice evaluates the capacitor law at the end of the step:</p>
+    \[ i_n = C\,\frac{v_n - v_{n-1}}{\Delta t} = \underbrace{\frac{C}{\Delta t}}_{G_{eq}}\,v_n - \underbrace{\frac{C}{\Delta t}\,v_{n-1}}_{I_{eq}} \]
+    <p>At step \(n\) the previous voltage \(v_{n-1}\) is a known number. The equation describes a conductance \(C/\Delta t\) in parallel with a current source: the <strong>companion model</strong> of the capacitor. Both have stamps already. The inductor follows the same way from \(v = L\,di/dt\):</p>
+    \[ i_n = i_{n-1} + \frac{\Delta t}{L}\,v_n \]
+    <div class="def"><span class="tag">Backward Euler companion models</span>
+      <div class="tw"><table>
+        <tr><th>Part</th><th>Conductance</th><th>Parallel current source</th></tr>
+        <tr><td>Capacitor</td><td>\(C/\Delta t\)</td><td>\(\dfrac{C}{\Delta t}v_{n-1}\), pushing into the + terminal</td></tr>
+        <tr><td>Inductor</td><td>\(\Delta t/L\)</td><td>\(i_{n-1}\), continuing in the direction of the current</td></tr>
+      </table></div>
+    </div>
+    <p>With every capacitor and inductor replaced, the circuit of one time step is resistive, and one DC solve gives all voltages at time \(n\Delta t\). Then the sources \(I_{eq}\) are updated from the new values and the next step is solved. A transient analysis is a long series of DC solves.</p>
+
+    <div class="example">
+      <h3>Two time steps by hand</h3>
+      <p>A 5 V step is applied at \(t = 0\) to the circuit below, with the capacitor initially uncharged. Use backward Euler with \(\Delta t = 0.5\,\text{ms}\) to find the capacitor voltage at 0.5 ms and 1 ms.</p>
+      <figure>
+        <svg id="figBeRc" class="small" viewBox="0 0 290 190" role="img" aria-label="5 volt step source, 4.7 kilohm resistor, 220 nF capacitor from node out to ground"></svg>
+        <figcaption>\(R = 4.7\,\text{k}\Omega\), \(C = 220\,\text{nF}\), \(\tau = RC = 1.034\,\text{ms}\) (τ is tau, the time constant).</figcaption>
+      </figure>
+      <div class="sol">
+        <p>\(G_{eq} = C/\Delta t = 0.44\,\text{mS}\) and \(1/R = 0.2128\,\text{mS}\). KCL at out: \((1/R + G_{eq})\,v_n = 5/R + I_{eq}\), with \(5/R = 1.064\,\text{mA}\).</p>
+        <p>Step 1: \(I_{eq} = 0\), so \(v_1 = 1.064 / 0.6528 = 1.630\,\text{V}\).</p>
+        <p>Step 2: \(I_{eq} = 0.44 \times 1.630 = 0.7171\,\text{mA}\), so \(v_2 = (1.064 + 0.7171)/0.6528 = 2.728\,\text{V}\).</p>
+        <p>The exact values \(5(1-e^{-t/\tau})\) are 1.917 V and 3.099 V. A step of about half a time constant is coarse, and backward Euler runs late.</p>
+      </div>
+    </div>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="coSliders"></div>
+      <svg id="coSch" viewBox="0 0 430 225" role="img" aria-label="Circuit of one time step: source, resistor, and the capacitor replaced by a conductance in parallel with a current source"></svg>
+      <dl class="readout" id="coOut"></dl>
+      <figcaption>The same RC circuit as the computer sees it during step n. Advance n and watch the source current I grow as the capacitor charges while G stays fixed. Make Δt small and G becomes large: over a very short step the capacitor holds its voltage almost like a voltage source.</figcaption>
+    </figure>
+    <details class="try"><summary>Predict: as Δt goes to zero, what happens to the inductor's companion conductance, and what does that say about an inductor?</summary><p>\(\Delta t / L\) goes to zero: over a very short step the inductor behaves as a current source of value \(i_{n-1}\). Its current cannot jump.</p></details>
+
+    <h3>The trapezoidal rule</h3>
+    <p>Backward Euler assumes the current at the end of the step lasted for the whole step. The <strong>trapezoidal rule</strong> uses the average of the currents at both ends:</p>
+    \[ v_n = v_{n-1} + \frac{\Delta t}{C}\cdot\frac{i_n + i_{n-1}}{2} \quad\Rightarrow\quad i_n = \frac{2C}{\Delta t}\,v_n - \left(\frac{2C}{\Delta t}\,v_{n-1} + i_{n-1}\right) \]
+    <p>It is again a conductance and a current source; the program must also remember the previous current. For an inductor the conductance is \(\Delta t/2L\) and the source is \(i_{n-1} + (\Delta t/2L)\,v_{n-1}\).</p>
+    <p>The two rules differ in how fast the error shrinks. Backward Euler is <strong>first order</strong>: halving Δt halves the error. The trapezoidal rule is <strong>second order</strong>: halving Δt divides the error by about four.</p>
+    <p>For the RC step, each rule multiplies the distance from the final value, \(v - V\), by a fixed factor per step, where the exact factor is \(e^{-\Delta t/\tau}\):</p>
+    <div class="def"><span class="tag">Factor per step, RC circuit</span>
+      \[ \text{backward Euler: } \frac{1}{1 + \Delta t/\tau} \qquad \text{trapezoidal: } \frac{1 - \Delta t/2\tau}{1 + \Delta t/2\tau} \]
+    </div>
+    <p>The trapezoidal factor is negative when \(\Delta t &gt; 2\tau\). The computed voltage then jumps from one side of the final value to the other on every step, although the circuit has one capacitor and cannot oscillate. This <strong>numerical ringing</strong> is an artifact of the method.</p>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="mtSliders"></div>
+      <svg id="mtPlot" class="wide" viewBox="0 0 440 300" role="img" aria-label="RC step response: exact curve, backward Euler points and trapezoidal points"></svg>
+      <dl class="readout" id="mtOut"></dl>
+      <figcaption>A 5 V step into 4.7 kΩ and 220 nF. Start near Δt/τ = 0.02, where all three agree, and increase it. Watch the two errors grow at different rates, then go past 2 and watch the trapezoidal result alternate.</figcaption>
+    </figure>
+
+    <h3>Damping that is not in the circuit</h3>
+    <p>A loop of an ideal inductor and capacitor (LC) exchanges energy forever: its voltage rings with period \(T = 2\pi\sqrt{LC}\) and constant amplitude. Apply backward Euler and each step multiplies the amplitude by \(1/\sqrt{1 + (\omega_0 \Delta t)^2}\), where \(\omega_0 = 1/\sqrt{LC}\) (omega zero). With \(N\) points per period, \(\omega_0 \Delta t = 2\pi/N\), so after one period the amplitude is</p>
+    \[ \left(1 + \left(\frac{2\pi}{N}\right)^2\right)^{-N/2} \approx e^{-2\pi^2/N} \]
+    <p>At 50 points per period, a plot that looks smooth, about a third of the amplitude disappears every cycle. The trapezoidal rule keeps the amplitude of the ideal loop exactly; its error appears instead as a period that is slightly too long. This is why SPICE-family programs normally integrate with the trapezoidal rule or with other second-order methods, and offer them as a setting.</p>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="ringSliders"></div>
+      <svg id="ringPlot" class="wide" viewBox="0 0 440 300" role="img" aria-label="Ringing of a series LC loop computed exactly, by backward Euler and by the trapezoidal rule"></svg>
+      <dl class="readout" id="ringOut"></dl>
+      <figcaption>A 1 V step into 33 mH and 68 nF in series, capacitor voltage, five periods. With R = 0 the exact swing never decays. Raise the points per period until backward Euler follows it, and note how many that takes. Then set R near 60 Ω: the backward Euler curve looks like a circuit with much more resistance.</figcaption>
+    </figure>
+
+    <h3>Variable step and maximum step</h3>
+    <p>A fixed small step wastes work where nothing happens and may still be too large at an edge. A simulator chooses Δt as it goes: it estimates the error of each step from how sharply the solution is curving, shortens the step and repeats it if the estimate exceeds its tolerance, and lengthens it when the solution is smooth. It also places a step at each corner of a source waveform.</p>
+    <p>The estimate uses only the points computed. The control can fail when a feature falls between them:</p>
+    <ul>
+      <li>a lightly damped oscillation or a high-frequency source after a quiet stretch, when the step has grown long,</li>
+      <li>a smooth-looking waveform drawn from few points, so that peaks read low and cursor measurements are wrong,</li>
+      <li>a result needed at fine, even spacing, for example to compare with captured samples.</li>
+    </ul>
+    <p>The remedy is a <strong>maximum time step</strong>, the fourth number in <code>.tran 0 5m 0 1u</code>. A practical choice is at most 1/100 of the shortest period or time constant of interest. Then halve it and run again: if the answer does not change, the step was small enough.</p>
+    <div class="warn"><span class="tag">Caution</span>Numerical damping and numerical ringing both look like circuit behavior. Before explaining an unexpected decay or an alternating, point-to-point zigzag, reduce the maximum step and see whether it survives.</div>
+    <details class="try"><summary>Predict: a simulation of a 10 kHz ringing circuit runs with a maximum step of 20 µs (µ is mu, micro). How many points per period, and what goes wrong?</summary><p>The period is 100 µs, so 5 points. Peaks fall between points, and the integration itself is inaccurate. A maximum step of 1 µs or less is reasonable.</p></details>
+  </section>
+
+  <section id="newton">
+    <h2>Nonlinear Parts and Newton's Iteration</h2>
+    <p>A diode has no single conductance. Its current is approximately</p>
+    \[ i_D = I_S\left(e^{v_D/(nV_T)} - 1\right) \]
+    <p>with saturation current \(I_S\), ideality factor \(n\) (between 1 and 2), and thermal voltage \(V_T = kT/q \approx 25.85\,\text{mV}\) at 300 K, where \(k\) is Boltzmann's constant, \(T\) the temperature in kelvin and \(q\) the electron charge. Below, \(I_S = 2.5\,\text{nA}\) and \(n = 1.8\).</p>
+    <figure>
+      <svg id="figDiode" class="small" viewBox="0 0 290 190" role="img" aria-label="3 volt source, 680 ohm resistor and diode to ground"></svg>
+      <figcaption>The equation \((V_s - v_D)/R = i_D(v_D)\) has no algebraic solution. Graphically, it is the crossing of the diode curve and the resistor's load line.</figcaption>
+    </figure>
+    <p><strong>Newton's iteration</strong> solves it with the tools already built. Guess \(v_k\). Replace the diode curve by its tangent at that voltage: a conductance \(g = di_D/dv_D\) in parallel with a current source \(I_{eq} = i_D(v_k) - g\,v_k\), one more companion model. Solve the linear circuit, take the result \(v_{k+1}\) as the next guess, and repeat until the change is within tolerance.</p>
+    <div class="def"><span class="tag">Newton step for the diode and resistor</span>
+      \[ g = \frac{I_S}{nV_T}e^{v_k/(nV_T)}, \qquad v_{k+1} = \frac{V_s/R - I_{eq}}{1/R + g} \]
+    </div>
+
+    <div class="example">
+      <h3>Iterating from a good guess</h3>
+      <p>For \(V_s = 3\,\text{V}\) and \(R = 680\,\Omega\), start at \(v_0 = 0.650\,\text{V}\).</p>
+      <div class="sol">
+        <p>Here \(nV_T = 46.53\,\text{mV}\). At 0.650 V: \(i_D = 2.916\,\text{mA}\), \(g = 62.67\,\text{mS}\), \(I_{eq} = 2.916 - 62.67 \times 0.650 = -37.82\,\text{mA}\).</p>
+        \[ v_1 = \frac{4.412 + 37.82}{1.471 + 62.67} = 0.65841\,\text{V} \]
+        <p>Repeating at 0.65841 V gives \(v_2 = 0.65775\,\text{V}\), and one more step changes it by about 5 µV. The current is \((3 - 0.65775)/680 = 3.444\,\text{mA}\). Near the solution the number of correct digits roughly doubles at each iteration.</p>
+      </div>
+    </div>
+    <p>Far from the solution the method behaves badly. From a guess below the knee the tangent is nearly flat, its crossing with the load line lands at a voltage near \(V_s\), and there the exponential is enormous. Each following iteration then comes back down by only about \(nV_T\). SPICE-family programs therefore limit how far a junction voltage may move in one iteration.</p>
+
+    <figure class="live"><span class="tag">Interactive</span>
+      <div id="nwSliders"></div>
+      <div class="controls"><label><input type="checkbox" id="nwLimit" checked> limit the junction voltage step</label><button id="nwStep">One iteration</button><button id="nwRun">Run to convergence</button><button id="nwReset">Restart</button></div>
+      <svg id="nwPlot" class="wide" viewBox="0 0 440 300" role="img" aria-label="Diode curve, load line and the tangent at the present guess"></svg>
+      <p id="nwStatus" aria-live="polite"></p>
+      <div class="tw" id="nwTable"></div>
+      <figcaption>Iterate one step at a time from 0.40 V and watch the tangent swing. Then clear the limit box, restart and run again, and compare the iteration counts. Try a starting guess of 0 V with a 12 V source.</figcaption>
+    </figure>
+    <p>In a circuit with several nonlinear parts the same procedure runs on the whole matrix: stamp every tangent, solve, update, repeat. In a transient analysis this loop runs inside every time step. <strong>Convergence failure</strong> means the iteration did not settle within the allowed count. The program then tries easier problems (a shorter time step, sources raised gradually from zero, an added small conductance) before stopping with a message such as "time step too small" or "failed to find operating point". Causes worth checking in the schematic are floating nodes, unrealistically abrupt edges, ideal switches with no resistance, values wrong by a factor of a million, and positive feedback with no stable state.</p>
+    <details class="try"><summary>Predict: how many Newton iterations does a circuit with only resistors and sources need?</summary><p>One. The tangent of a straight line is the line itself. The program takes a second pass only to confirm that nothing changed.</p></details>
+  </section>
+
+  <section id="measurement">
+    <h2>What the Simulation Leaves Out</h2>
+    <p>A simulator solves the circuit in the netlist, to many digits. The circuit on the breadboard contains more than the netlist does.</p>
+    <div class="tw"><table>
+      <tr><th>Present on the bench</th><th>Typical size</th><th>Add to the schematic as</th></tr>
+      <tr><td>Part tolerance</td><td>resistors 1% or 5%, capacitors 5% to 20%</td><td>the measured value of each part</td></tr>
+      <tr><td>Digital multimeter (DMM) on volts</td><td>about 10 MΩ to its other lead</td><td>a resistor across the measured points</td></tr>
+      <tr><td>Oscilloscope probe</td><td>1 MΩ to 10 MΩ with 10 pF to 100 pF to ground</td><td>a resistor and capacitor to ground</td></tr>
+      <tr><td>Function generator output resistance</td><td>50 Ω</td><td>a series resistance in the source</td></tr>
+      <tr><td>Inductor winding resistance</td><td>ohms to hundreds of ohms</td><td>a series resistor</td></tr>
+      <tr><td>Breadboard strips and contacts</td><td>a few pF between neighboring rows, a fraction of an ohm per contact</td><td>small capacitors and resistors, when frequencies are high or resistances low</td></tr>
+      <tr><td>Noise and mains pickup</td><td>millivolts on a scope trace</td><td>normally left out; average the measurement</td></tr>
+    </table></div>
+    <div class="bench"><span class="tag">Bench note</span>Before comparing, measure: read each resistor with the DMM and the winding resistance of each inductor. See <a href="inside-the-instruments.html">Inside the Instruments</a> for where the meter and scope figures come from, and the <a href="../labs/E1-equipment/index.html">equipment page</a> for the instruments themselves.</div>
+
+    <div class="example">
+      <h3>A divider, predicted and measured</h3>
+      <p>Two 470 kΩ, 5% resistors divide 5 V. An operating point gives 2.500 V. What should a 10 MΩ meter read across the lower resistor?</p>
+      <figure>
+        <svg id="figDivider" class="small" viewBox="0 0 370 200" role="img" aria-label="5 volt source, two 470 kilohm resistors, a 10 megohm voltmeter across the lower one"></svg>
+        <figcaption>The meter is part of the circuit.</figcaption>
+      </figure>
+      <div class="sol">
+        <p><b>Loading.</b> The divider has a <a href="thevenin-and-norton.html">Thevenin equivalent</a> of 2.5 V and \(470 \parallel 470 = 235\,\text{k}\Omega\). With the meter:</p>
+        \[ v = 2.5 \times \frac{10}{10 + 0.235} = 2.443\,\text{V} \]
+        <p><b>Tolerance.</b> The extremes are \(R_1\) low with \(R_2\) high and the reverse: \(5 \times 493.5/(446.5+493.5) = 2.625\,\text{V}\) and \(2.375\,\text{V}\) before loading, that is 2.565 V and 2.321 V on the meter.</p>
+        <p><b>Comparison.</b> A reading from 2.32 V to 2.57 V is consistent with the model. A reading of 2.44 V agrees with the simulation that includes the meter and differs by 2.3% from the one that does not. A reading of 1.9 V lies outside every allowance and points to a wiring fault or a wrong resistor.</p>
+      </div>
+    </div>
+    <p>Compare in this order: simulate with nominal values; if the difference exceeds the instrument's accuracy, substitute measured values and add the instrument; if a difference remains, look for a parasitic or a wiring error. Adjusting the model until it agrees is only meaningful when the added element is something you can name and estimate independently. <a href="measurement-and-uncertainty.html">Measurement and Uncertainty</a> treats the instrument side of the comparison.</p>
+    <details class="try"><summary>Predict: for which of these does the meter's loading matter more, a 1 kΩ divider or a 1 MΩ divider?</summary><p>The 1 MΩ divider. Its Thevenin resistance, 500 kΩ, is 5% of the meter's 10 MΩ; for the 1 kΩ divider it is 0.005%.</p></details>
+  </section>
+
+  <section class="summary nonum" id="summary">
+    <h2>Summary</h2>
+    <div class="tw"><table>
+      <tr><td>Netlist</td><td>parts, node names and values; node 0 is ground</td></tr>
+      <tr><td>Nodal analysis</td><td>\(\mathbf{G}\mathbf{v} = \mathbf{i}\)</td></tr>
+      <tr><td>Resistor stamp</td><td>\(+G\) on both diagonals, \(-G\) on the two linking entries</td></tr>
+      <tr><td>Current source stamp</td><td>\(-I\) in the row it draws from, \(+I\) in the row it feeds</td></tr>
+      <tr><td>Voltage source (MNA)</td><td>extra unknown current, extra row \(v_a - v_b = V\)</td></tr>
+      <tr><td>Singular matrix</td><td>floating node, or loop of voltage sources</td></tr>
+      <tr><td>Operating point</td><td>capacitors open, inductors short</td></tr>
+      <tr><td>AC analysis</td><td>\(Y_R = 1/R\), \(Y_C = j\omega C\), \(Y_L = 1/(j\omega L)\); one linear solve per frequency</td></tr>
+      <tr><td>Backward Euler</td><td>C: \(C/\Delta t\) with source \(C v_{n-1}/\Delta t\). L: \(\Delta t/L\) with source \(i_{n-1}\). First order, damps</td></tr>
+      <tr><td>Trapezoidal</td><td>C: \(2C/\Delta t\) with source \(2Cv_{n-1}/\Delta t + i_{n-1}\). L: \(\Delta t/2L\) with source \(i_{n-1} + v_{n-1}\Delta t/2L\). Second order, can ring numerically</td></tr>
+      <tr><td>Newton's iteration</td><td>replace each curve by its tangent, solve, repeat</td></tr>
+    </table></div>
+  </section>
+
+  <section class="nonum" id="exercises">
+    <h2>Exercises</h2>
+    <ol class="exercises">
+      <li>A netlist reads <code>V1 p 0 12</code>, <code>R1 p q 1k</code>, <code>R2 q 0 2k</code>, <code>R3 q r 3k</code>, <code>R4 r 0 4k</code>, <code>C1 r 0 1u</code>. How many unknowns does MNA have, and which?
+        <details><summary>Answer</summary><p>Four: \(v_p, v_q, v_r\) and \(i_{V1}\).</p></details></li>
+      <li>A 2 mA source feeds node 1 from ground. A 1 kΩ resistor connects node 1 to ground, 2 kΩ connects nodes 1 and 2, and 2 kΩ connects node 2 to ground. Write \(\mathbf{G}\) and \(\mathbf{i}\) and solve.
+        <details><summary>Answer</summary><p>\(\mathbf{G} = \begin{bmatrix}1.5 & -0.5\\ -0.5 & 1\end{bmatrix}\) mS, \(\mathbf{i} = \begin{bmatrix}2\\0\end{bmatrix}\) mA. The determinant is 1.25, so \(v_1 = 2/1.25 = 1.6\,\text{V}\) and \(v_2 = 1/1.25 = 0.8\,\text{V}\).</p></details></li>
+      <li>A circuit has five nodes besides ground, two voltage sources and one inductor. How large is the matrix for the DC operating point?
+        <details><summary>Answer</summary><p>8 by 8: five node voltages, two source currents, and the current of the inductor, which is a 0 V source at DC.</p></details></li>
+      <li>A 12 V source drives node 1. A 2 kΩ resistor joins nodes 1 and 2, and 3 kΩ and 6 kΩ resistors both connect node 2 to ground. Find \(v_2\) and the current the simulator reports for the source.
+        <details><summary>Answer</summary><p>\(3 \parallel 6 = 2\,\text{k}\Omega\), so \(v_2 = 6\,\text{V}\). The source delivers \((12-6)/2\,\text{k}\Omega = 3\,\text{mA}\) and is reported as \(-3\,\text{mA}\).</p></details></li>
+      <li>A 10 V DC source feeds two capacitors in series to ground. The operating point fails or reports an arbitrary value at the midpoint. Explain, and say what a 10 MΩ resistor from the midpoint to ground would do.
+        <details><summary>Answer</summary><p>Both capacitors are open at DC, so no equation contains the midpoint voltage: its column has no pivot. With the resistor the midpoint is determined and equals 0 V, since no DC current can reach it through the upper capacitor. A real circuit's midpoint is set by leakage.</p></details></li>
+      <li>A 5 V source is drawn directly across an inductor. What happens at DC, and what is the current after adding the winding resistance of 0.5 Ω?
+        <details><summary>Answer</summary><p>The inductor is a 0 V source at DC, in parallel with a 5 V source: a voltage source loop, singular (some simulators add a small series resistance and report a very large current). With 0.5 Ω the current is 10 A.</p></details></li>
+      <li>A 15 mH inductor is in series with a 1.2 kΩ resistor to ground, driven by a 2 V amplitude source at 10 kHz. Find the amplitude and phase across the resistor, as an AC analysis would.
+        <details><summary>Answer</summary><p>\(\omega L = 2\pi \times 10^4 \times 0.015 = 942.5\,\Omega\). \(V_R = 2 \times 1200/(1200 + j942.5)\): amplitude 1.573 V, phase \(-38.1^\circ\).</p></details></li>
+      <li>An amplifier with gain \(-47\) runs from ±9 V supplies. An AC analysis with a 1 V source reports 47 V at the output. Is the simulator wrong? What shows the real output?
+        <details><summary>Answer</summary><p>The arithmetic is right for the linearized circuit, which has no supply limits: the result is a gain of 47. A transient analysis with a sine source of the actual amplitude shows the clipping.</p></details></li>
+      <li>A 2 V step drives 220 Ω in series with 47 mH, current initially zero. Use backward Euler with \(\Delta t = 50\,\mu\text{s}\) to find the current after two steps, and compare with the exact values.
+        <details><summary>Answer</summary><p>Each step: \(i_n = (2 + (L/\Delta t)\,i_{n-1})/(R + L/\Delta t)\) with \(L/\Delta t = 940\,\Omega\). So \(i_1 = 2/1160 = 1.724\,\text{mA}\) and \(i_2 = (2 + 940 \times 0.001724)/1160 = 3.121\,\text{mA}\). Exact: \((2/220)(1 - e^{-tR/L})\) gives 1.897 mA and 3.398 mA.</p></details></li>
+      <li>An RC circuit with \(\tau = 10\,\mu\text{s}\) gets a 5 V step and is computed with \(\Delta t = 50\,\mu\text{s}\). Find the first two capacitor voltages by each rule.
+        <details><summary>Answer</summary><p>Trapezoidal factor \((1 - 2.5)/(1 + 2.5) = -0.4286\): 7.14 V, then 4.08 V, alternating about 5 V. Backward Euler factor \(1/6\): 4.17 V, then 4.86 V, monotonic.</p></details></li>
+      <li>How many points per period does backward Euler need so that an ideal LC loop keeps at least 95% of its amplitude after one period?
+        <details><summary>Answer</summary><p>\(e^{-2\pi^2/N} \ge 0.95\) gives \(N \ge 2\pi^2/0.0513 = 385\); the unapproximated expression gives the same, 385.</p></details></li>
+      <li>Two 1 MΩ resistors divide 9 V. The operating point says 4.500 V. What does a 10 MΩ meter read across the lower one, and what single element makes the simulation agree?
+        <details><summary>Answer</summary><p>\(4.5 \times 10/(10 + 0.5) = 4.286\,\text{V}\). Add 10 MΩ from the output node to ground.</p></details></li>
+      <li>A square wave drives 100 kΩ into 100 pF. Find the 10% to 90% rise time, \(2.197\,\tau\), that a simulation of these two parts gives, and what a scope shows through a probe of 10 MΩ with 15 pF, and through one of 1 MΩ with 100 pF.
+        <details><summary>Answer</summary><p>Alone: \(\tau = 10\,\mu\text{s}\), rise time 22.0 µs. With 10 MΩ and 15 pF: \(R = 99.0\,\text{k}\Omega\), \(C = 115\,\text{pF}\), \(\tau = 11.39\,\mu\text{s}\), rise time 25.0 µs. With 1 MΩ and 100 pF: \(R = 90.9\,\text{k}\Omega\), \(C = 200\,\text{pF}\), \(\tau = 18.18\,\mu\text{s}\), rise time 39.9 µs, and the final level is also 9% low.</p></details></li>
+      <li>For the diode circuit with \(V_s = 3\,\text{V}\) and \(R = 680\,\Omega\), perform one Newton iteration from \(v_0 = 0.700\,\text{V}\).
+        <details><summary>Answer</summary><p>\(i_D = 8.54\,\text{mA}\), \(g = 183.6\,\text{mS}\), \(I_{eq} = -119.9\,\text{mA}\), so \(v_1 = (4.412 + 119.9)/(1.471 + 183.6) = 0.672\,\text{V}\). It moves toward 0.658 V from above.</p></details></li>
+    </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="how-a-simulator-works.js"></script>
+</body>
+</html>

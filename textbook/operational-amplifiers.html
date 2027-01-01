@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Operational Amplifier · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<style>
+  figure svg{width:100%}
+  figure svg.sch{max-width:470px}
+  figure svg.plot, figure svg.screen{max-width:520px}
+  .readout dd{overflow-wrap:anywhere}
+  @media (max-width:560px){ .readout{grid-template-columns:1fr} .readout dd{margin-bottom:5px} }
+  figure.live table{margin-top:8px}
+  figure.live td:nth-child(2){white-space:nowrap}
+</style>
+<script defer src="../lib/vendor/katex/katex.min.js"></script>
+<script defer src="../lib/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+<div class="page book">
+  <div class="crumb" id="crumb"></div>
+  <div class="chapno" id="chapno"></div>
+  <h1>The Operational Amplifier</h1>
+  <div class="uses" id="uses"></div>
+
+  <section class="open nonum">
+    <p>An operational amplifier (op amp) is an integrated circuit that amplifies the difference between two input voltages by a very large factor. With a few resistors around it, it becomes a buffer, an amplifier with a gain set by a resistor ratio, or a circuit that adds and subtracts voltages.</p>
+    <p><strong>Before this chapter:</strong> <a href="kirchhoffs-laws.html">Kirchhoff's laws and simple resistive circuits</a> (series and parallel resistors, voltage dividers, loading) and <a href="node-and-mesh-analysis.html">node voltages, mesh currents and superposition</a>.</p>
+    <p><strong>After this chapter you can:</strong></p>
+    <ul>
+      <li>name the five terminals of an op amp and sketch its transfer curve, with the linear region and both saturation levels;</li>
+      <li>decide whether the ideal op amp rules apply to a circuit, and check the decision after solving it;</li>
+      <li>analyze and design buffer, inverting, noninverting, summing and difference amplifiers;</li>
+      <li>compute the error that a finite open-loop gain causes;</li>
+      <li>predict when a real part stops behaving as ideal: swing, current, offset, bandwidth and slew rate;</li>
+      <li>power an op amp from a two-channel bench supply and recognize saturation on an oscilloscope.</li>
+    </ul>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <section id="the-part">
+    <h2>The Part and Its Transfer Curve</h2>
+    <p>Inside an op amp are a few dozen transistors. Circuit analysis does not need them: the part is described by what happens at five terminals. There are two inputs, the <strong>noninverting input</strong> (marked +, voltage \(v_p\)) and the <strong>inverting input</strong> (marked −, voltage \(v_n\)), one <strong>output</strong> (voltage \(v_o\)), and two <strong>power supply terminals</strong>, \(+V_{CC}\) and \(-V_{CC}\). All voltages are measured from a common reference node, ground. The op amp itself has no ground terminal: the supply and the rest of the circuit define where ground is.</p>
+    <figure>
+      <svg id="figTerminals" class="sch" viewBox="0 0 440 220" role="img" aria-label="Op amp symbol with inverting input, noninverting input, output and two supply terminals"></svg>
+      <figcaption>The five terminals. The currents \(i_p\) and \(i_n\) are defined into the inputs, \(i_o\) out of the output.</figcaption>
+    </figure>
+    <p>Circuit drawings often omit the two supply terminals to save space. They are still there, and they matter: the energy delivered to a load comes from the supplies, not from the input signal. Kirchhoff's current law (KCL) written for the op amp has to include the supply currents, so \(i_o\) is <em>not</em> equal to \(i_p + i_n\).</p>
+
+    <h3>Output against input</h3>
+    <p>The output depends on the <strong>differential input voltage</strong> \(v_d = v_p - v_n\), hardly at all on \(v_p\) or \(v_n\) separately. Over a narrow range of \(v_d\) the output is proportional to it:</p>
+    \[ v_o = A\,(v_p - v_n) \]
+    <p>The factor \(A\) is the <strong>open-loop gain</strong>, the gain of the part with nothing connecting the output back to an input. For a general-purpose part it is typically \(10^5\) or more at direct current (DC). The output cannot follow this line forever, because it cannot be driven past the supplies. Beyond a certain \(v_d\) it stops at a fixed level and stays there. This is <strong>saturation</strong>. The two saturation levels, written \(V_{\text{sat}}^{+}\) and \(V_{\text{sat}}^{-}\), are often 1 to 2 V inside the supply voltages.</p>
+    <div class="def"><span class="tag">Transfer curve</span>
+      \[ v_o = \begin{cases} V_{\text{sat}}^{+} &amp; A v_d &gt; V_{\text{sat}}^{+} \\ A v_d &amp; \text{linear region} \\ V_{\text{sat}}^{-} &amp; A v_d &lt; V_{\text{sat}}^{-} \end{cases} \qquad -V_{CC} &lt; V_{\text{sat}}^{-},\quad V_{\text{sat}}^{+} &lt; V_{CC} \]
+    </div>
+    <p>The linear region is very narrow. With saturation at 10 V and \(A = 10^5\), \(v_d\) has to stay within 100 µV (microvolts; µ is the Greek letter mu), less than the noise picked up by a loose wire.</p>
+    <details class="try"><summary>Quick question: the inputs of a bare op amp are set to 2.001 V and 2.000 V, with \(A = 10^5\) and saturation at ±10.5 V. What is the output?</summary>
+      <p>\(A v_d = 10^5 \times 1\,\text{mV} = 100\,\text{V}\), far beyond the upper level, so the output sits at \(+10.5\,\text{V}\). A difference of 1 mV is already large for an open-loop op amp.</p></details>
+    <figure class="live" id="liveTransfer">
+      <span class="tag">Interactive</span>
+      <div id="tcSliders"></div>
+      <svg id="tcCurve" class="plot" viewBox="0 0 440 250" role="img" aria-label="Transfer curve of output voltage against differential input voltage"></svg>
+      <svg id="tcWave" class="plot" viewBox="0 0 440 230" role="img" aria-label="Output waveform for a sine-wave differential input"></svg>
+      <dl class="readout" id="tcOut"></dl>
+      <figcaption>A sine wave of amplitude \(\hat v_d\) drives the difference between the inputs of an op amp with no feedback; the output is assumed to stop 1.5 V short of each supply. Set \(A\) to 10 and raise the amplitude until the peaks flatten. Then set \(A\) to \(2\times10^5\): the curve turns into a step, and almost any input gives a square wave.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>The width of the linear region</h3>
+      <p>An op amp with \(A = 2\times10^5\) runs from ±12 V supplies and saturates at ±10.5 V. Find the range of \(v_d\) over which it is linear. Then find \(v_o\) for \(v_p = 0.80010\,\text{V}\) and \(v_n = 0.80000\,\text{V}\).</p>
+      <figure><svg id="exOpen" class="sch" viewBox="0 0 400 190" role="img" aria-label="Op amp without feedback, with a source at each input"></svg>
+        <figcaption>Two sources on the inputs of an op amp without feedback.</figcaption></figure>
+      <div class="sol">
+        <p>The linear region ends where \(A v_d\) reaches a saturation level:</p>
+        \[ |v_d| \le \frac{V_{\text{sat}}}{A} = \frac{10.5\,\text{V}}{2\times10^5} = 52.5\,\mu\text{V} \]
+        <p>The given inputs differ by \(v_d = 100\,\mu\text{V}\), outside that range. The linear formula would give \(2\times10^5 \times 100\,\mu\text{V} = 20\,\text{V}\), which is more than the supplies provide, so \(v_o = +10.5\,\text{V}\).</p>
+        <p><strong>Check:</strong> \(v_p &gt; v_n\), so the output must be at the positive level.</p>
+      </div>
+    </div>
+    <p>An amplifier whose gain is huge, varies from one part to the next, changes with temperature and allows only microvolts of input is of little direct use. The remedy is <strong>negative feedback</strong>: part of the output is connected back to the inverting input, and the gain of the whole circuit is then set by the resistors that do the connecting. (An op amp used without feedback, to report which input is higher, is working as a <em>comparator</em>.)</p>
+  </section>
+
+  <section id="feedback">
+    <h2>Negative Feedback, the Ideal Rules and the Buffer</h2>
+    <p>Connect the output to the inverting input with a wire, and apply a voltage to the noninverting input. Suppose the output is momentarily too low. Then \(v_n\) is too low, \(v_d = v_p - v_n\) is positive, and the large gain drives the output up. Suppose instead the output is too high: \(v_d\) turns negative and the output is driven down. The circuit settles at the one output for which \(A v_d\) equals that same output, which requires \(v_d = v_o/A\), a few tens of microvolts at most. The feedback is <em>negative</em> because a change in the output produces an input change that opposes it. Feed the output back to the + input and the opposite happens: any deviation grows until the output saturates.</p>
+    <p>Two idealizations turn this into a method of analysis.</p>
+    <div class="def"><span class="tag">Ideal op amp rules</span>
+      <ol>
+        <li><strong>No input current:</strong> \(i_p = i_n = 0\). This holds whether or not there is feedback, linear or saturated, because the input resistance of the part is very large.</li>
+        <li><strong>Equal input voltages:</strong> \(v_p = v_n\). This holds only when there is negative feedback <em>and</em> the output it calls for lies between \(V_{\text{sat}}^{-}\) and \(V_{\text{sat}}^{+}\).</li>
+      </ol>
+    </div>
+    <p>The second rule is not a short circuit: no current flows between the inputs. It is a statement about what the output does. The procedure is always the same: confirm that a path leads from the output to the inverting input, assume \(v_p = v_n\), solve with node voltages, then check that \(v_o\) is inside the saturation levels. If it is not, the assumption was false, \(v_o\) equals the saturation level, and the inputs are no longer equal.</p>
+    <div class="warn"><span class="tag">Common error</span>Do not write KCL at the output node to find \(v_o\). The op amp supplies whatever current that node needs, and that current is unknown until \(v_o\) has been found. Write KCL at the input nodes.</div>
+
+    <h3>The voltage follower</h3>
+    <figure>
+      <svg id="figFollower" class="sch" viewBox="0 0 380 180" role="img" aria-label="Voltage follower: output wired to the inverting input"></svg>
+      <figcaption>The voltage follower, or unity-gain buffer.</figcaption>
+    </figure>
+    <p>Here \(v_p = v_s\) and \(v_n = v_o\). The second rule gives \(v_o = v_s\). The voltage gain is exactly one. The use of the circuit comes from the first rule: it takes no current from the source, and it can deliver current to a load.</p>
+    <p>A <a href="kirchhoffs-laws.html">voltage divider</a> shows the difference. Unloaded, resistors \(R_1\) and \(R_2\) across a source \(V_s\) give \(V_s R_2/(R_1 + R_2)\). A load \(R_L\) across \(R_2\) replaces \(R_2\) with the smaller parallel combination \(R_2 \parallel R_L\) and the voltage drops. A buffer between the tap and the load removes the load from the divider.</p>
+    <figure class="live" id="liveBuffer">
+      <span class="tag">Interactive</span>
+      <div id="bufSliders"></div>
+      <div class="controls"><button type="button" id="bufOff">Load on the divider</button><button type="button" id="bufOn">Buffer in between</button></div>
+      <svg id="bufSch" class="sch" viewBox="0 0 440 215" role="img" aria-label="Voltage divider driving a load, with or without a buffer"></svg>
+      <dl class="readout" id="bufOut"></dl>
+      <figcaption>Switch between the two circuits while \(R_L\) is small. The model buffer runs from ±12 V and cannot deliver more than 20 mA; set \(R_L\) near 100 Ω (ohms; Ω is the Greek capital omega) to reach that limit.</figcaption>
+    </figure>
+    <details class="try"><summary>Quick question: in the buffered circuit, where does the load current come from?</summary>
+      <p>From the op amp's power supplies, through its output stage. The divider supplies only its own current, \(V_s/(R_1+R_2)\), whatever the load is.</p></details>
+    <div class="example">
+      <h3>A divider with and without a buffer</h3>
+      <p>A 12 V source feeds \(R_1 = 15.0\,\text{k}\Omega\) over \(R_2 = 10.0\,\text{k}\Omega\). The load is \(R_L = 2.00\,\text{k}\Omega\). Find the load voltage with the load connected directly, and with a follower in between.</p>
+      <figure><svg id="exBuffer" class="sch" viewBox="0 0 440 215" role="img" aria-label="12 volt divider of 15.0 and 10.0 kilohms, follower, 2.00 kilohm load"></svg>
+        <figcaption>The buffered version of the circuit.</figcaption></figure>
+      <div class="sol">
+        <p><strong>Direct:</strong> the load is in parallel with \(R_2\).</p>
+        \[ R_2 \parallel R_L = \frac{10.0 \times 2.00}{10.0 + 2.00}\,\text{k}\Omega = 1.667\,\text{k}\Omega, \qquad v_L = 12\,\text{V}\times\frac{1.667}{15.0 + 1.667} = 1.20\,\text{V} \]
+        <p><strong>Buffered:</strong> no current enters the + input, so the divider is unloaded, and the follower copies its voltage to the load.</p>
+        \[ v_L = v_p = 12\,\text{V}\times\frac{10.0}{25.0} = 4.80\,\text{V}, \qquad i_L = \frac{4.80\,\text{V}}{2.00\,\text{k}\Omega} = 2.40\,\text{mA} \]
+        <p><strong>Check:</strong> 2.40 mA is well within what a general-purpose output can deliver, and 4.80 V is well inside ±12 V supplies, so both rules apply.</p>
+      </div>
+    </div>
+    <div class="bench"><span class="tag">Bench note</span>Measure the divider voltage with and without the load, then move the load to the buffer output and measure both again. <a href="../projects/P1-dc.html#follower">Design Project I</a> has a tool that computes these voltages for a potentiometer divider of your own.</div>
+  </section>
+
+  <section id="inverting">
+    <h2>The Inverting Amplifier</h2>
+    <p>Drive the inverting input through a resistor \(R_s\), connect a <strong>feedback resistor</strong> \(R_f\) from the output to that same input, and connect the noninverting input to ground. Apply the rules.</p>
+    <ol class="steps">
+      <li>The + input is grounded, so \(v_p = 0\). With negative feedback, \(v_n = v_p = 0\).</li>
+      <li>Write KCL at the inverting node, adding the currents that leave it. No current enters the op amp:
+        \[ \frac{v_n - v_s}{R_s} + \frac{v_n - v_o}{R_f} + i_n = 0 \]</li>
+      <li>Substitute \(v_n = 0\) and \(i_n = 0\), then solve for \(v_o\).</li>
+    </ol>
+    <div class="def"><span class="tag">Inverting amplifier</span>
+      \[ v_o = -\frac{R_f}{R_s}\,v_s \qquad \text{valid while}\quad V_{\text{sat}}^{-} \le v_o \le V_{\text{sat}}^{+} \]
+    </div>
+    <p>The minus sign means the output moves opposite to the input. For a sine wave this appears as a 180° phase shift. The gain is a ratio of two resistors, and \(A\) does not appear in it.</p>
+    <p>The inverting node is held at 0 V although no wire connects it to ground. It is called a <strong>virtual ground</strong>. The current \(v_s/R_s\) arrives through \(R_s\), cannot enter the op amp, and continues through \(R_f\). The output moves to whatever voltage pulls that current through \(R_f\) while leaving the node at zero.</p>
+    <p>The virtual ground also fixes the <strong>input resistance</strong> of the circuit, the resistance the source sees. The source drives \(R_s\) into a node at 0 V, so</p>
+    \[ R_{\text{in}} = \frac{v_s}{i_s} = R_s \]
+    <p>This is not large, unlike the resistance at the op amp's own input. A source with Thevenin resistance \(R_{\text{Th}}\) (see <a href="thevenin-and-norton.html">Thevenin and Norton equivalents</a>) adds it in series with \(R_s\), and the gain becomes \(-R_f/(R_s + R_{\text{Th}})\).</p>
+    <figure class="live" id="liveInv">
+      <span class="tag">Interactive</span>
+      <div id="invSliders"></div>
+      <svg id="invSch" class="sch" viewBox="0 0 440 220" role="img" aria-label="Inverting amplifier with live node voltages"></svg>
+      <div class="tw"><table id="invTable"></table></div>
+      <dl class="readout" id="invOut"></dl>
+      <figcaption>Supplies are ±12 V and the output stops at ±10.5 V. Change \(v_s\) and watch \(v_n\) stay at zero while the output moves. Raise \(R_f/R_s\) until the output saturates: \(v_n\) leaves zero, and the second rule is gone while the first still holds.</figcaption>
+    </figure>
+    <details class="try"><summary>Quick question: \(R_s\) and \(R_f\) are both multiplied by ten. What changes?</summary>
+      <p>The gain does not change. The input resistance is ten times larger, and every current in \(R_s\) and \(R_f\) is ten times smaller.</p></details>
+    <p>Resistor values between about 1 kΩ and 100 kΩ are the usual choice. Much smaller values load the source and the output; much larger ones make the errors caused by input currents and stray capacitance visible.</p>
+    <div class="example">
+      <h3>An inverting stage with a load</h3>
+      <p>\(R_s = 4.99\,\text{k}\Omega\), \(R_f = 33.2\,\text{k}\Omega\), \(R_L = 2.21\,\text{k}\Omega\) from the output to ground, \(v_s = 0.450\,\text{V}\), saturation at ±10.5 V. Find \(v_o\), the current the op amp output delivers, and the largest \(|v_s|\) that does not saturate.</p>
+      <figure><svg id="exInv" class="sch" viewBox="0 0 440 220" role="img" aria-label="Inverting amplifier with 4.99 kilohm, 33.2 kilohm and a 2.21 kilohm load"></svg>
+        <figcaption>Inverting stage driving a load.</figcaption></figure>
+      <div class="sol">
+        <p><strong>Gain and output:</strong></p>
+        \[ v_o = -\frac{33.2}{4.99}\times 0.450\,\text{V} = -6.653 \times 0.450\,\text{V} = -2.994\,\text{V} \]
+        <p>This is inside ±10.5 V, so the assumption \(v_n = 0\) holds.</p>
+        <p><strong>Output current:</strong> KCL at the output node, with \(i_o\) leaving the op amp into the node:</p>
+        \[ i_o = \frac{v_o}{R_L} + \frac{v_o - v_n}{R_f} = \frac{-2.994}{2.21\,\text{k}\Omega} + \frac{-2.994}{33.2\,\text{k}\Omega} = -1.355\,\text{mA} - 0.090\,\text{mA} = -1.445\,\text{mA} \]
+        <p>The negative sign means the current flows into the op amp output. The feedback resistor is part of the load.</p>
+        <p><strong>Largest input:</strong> \(|v_s| \le 10.5\,\text{V}/6.653 = 1.578\,\text{V}\).</p>
+        <p><strong>Check:</strong> the current in \(R_s\), \(0.450\,\text{V}/4.99\,\text{k}\Omega = 90.2\,\mu\text{A}\), equals the current in \(R_f\).</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="noninverting">
+    <h2>The Noninverting Amplifier</h2>
+    <p>Apply the signal to the noninverting input instead, and let \(R_f\) and \(R_s\) form a divider from the output to ground whose tap feeds the inverting input.</p>
+    <ol class="steps">
+      <li>No current enters the + input, so \(v_p = v_s\), even if the source has a series resistance.</li>
+      <li>With negative feedback, \(v_n = v_p = v_s\).</li>
+      <li>No current enters the − input, so \(R_f\) and \(R_s\) carry the same current and divide the output:
+        \[ v_n = v_o\,\frac{R_s}{R_s + R_f} \]</li>
+      <li>Set this equal to \(v_s\) and solve.</li>
+    </ol>
+    <div class="def"><span class="tag">Noninverting amplifier</span>
+      \[ v_o = \left(1 + \frac{R_f}{R_s}\right) v_s \qquad \text{valid while}\quad V_{\text{sat}}^{-} \le v_o \le V_{\text{sat}}^{+} \]
+    </div>
+    <p>The output has the same sign as the input, and the gain is at least 1. Letting \(R_f = 0\) (a wire) or \(R_s \to \infty\) (an open circuit) gives the follower. The input resistance is that of the op amp input itself, ideally infinite, so this circuit suits sources that cannot deliver current.</p>
+    <figure class="live" id="liveNon">
+      <span class="tag">Interactive</span>
+      <div id="nonSliders"></div>
+      <svg id="nonSch" class="sch" viewBox="0 0 440 250" role="img" aria-label="Noninverting amplifier with live node voltages"></svg>
+      <div class="tw"><table id="nonTable"></table></div>
+      <dl class="readout" id="nonOut"></dl>
+      <figcaption>The output is whatever makes the tap of the \(R_f\)–\(R_s\) divider equal \(v_s\). Change the resistors and watch \(v_n\) stay equal to \(v_s\). Saturate the output: the tap can no longer reach \(v_s\).</figcaption>
+    </figure>
+    <div class="example">
+      <h3>A weak sensor signal</h3>
+      <p>A sensor produces 0 to 80 mV and has a Thevenin resistance of 22.1 kΩ. An amplifier with a gain of about 25 is needed. Compare a noninverting stage (\(R_s = 1.00\,\text{k}\Omega\), \(R_f = 24.3\,\text{k}\Omega\)) with an inverting stage (\(R_s = 1.00\,\text{k}\Omega\), \(R_f = 24.9\,\text{k}\Omega\)).</p>
+      <figure><svg id="exNon" class="sch" viewBox="0 0 440 250" role="img" aria-label="Sensor with 22.1 kilohm source resistance feeding a noninverting amplifier"></svg>
+        <figcaption>The sensor model and the noninverting stage.</figcaption></figure>
+      <div class="sol">
+        <p><strong>Noninverting:</strong> no current flows in the 22.1 kΩ, so it drops no voltage.</p>
+        \[ v_o = \left(1 + \frac{24.3}{1.00}\right) v_s = 25.3\,v_s, \qquad v_s = 80\,\text{mV} \Rightarrow v_o = 2.024\,\text{V} \]
+        <p><strong>Inverting:</strong> the sensor resistance is in series with \(R_s\).</p>
+        \[ v_o = -\frac{24.9}{1.00 + 22.1}\,v_s = -1.078\,v_s, \qquad v_s = 80\,\text{mV} \Rightarrow v_o = -86.2\,\text{mV} \]
+        <p>The inverting stage, which has a nominal gain of \(-24.9\), delivers almost no gain from this source.</p>
+        <p><strong>Check:</strong> the inverting input resistance, 1.00 kΩ, is much smaller than the source resistance, so the source keeps only \(1.00/23.1 = 4.3\%\) of its voltage across \(R_s\).</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="sum-difference">
+    <h2>Summing and Difference Amplifiers</h2>
+    <h3>Summing amplifier</h3>
+    <p>Add a second input resistor to the inverting amplifier. The inverting node is still a virtual ground, so each source drives its own current, \(v_a/R_a\) and \(v_b/R_b\), and neither current depends on the other source. Both continue through \(R_f\).</p>
+    \[ \frac{0 - v_a}{R_a} + \frac{0 - v_b}{R_b} + \frac{0 - v_o}{R_f} = 0 \]
+    <div class="def"><span class="tag">Inverting summing amplifier</span>
+      \[ v_o = -\left(\frac{R_f}{R_a}v_a + \frac{R_f}{R_b}v_b + \cdots\right) \]
+    </div>
+    <p>Each input has its own weight. This is the core of an audio mixer, and with weights in powers of two it turns a set of digital on/off voltages into an analog voltage.</p>
+    <figure class="live" id="liveSum">
+      <span class="tag">Interactive</span>
+      <div id="sumSliders"></div>
+      <svg id="sumSch" class="sch" viewBox="0 0 440 180" role="img" aria-label="Summing amplifier with two inputs"></svg>
+      <svg id="sumScope" class="screen" viewBox="0 0 480 300" role="img" aria-label="Oscilloscope screen with both inputs and the output of the summing amplifier"></svg>
+      <dl class="readout" id="sumOut"></dl>
+      <figcaption>Input a is a 500 Hz sine wave; input b is a 2 kHz sine wave on a DC offset. Change one input resistor and only that input's share of the output changes. Increase \(R_f\) until the sum clips.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>Designing a weighted sum</h3>
+      <p>Choose resistors so that \(v_o \approx -(2v_a + 5v_b)\), then find \(v_o\) for \(v_a = 0.80\,\text{V}\) and \(v_b = -0.60\,\text{V}\).</p>
+      <figure><svg id="exSum" class="sch" viewBox="0 0 440 180" role="img" aria-label="Summing amplifier with 24.9, 10.0 and 49.9 kilohms"></svg>
+        <figcaption>The designed summing amplifier.</figcaption></figure>
+      <div class="sol">
+        <p>Pick \(R_f = 49.9\,\text{k}\Omega\). The weights require \(R_a = R_f/2 = 24.95\,\text{k}\Omega\) and \(R_b = R_f/5 = 9.98\,\text{k}\Omega\). The nearest 1% values are \(24.9\,\text{k}\Omega\) and \(10.0\,\text{k}\Omega\), giving weights 2.004 and 4.990.</p>
+        \[ v_o = -\big(2.004 \times 0.80 + 4.990 \times (-0.60)\big)\,\text{V} = -(1.603 - 2.994)\,\text{V} = 1.391\,\text{V} \]
+        <p><strong>Check:</strong> with the exact weights 2 and 5 the output would be 1.40 V. The difference, 0.7%, is within resistor tolerance.</p>
+      </div>
+    </div>
+
+    <h3>Difference amplifier</h3>
+    <figure>
+      <svg id="figDiff" class="sch" viewBox="0 0 440 235" role="img" aria-label="Difference amplifier with resistors R a, R b, R c and R d"></svg>
+      <figcaption>The difference amplifier.</figcaption>
+    </figure>
+    <p>Two sources, one for each side. No current enters the + input, so \(R_c\) and \(R_d\) form an unloaded divider:</p>
+    \[ v_p = \frac{R_d}{R_c + R_d}\,v_b = v_n \]
+    <p>KCL at the inverting node is</p>
+    \[ \frac{v_n - v_a}{R_a} + \frac{v_n - v_o}{R_b} = 0 \quad\Longrightarrow\quad v_o = \left(1 + \frac{R_b}{R_a}\right)v_n - \frac{R_b}{R_a}v_a \]
+    <p>Substituting \(v_n\) gives the general result. When the resistor ratios match, \(R_a/R_b = R_c/R_d\), it collapses to a pure difference.</p>
+    <div class="def"><span class="tag">Difference amplifier</span>
+      \[ v_o = \frac{R_d (R_a + R_b)}{R_a (R_c + R_d)}\,v_b - \frac{R_b}{R_a}\,v_a \qquad\xrightarrow{\;R_a/R_b \,=\, R_c/R_d\;}\qquad v_o = \frac{R_b}{R_a}\,(v_b - v_a) \]
+    </div>
+    <p>The average of the two inputs, \((v_a + v_b)/2\), is the <strong>common-mode</strong> voltage and their difference \(v_b - v_a\) is the <strong>differential-mode</strong> voltage. An ideal difference amplifier with matched ratios ignores the common-mode part. Resistor tolerance spoils the match and lets some of it through. Note also that both inputs draw current from their sources, through different resistances; buffering each input with a follower removes that problem.</p>
+    <details class="try"><summary>Quick question: how can the output be read when both \(v_a\) and \(v_b\) are shifted up by 1 V, with matched ratios?</summary>
+      <p>It does not change. The output depends only on \(v_b - v_a\), as long as the op amp inputs stay within the range the part accepts and the output is not saturated.</p></details>
+    <div class="example">
+      <h3>A small difference on a large common voltage</h3>
+      <p>\(R_a = R_c = 10.0\,\text{k}\Omega\) and \(R_b = R_d = 47.5\,\text{k}\Omega\). Find \(v_o\) for \(v_a = 2.50\,\text{V}\), \(v_b = 2.62\,\text{V}\). Then find the output for \(v_a = v_b = 2.50\,\text{V}\) if \(R_d\) is actually 1% high.</p>
+      <figure><svg id="exDiff" class="sch" viewBox="0 0 440 235" role="img" aria-label="Difference amplifier with 10.0 and 47.5 kilohm resistors"></svg>
+        <figcaption>Matched ratios of 4.75.</figcaption></figure>
+      <div class="sol">
+        \[ v_o = \frac{47.5}{10.0}\,(2.62 - 2.50)\,\text{V} = 4.75 \times 0.12\,\text{V} = 0.570\,\text{V} \]
+        <p>With \(R_d = 1.01 \times 47.5 = 47.975\,\text{k}\Omega\) and equal inputs \(v\), use the general form:</p>
+        \[ v_o = \left(\frac{47.975 \times 57.5}{10.0 \times 57.975} - 4.75\right) v = (4.7582 - 4.75)\times 2.50\,\text{V} = 20.5\,\text{mV} \]
+        <p><strong>Check:</strong> the correct output is zero, so the 20.5 mV is pure error. It equals the signal produced by a 4.3 mV input difference.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="finite-gain">
+    <h2>Finite Open-Loop Gain</h2>
+    <p>The second ideal rule assumes an infinite \(A\). Keep \(A\) finite, keep \(i_n = 0\), and solve the noninverting amplifier again. Define the <strong>feedback fraction</strong> β (beta), the fraction of the output that returns to the inverting input:</p>
+    \[ \beta = \frac{R_s}{R_s + R_f}, \qquad v_n = \beta v_o \]
+    <p>The op amp now obeys its own equation instead of \(v_p = v_n\):</p>
+    \[ v_o = A\,(v_p - v_n) = A\,(v_s - \beta v_o) \]
+    <p>Collect \(v_o\):</p>
+    \[ v_o\,(1 + A\beta) = A v_s \quad\Longrightarrow\quad \frac{v_o}{v_s} = \frac{A}{1 + A\beta} = \underbrace{\frac{1}{\beta}}_{\text{ideal gain}} \cdot \frac{A\beta}{1 + A\beta} \]
+    <div class="def"><span class="tag">Noninverting gain with finite \(A\)</span>
+      \[ \frac{v_o}{v_s} = \left(1 + \frac{R_f}{R_s}\right)\left(1 - \frac{1}{1 + A\beta}\right) \qquad \text{fractional gain error} = -\frac{1}{1 + A\beta} \approx -\frac{1}{A\beta} \]
+    </div>
+    <p>The product \(A\beta\) is the <strong>loop gain</strong>: the gain once around the loop, from the op amp input to its output and back through the resistors. A large loop gain makes the error small. Asking for more closed-loop gain means a smaller β and therefore a larger error from the same part. The same result shows how nearly equal the inputs are:</p>
+    \[ v_d = \frac{v_o}{A} = \frac{v_s}{1 + A\beta} \]
+    <figure class="live" id="liveGain">
+      <span class="tag">Interactive</span>
+      <div id="fgSliders"></div>
+      <svg id="fgPlot" class="plot" viewBox="0 0 440 270" role="img" aria-label="Closed-loop gain against open-loop gain"></svg>
+      <dl class="readout" id="fgOut"></dl>
+      <figcaption>Closed-loop gain against \(A\) for the resistors chosen. The curve levels off at \(1/\beta\) once \(A\) is much larger than \(1/\beta\). Move \(A\) from \(10^5\) to \(2\times10^5\) and see how little the gain changes: the part may vary by a factor of two and the circuit hardly notices.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>Gain error at a gain near 100</h3>
+      <p>A noninverting amplifier has \(R_f = 100\,\text{k}\Omega\) and \(R_s = 1.00\,\text{k}\Omega\). Find the gain for \(A = 10^5\) and for \(A = 2000\).</p>
+      <figure><svg id="exGain" class="sch" viewBox="0 0 440 250" role="img" aria-label="Noninverting amplifier with 100 kilohm and 1.00 kilohm"></svg>
+        <figcaption>Noninverting amplifier with an ideal gain of 101.</figcaption></figure>
+      <div class="sol">
+        <p>\(1/\beta = 101\), so \(\beta = 1/101\).</p>
+        <p>For \(A = 10^5\): \(A\beta = 990.1\), and</p>
+        \[ \frac{v_o}{v_s} = \frac{101}{1 + 1/990.1} = 100.90, \qquad \text{error} = -\frac{1}{991.1} = -0.101\% \]
+        <p>For \(A = 2000\): \(A\beta = 19.80\), and</p>
+        \[ \frac{v_o}{v_s} = \frac{101}{1 + 1/19.80} = 96.15, \qquad \text{error} = -\frac{1}{20.80} = -4.81\% \]
+        <p><strong>Check:</strong> the first error is far below the 1 to 2% uncertainty of a ratio of two 1% resistors. The second is larger than that uncertainty and would be seen on the bench.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="real-parts">
+    <h2>A Real Part on the Bench</h2>
+    <p>The numbers below are typical of a general-purpose op amp. They differ widely between part numbers; the datasheet of your part has the real ones, usually as a typical and a worst-case value.</p>
+    <div class="tw"><table>
+      <tr><th>Limit</th><th>Typical value</th><th>What it causes</th></tr>
+      <tr><td>Output swing</td><td>stops 1 to 2 V inside each supply</td><td>flat tops and bottoms. "Rail-to-rail" parts come within millivolts</td></tr>
+      <tr><td>Output current</td><td>about 20 mA</td><td>the output sags with a small load resistance</td></tr>
+      <tr><td>Input offset voltage \(V_{OS}\)</td><td>1 to 5 mV</td><td>a DC error at the output with zero input</td></tr>
+      <tr><td>Input bias current \(I_B\)</td><td>tens of nanoamperes (bipolar inputs); picoamperes (field-effect inputs)</td><td>a DC error that grows with resistor values</td></tr>
+      <tr><td>Gain-bandwidth product \(f_t\)</td><td>about 1 MHz</td><td>less gain at high frequency</td></tr>
+      <tr><td>Slew rate \(SR\)</td><td>about 0.5 V/µs</td><td>large fast signals turn into triangles</td></tr>
+    </table></div>
+
+    <h3>Swing and output current</h3>
+    <p>Both supplies set the saturation levels, so a ±5 V supply leaves only about ±3.5 V of output. The current limit counts everything connected to the output, including the feedback resistors. When a load asks for more than the limit, the output voltage falls to what the limited current produces across that load, the loop can no longer correct it, and \(v_n \ne v_p\).</p>
+
+    <h3>Offset voltage and bias current</h3>
+    <p>A real op amp behaves as an ideal one with a small source \(V_{OS}\), of either sign, in series with one input. The resistors amplify it by \(1 + R_f/R_s\), in the inverting and the noninverting amplifier alike. The inputs also do draw a small current, the <strong>input bias current</strong>. In either amplifier with the source set to zero, \(I_B\) into the inverting input comes through \(R_f\) and shifts the output by about \(I_B R_f\). A resistor equal to \(R_f \parallel R_s\) in series with the noninverting input cancels most of this shift.</p>
+
+    <h3>Bandwidth</h3>
+    <p>The open-loop gain is large only at low frequency. Above a few hertz it falls in proportion to \(1/f\), and reaches 1 at the frequency \(f_t\). In that range the product of gain and frequency is constant, which gives the name <strong>gain-bandwidth product</strong> (GBW). Feedback trades gain for bandwidth: the closed-loop gain stays flat up to the <strong>cutoff frequency</strong>, where it has fallen to \(1/\sqrt{2}\) of its low-frequency value (see <a href="frequency-response-and-filters.html">frequency response</a>).</p>
+    <div class="def"><span class="tag">Closed-loop bandwidth</span>
+      \[ f_c \approx \beta f_t = \frac{f_t}{1 + R_f/R_s} \]
+    </div>
+    <p>The divisor is \(1 + R_f/R_s\) for the inverting amplifier too, although its gain is \(-R_f/R_s\): the bandwidth depends on the feedback fraction, not on where the signal enters.</p>
+    <figure class="live" id="liveGbw">
+      <span class="tag">Interactive</span>
+      <div id="gbwSliders"></div>
+      <svg id="gbwPlot" class="plot" viewBox="0 0 440 270" role="img" aria-label="Open-loop and closed-loop gain against frequency"></svg>
+      <dl class="readout" id="gbwOut"></dl>
+      <figcaption>Gain magnitude against frequency for a noninverting amplifier, both axes logarithmic, with a low-frequency open-loop gain of \(10^5\). Raise the closed-loop gain tenfold and the cutoff frequency drops tenfold.</figcaption>
+    </figure>
+
+    <h3>Slew rate</h3>
+    <p>The output voltage can change only so fast. The maximum value of \(|dv_o/dt|\) is the <strong>slew rate</strong>. A sine wave \(V_m \sin(2\pi f t)\) (π is the Greek letter pi) has its steepest slope, \(2\pi f V_m\), at the zero crossings, so it is reproduced only if</p>
+    \[ 2\pi f V_m \le SR \]
+    <p>Bandwidth is a small-signal limit and slew rate a large-signal one. A circuit can be well inside its bandwidth and still distort a large output.</p>
+    <figure>
+      <svg id="figSlew" class="screen" viewBox="0 0 480 300" role="img" aria-label="Oscilloscope screen: a sine wave and the slew-limited output that turns into a triangle"></svg>
+      <figcaption>Computed for a follower with a slew rate of 0.5 V/µs driven by a 5 V amplitude sine wave at 50 kHz. The output (second trace) is close to a triangle, smaller than the input and late.</figcaption>
+    </figure>
+    <div class="example">
+      <h3>Which limit comes first</h3>
+      <p>A noninverting amplifier with \(R_f = 20.0\,\text{k}\Omega\) and \(R_s = 1.00\,\text{k}\Omega\) uses a part with \(f_t = 1\,\text{MHz}\), \(SR = 0.5\,\text{V}/\mu\text{s}\), \(V_{OS} = 3\,\text{mV}\) and \(I_B = 80\,\text{nA}\). Find the bandwidth, the highest frequency for a 5 V amplitude sine output without slew distortion, and the DC output error.</p>
+      <figure><svg id="exLimits" class="sch" viewBox="0 0 440 250" role="img" aria-label="Noninverting amplifier with 20.0 and 1.00 kilohm"></svg>
+        <figcaption>Noninverting amplifier with a gain of 21.</figcaption></figure>
+      <div class="sol">
+        <p><strong>Bandwidth:</strong> \(f_c = 1\,\text{MHz}/21 = 47.6\,\text{kHz}\).</p>
+        <p><strong>Slew:</strong> \(f \le SR/(2\pi V_m) = (0.5\times10^6\,\text{V/s})/(2\pi \times 5\,\text{V}) = 15.9\,\text{kHz}\).</p>
+        <p><strong>DC error:</strong> offset gives \(21 \times 3\,\text{mV} = 63\,\text{mV}\); bias current gives up to \(80\,\text{nA}\times 20.0\,\text{k}\Omega = 1.6\,\text{mV}\). Their signs may add or cancel, so the error is at most about 65 mV.</p>
+        <p><strong>Check:</strong> for a large output the slew rate limits first, at about a third of the small-signal bandwidth.</p>
+      </div>
+    </div>
+
+    <h3>Power and wiring</h3>
+    <p>Many circuits need an output that goes both above and below ground, which takes a positive and a negative supply. A two-channel bench supply provides them: connect the negative terminal of channel 1 to the positive terminal of channel 2, and make that junction the circuit's ground. Channel 1's positive terminal is then \(+V_{CC}\) and channel 2's negative terminal is \(-V_{CC}\). The signal source, the load and the oscilloscope ground clips all connect to the same ground node.</p>
+    <figure>
+      <svg id="figSupply" class="sch" viewBox="0 0 440 300" role="img" aria-label="Two supply channels in series with the junction grounded, and decoupling capacitors at the op amp supply pins"></svg>
+      <figcaption>Dual supply from two channels, with a 0.1 µF decoupling capacitor from each supply pin to ground.</figcaption>
+    </figure>
+    <p>A <strong>decoupling capacitor</strong> from each supply pin to ground, placed on the breadboard right next to the integrated circuit (IC), supplies the brief currents the op amp draws and keeps the long supply wires from becoming part of the feedback loop. Without them a circuit may oscillate, typically as a fuzzy or thick trace at a high frequency.</p>
+    <div class="warn"><span class="tag">Order of operations</span>Wire the circuit with the supply output off. Turn the supplies on before the signal, and the signal off before the supplies. A signal on an unpowered input, or a supply connected to the wrong pin, can destroy the part. Read the pin diagram in the datasheet; do not guess it.</div>
+
+    <h3>What saturation looks like</h3>
+    <figure>
+      <svg id="figClip" class="screen" viewBox="0 0 480 300" role="img" aria-label="Oscilloscope screen: a sine input and a clipped sine output"></svg>
+      <figcaption>A noninverting amplifier with a gain of 11 driven by a 1.5 V amplitude, 1 kHz sine wave, output limits ±10.5 V. The output would need to reach 16.5 V and is cut flat.</figcaption>
+    </figure>
+    <div class="bench"><span class="tag">Bench note</span>Flat tops and bottoms on a sine output mean saturation: lower the input, lower the gain or raise the supplies. Flat on one side only usually points to a DC offset at the input or a supply that is off or miswired. An output pinned at one level with no signal on it often means the feedback path is open or the inputs are swapped. The <a href="../labs/E2-scope/index.html">oscilloscope page</a> covers the settings, and <a href="inside-the-instruments.html">Inside the instruments</a> the instruments themselves.</div>
+    <p>Feedback networks with capacitors (filters, integrators and differentiators) are the subject of <a href="active-filters.html">op amp circuits with capacitors</a>. To see the same circuits in a simulator, start with the <a href="../guides/ltspice.html">LTspice quick start</a>.</p>
+  </section>
+
+  <section class="summary nonum" id="summary">
+    <h2>Summary</h2>
+    <div class="tw"><table>
+      <tr><th>Quantity or circuit</th><th>Relation</th></tr>
+      <tr><td>Op amp, linear region</td><td>\(v_o = A(v_p - v_n)\)</td></tr>
+      <tr><td>No input current</td><td>\(i_p = i_n = 0\)</td></tr>
+      <tr><td>Negative feedback, not saturated</td><td>\(v_p = v_n\)</td></tr>
+      <tr><td>Voltage follower</td><td>\(v_o = v_s\)</td></tr>
+      <tr><td>Inverting amplifier</td><td>\(v_o = -(R_f/R_s)\,v_s\), input resistance \(R_s\)</td></tr>
+      <tr><td>Noninverting amplifier</td><td>\(v_o = (1 + R_f/R_s)\,v_s\)</td></tr>
+      <tr><td>Summing amplifier</td><td>\(v_o = -R_f\,(v_a/R_a + v_b/R_b)\)</td></tr>
+      <tr><td>Difference amplifier, \(R_a/R_b = R_c/R_d\)</td><td>\(v_o = (R_b/R_a)(v_b - v_a)\)</td></tr>
+      <tr><td>Feedback fraction</td><td>\(\beta = R_s/(R_s + R_f)\)</td></tr>
+      <tr><td>Noninverting gain, finite \(A\)</td><td>\(A/(1 + A\beta)\); fractional error \(-1/(1 + A\beta)\)</td></tr>
+      <tr><td>Closed-loop bandwidth</td><td>\(f_c \approx \beta f_t\)</td></tr>
+      <tr><td>Sine wave without slew distortion</td><td>\(2\pi f V_m \le SR\)</td></tr>
+      <tr><td>Output offset from \(V_{OS}\)</td><td>\(\pm(1 + R_f/R_s)\,V_{OS}\)</td></tr>
+    </table></div>
+  </section>
+
+  <section class="nonum" id="exercises">
+    <h2>Exercises</h2>
+    <p>Unless stated otherwise the op amp is ideal with saturation at ±10.5 V.</p>
+    <ol class="exercises">
+      <li>An op amp with \(A = 1.5\times10^5\) saturates at ±7.5 V. Over what range of \(v_d\) is it linear?
+        <details><summary>Answer</summary><p>\(|v_d| \le 7.5/(1.5\times10^5) = 50\,\mu\text{V}\).</p></details></li>
+      <li>An inverting amplifier has \(R_s = 2.21\,\text{k}\Omega\), \(R_f = 15.0\,\text{k}\Omega\) and \(v_s = -0.600\,\text{V}\). Find \(v_o\), the current drawn from the source (positive out of the source's + terminal) and the input resistance.
+        <details><summary>Answer</summary><p>\(v_o = -(15.0/2.21)(-0.600) = 4.07\,\text{V}\). The current is \(v_s/R_s = -0.271\,\text{mA}\) (it flows into the source). \(R_{\text{in}} = 2.21\,\text{k}\Omega\).</p></details></li>
+      <li>Design a noninverting amplifier with a gain of 11 using \(R_s = 4.99\,\text{k}\Omega\). Find \(v_o\) for \(v_s = 0.350\,\text{V}\).
+        <details><summary>Answer</summary><p>\(R_f = 10R_s = 49.9\,\text{k}\Omega\). \(v_o = 11 \times 0.350 = 3.85\,\text{V}\).</p></details></li>
+      <li>A 9.00 V source feeds a divider of 22.1 kΩ (top) and 11.0 kΩ (bottom). The load is 4.99 kΩ. Find the load voltage with and without a follower.
+        <details><summary>Answer</summary><p>With: \(9.00 \times 11.0/33.1 = 2.99\,\text{V}\). Without: \(11.0 \parallel 4.99 = 3.433\,\text{k}\Omega\), so \(9.00 \times 3.433/25.53 = 1.21\,\text{V}\).</p></details></li>
+      <li>A summing amplifier has three input resistors of 30.1 kΩ each and \(R_f = 10.0\,\text{k}\Omega\). The inputs are 1.20 V, −0.40 V and 2.00 V. Find \(v_o\). What does the circuit compute?
+        <details><summary>Answer</summary><p>\(v_o = -(10.0/30.1)(1.20 - 0.40 + 2.00) = -0.930\,\text{V}\). Since \(R_f\) is about one third of each input resistor, it computes the negative of the average.</p></details></li>
+      <li>A difference amplifier has \(R_a = R_c = 20.0\,\text{k}\Omega\), \(R_b = R_d = 100\,\text{k}\Omega\), \(v_a = 1.75\,\text{V}\) and \(v_b = 1.60\,\text{V}\). Find \(v_o\) and \(v_p\).
+        <details><summary>Answer</summary><p>\(v_o = 5\,(1.60 - 1.75) = -0.750\,\text{V}\). \(v_p = v_b \times 100/120 = 1.333\,\text{V}\).</p></details></li>
+      <li>A noninverting stage (\(R_f = 9.09\,\text{k}\Omega\), \(R_s = 1.00\,\text{k}\Omega\)) drives an inverting stage (\(R_s = 10.0\,\text{k}\Omega\), \(R_f = 30.1\,\text{k}\Omega\)). Find the output for \(v_s = 0.250\,\text{V}\) and the largest \(|v_s|\) with no saturation.
+        <details><summary>Answer</summary><p>First stage: \(10.09 \times 0.250 = 2.523\,\text{V}\). Second: \(-3.01 \times 2.523 = -7.59\,\text{V}\). The overall gain magnitude is \(10.09 \times 3.01 = 30.37\), so \(|v_s| \le 10.5/30.37 = 0.346\,\text{V}\). The second stage saturates first. The first stage's output resistance is nearly zero, so the 10.0 kΩ does not load it.</p></details></li>
+      <li>In a noninverting amplifier with \(R_f = R_s = 10.0\,\text{k}\Omega\), the lower end of \(R_s\) is connected to a 2.50 V source instead of ground. Find \(v_o\) in terms of \(v_s\), and the output range for \(0 \le v_s \le 5\,\text{V}\).
+        <details><summary>Answer</summary><p>\(v_n = v_s\), and KCL gives \((v_s - 2.50)/R_s + (v_s - v_o)/R_f = 0\), so \(v_o = 2v_s - 2.50\,\text{V}\). The output runs from −2.50 V to 7.50 V.</p></details></li>
+      <li>A noninverting amplifier has an ideal gain of 50. How large must \(A\) be for a gain error smaller than 0.5%?
+        <details><summary>Answer</summary><p>\(1/(1 + A\beta) &lt; 0.005\) requires \(A\beta &gt; 199\). With \(\beta = 1/50\), \(A &gt; 9950\).</p></details></li>
+      <li>An inverting amplifier with \(R_s = 10.0\,\text{k}\Omega\) and \(R_f = 100\,\text{k}\Omega\) uses a part with \(f_t = 3\,\text{MHz}\). Find its bandwidth.
+        <details><summary>Answer</summary><p>\(f_c \approx f_t/(1 + R_f/R_s) = 3\,\text{MHz}/11 = 273\,\text{kHz}\), not 300 kHz.</p></details></li>
+      <li>A part has \(SR = 0.5\,\text{V}/\mu\text{s}\). What is the largest sine amplitude it can produce at 20 kHz without slew distortion?
+        <details><summary>Answer</summary><p>\(V_m \le SR/(2\pi f) = 5\times10^5/(2\pi\times 2\times10^4) = 3.98\,\text{V}\).</p></details></li>
+      <li>At the bench, an inverting amplifier with \(R_s = 10.0\,\text{k}\Omega\) and \(R_f = 100\,\text{k}\Omega\) has \(v_s = -1.50\,\text{V}\). The digital multimeter (DMM) reads −0.41 V at the inverting input instead of 0 V. What is the output, and is the op amp damaged?
+        <details><summary>Answer</summary><p>The circuit asks for \(+15\,\text{V}\), so the output is saturated at \(+10.5\,\text{V}\). With no input current the two resistors divide between \(v_s\) and \(v_o\): \(v_n = (v_s R_f + v_o R_s)/(R_s + R_f) = (-150 + 105)/110 = -0.41\,\text{V}\). This is normal saturation, not damage. A DMM with 10 MΩ input resistance barely disturbs this node.</p></details></li>
+      <li>A noninverting amplifier with a gain of 11 has a 1.50 V amplitude, 1 kHz sine input. Describe the oscilloscope screen, choose vertical and horizontal settings for a screen of 8 by 10 divisions, and find the fraction of each period for which the output is flat.
+        <details><summary>Answer</summary><p>The output would have a 16.5 V amplitude, so it is clipped at ±10.5 V. At 5 V/div the flat levels are 2.1 divisions above and below center; at 200 µs/div two periods fill the screen. The output is linear while \(|16.5 \sin\theta| &lt; 10.5\), that is within \(\theta = 39.5^\circ\) (θ is the Greek letter theta) of each zero crossing. The flat fraction is \(1 - 2(39.5)/180 = 0.56\).</p></details></li>
+      <li>A noninverting amplifier with \(R_f = 200\,\text{k}\Omega\) and \(R_s = 1.00\,\text{k}\Omega\) has its input grounded. The DMM reads −0.402 V at the output. Nothing is miswired. Explain, and estimate \(V_{OS}\).
+        <details><summary>Answer</summary><p>The input offset voltage is amplified by \(1 + 200 = 201\), so \(|V_{OS}| \approx 0.402/201 = 2.0\,\text{mV}\). Bias current contributes at most tens of millivolts here (80 nA × 200 kΩ = 16 mV), so the estimate is good to that extent.</p></details></li>
+    </ol>
+  </section>
+
+  <div class="chapnav" id="chapnav"></div>
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module" src="operational-amplifiers.js"></script>
+</body>
+</html>
