@@ -228,6 +228,7 @@ export function createPsu(element, options = {}) {
 
   const side = make('div', 'psu-side', body);
   const third = make('div', 'psu-block', side);
+  third.dataset.control = 'ch3';
   make('b', 'psu-blockname', third, 'CH3');
   make('div', 'psu-fixed', third, '5 V  3 A fixed');
   const over = lamp(third, 'psu-red psu-over', 'Overload');
@@ -263,6 +264,7 @@ export function createPsu(element, options = {}) {
   // A pair of posts with the name of the output between them.
   function pair(name) {
     const g = make('div', 'psu-pair', strip);
+    g.dataset.control = 'posts-' + name.toLowerCase();
     make('span', 'psu-pairname', g, name);
     const row = make('div', 'psu-pairrow', g);
     post(row, 'red', '+', name + ' positive post');
@@ -271,6 +273,7 @@ export function createPsu(element, options = {}) {
   }
   pair('CH1');
   const earth = make('div', 'psu-earth', strip);
+  earth.dataset.control = 'post-gnd';
   make('span', 'psu-pairname', earth, 'GND');
   post(earth, 'green', '⏚', 'Earth ground post');
   pair('CH2');

@@ -272,7 +272,7 @@ export function createSiggen(element, { onChange } = {}) {
   const scroller = el('div', { class: 'sg-scroll' }, left);
   const bezel = el('div', { class: 'pk-bezel sg-bezel' }, scroller);
   const svg = svgEl('svg', { viewBox: '0 0 500 300', class: 'pk-display', role: 'img' }, bezel);
-  const softRow = el('div', { class: 'pk-softrow' }, bezel);
+  const softRow = el('div', { class: 'pk-softrow', 'data-control': 'softkeys' }, bezel);
   const softKeys = [0, 1, 2, 3, 4].map((i) => createKey(softRow, {
     label: '▲', cls: 'pk-soft',
     onPress: () => {
@@ -280,6 +280,7 @@ export function createSiggen(element, { onChange } = {}) {
       if (item) item.press();
     },
   }));
+  softKeys.forEach((key, i) => key.setAttribute('data-control', `soft-${i + 1}`));
   const live = el('div', { class: 'pk-sr', role: 'status' }, root);
 
   const controls = el('div', { class: 'sg-controls' }, body);
@@ -288,15 +289,18 @@ export function createSiggen(element, { onChange } = {}) {
   const waveKeys = {};
   const waveGrid = el('div', { class: 'sg-wavegrid' }, waveRow);
   for (const [kind, label] of KINDS) waveKeys[kind] = createKey(waveGrid, { label, onPress: () => setKind(kind) });
+  for (const [kind] of KINDS) waveKeys[kind].setAttribute('data-control', `wave-${kind}`);
 
-  const pad = el('div', { class: 'pk-block sg-pad', role: 'group', 'aria-label': 'Numeric keypad' }, controls);
+  const pad = el('div', { class: 'pk-block sg-pad', role: 'group', 'aria-label': 'Numeric keypad', 'data-control': 'keypad' }, controls);
   el('div', { class: 'pk-label' }, pad, 'Number');
   const padGrid = el('div', { class: 'sg-padgrid' }, pad);
   for (const key of ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '.', '±']) {
-    createKey(padGrid, { label: key, title: key === '±' ? 'Change sign' : key === '.' ? 'Decimal point' : 'Digit ' + key, onPress: () => keypad(key) });
+    const name = key === '±' ? 'sign' : key === '.' ? 'point' : key;
+    createKey(padGrid, { label: key, title: key === '±' ? 'Change sign' : key === '.' ? 'Decimal point' : 'Digit ' + key, onPress: () => keypad(key) })
+      .setAttribute('data-control', `pad-${name}`);
   }
-  createKey(padGrid, { label: '⌫', title: 'Backspace', onPress: () => keypad('back') });
-  createKey(padGrid, { label: 'Enter', cls: 'sg-enter', title: 'Enter', onPress: () => keypad('enter') });
+  createKey(padGrid, { label: '⌫', title: 'Backspace', onPress: () => keypad('back') }).setAttribute('data-control', 'pad-back');
+  createKey(padGrid, { label: 'Enter', cls: 'sg-enter', title: 'Enter', onPress: () => keypad('enter') }).setAttribute('data-control', 'pad-enter');
 
   const adjust = el('div', { class: 'pk-block sg-adjust', role: 'group', 'aria-label': 'Adjust' }, controls);
   el('div', { class: 'pk-label' }, adjust, 'Adjust');
@@ -304,9 +308,10 @@ export function createSiggen(element, { onChange } = {}) {
     label: 'Adjust knob', size: 'pk-knob--lg', onStep: turn,
     valueText: () => `${NAMES[s.param]} ${paramText(s.ch[s.sel], s.param)}`,
   });
+  adjust.querySelector('.pk-knob').setAttribute('data-control', 'knob');
   const arrows = el('div', { class: 'sg-arrows' }, adjust);
-  createKey(arrows, { label: '◀', title: 'Digit cursor left', onPress: () => moveCursor(1) });
-  createKey(arrows, { label: '▶', title: 'Digit cursor right', onPress: () => moveCursor(-1) });
+  createKey(arrows, { label: '◀', title: 'Digit cursor left', onPress: () => moveCursor(1) }).setAttribute('data-control', 'cursor-left');
+  createKey(arrows, { label: '▶', title: 'Digit cursor right', onPress: () => moveCursor(-1) }).setAttribute('data-control', 'cursor-right');
   const utilityKey = createKey(adjust, {
     label: 'Utility', title: 'Utility menu: output load',
     onPress: () => {
@@ -316,12 +321,16 @@ export function createSiggen(element, { onChange } = {}) {
     },
   });
 
+  utilityKey.setAttribute('data-control', 'utility');
+
   const outputRow = el('div', { class: 'sg-outputs' }, controls);
   const selectKeys = [], outputKeys = [];
   for (let k = 0; k < 2; k++) {
     const box = el('div', { class: 'pk-block sg-output', role: 'group', 'aria-label': `Channel ${k + 1} output`, style: `--lit:${COLORS[k]}` }, outputRow);
     selectKeys.push(createKey(box, { label: 'CH' + (k + 1), title: `Select channel ${k + 1}`, onPress: () => selectChannel(k) }));
     outputKeys.push(createKey(box, { label: 'Output', cls: 'sg-outkey', title: `Channel ${k + 1} output on or off`, onPress: () => toggleOutput(k) }));
+    selectKeys[k].setAttribute('data-control', `select-${k + 1}`);
+    outputKeys[k].setAttribute('data-control', `output-${k + 1}`);
     el('span', { class: 'pk-bnc', 'aria-hidden': 'true' }, box);
     el('span', { class: 'pk-caption' }, box, `CH${k + 1} · 50 Ω`);
   }
@@ -482,6 +491,8 @@ export function createSiggen(element, { onChange } = {}) {
     const summary = `Channel ${s.sel + 1} ${c.kind}, ` + paramsOf(c.kind).map((p) => `${NAMES[p]} ${paramText(c, p)}`).join(', ') +
       `, load ${c.load === '50' ? '50 ohm' : 'High-Z'}, output ${c.on ? 'on' : 'off'}`;
     svg.setAttribute('aria-label', 'Generator display: ' + summary);
+    // the power of ten of the digit the knob changes, for lessons and tests
+    svg.setAttribute('data-cursor', String(cursorPower()));
     const spoken = s.message || (s.entry !== null ? 'Typing ' + s.entry : `${NAMES[s.param]} ${paramText(c, s.param)}`);
     if (live.textContent !== spoken) live.textContent = spoken;
   }

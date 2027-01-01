@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="../lib/lab.css">
 <link rel="stylesheet" href="instruments/panel.css">
 <link rel="stylesheet" href="instruments/panel-b.css">
+<link rel="stylesheet" href="walkthrough.css">
 <style>
   .sch{width:100%;max-width:520px;margin:0 auto}
   .sch text{font:13px "Source Sans 3",sans-serif}
@@ -35,14 +36,15 @@
 <div class="page">
   <div class="crumb"><a href="index.html">← virtual bench</a> · <a href="../index.html">course hub</a></div>
   <h1>Virtual digital multimeter</h1>
-  <div class="sub">Front panel, test circuits and guided tasks · B EE 200 Winter 2027<span class="draft">draft</span></div>
+  <div class="sub">Front panel, test circuits, lessons and practice tasks · B EE 200 Winter 2027<span class="draft">draft</span></div>
 
   <section class="lead">
-    <p>A digital multimeter (DMM) of the bench class: 4½ digits, direct current (DC) and alternating current (AC) ranges, resistance, continuity and frequency. Set it here as you would set the one at the bench: choose the function, move the red lead to the jack that function needs, then place the two probes on the circuit.</p>
+    <p>A digital multimeter (DMM) of the bench class: 4½ digits, direct current (DC) and alternating current (AC) ranges, resistance, continuity and frequency. Set it here as you would set the one at the bench: choose the function, move the red lead to the jack that function needs, then place the two probes on the circuit. The lessons go through this one step at a time on the meter below; the practice tasks check the same skills without the steps.</p>
     <ul class="toc">
       <li><a href="#panel">1 · Meter and circuit</a></li>
-      <li><a href="#guide">2 · Using the meter</a></li>
-      <li><a href="#tasks">3 · Tasks</a></li>
+      <li><a href="#lessons">2 · Lessons</a></li>
+      <li><a href="#guide">3 · Using the meter</a></li>
+      <li><a href="#tasks">4 · Practice tasks</a></li>
     </ul>
   </section>
 
@@ -101,8 +103,14 @@
     <p class="dim">Modelled: the meter's input resistance, burden and test current on the circuit; test leads of about 0.3 Ω for the pair; parts within 1% of their marked values; a supply with a current limit in the series loop; an ideal 9 V supply with 0.5 Ω in series on the divider; a generator with 50 Ω output resistance.</p>
   </section>
 
+  <section class="tool" id="lessons">
+    <h2><span class="kind">Tool</span>2 · Lessons</h2>
+    <p class="dim">Each lesson sets up the meter and circuit above, then rings the control for each step. Finished lessons are remembered in this browser.</p>
+    <div id="lessonList"></div>
+  </section>
+
   <section class="read" id="guide">
-    <h2><span class="kind">Tutorial</span>2 · Using the meter</h2>
+    <h2><span class="kind">Tutorial</span>3 · Using the meter</h2>
     <h3>The jack decides the circuit</h3>
     <p>The meter has one black jack, common (COM), and three places for the red lead. The function keys only choose what is displayed. What the circuit feels is set by the jack.</p>
     <div class="scroll"><table>
@@ -126,7 +134,7 @@
   </section>
 
   <section class="tool" id="tasks">
-    <h2><span class="kind">Tool</span>3 · Tasks</h2>
+    <h2><span class="kind">Tool</span>4 · Practice tasks</h2>
     <p class="dim">Each task checks the meter's settings, the probes and, where asked, what you type. Progress is kept in this browser.</p>
     <div id="taskList"></div>
     <p class="controls"><button id="resetTasks">Reset all tasks</button> <span id="score" class="dim" aria-live="polite"></span></p>
@@ -139,6 +147,8 @@
 import { $, svgEl, formatEng, parseEng } from '../lib/ui.js';
 import { schematic } from '../lib/schematic.js';
 import { createDmm, ACCURACY } from './instruments/dmm.js';
+import { createWalkthrough } from './walkthrough.js';
+import { dmmLessons } from './lessons/dmm.js';
 
 // A value within 0.9% of nominal, as a 1% part is.
 function part(nominal) {
@@ -663,9 +673,36 @@ function score() {
 
 $('resetTasks').addEventListener('click', () => { localStorage.removeItem(STORE); renderTasks(); });
 
+/* ───────── lessons ───────── */
+
+// The circuit controls that a lesson reads and sets, by element id.
+const SELECTS = ['divSet', 'resPart', 'acKind', 'acVpp', 'acOffset', 'acFreq'];
+const BOXES = ['divOn', 'loopOn'];
+
+// The selected circuit, its settings and the probes.
+function circuitState() {
+  const state = { ...bench };
+  for (const id of SELECTS) state[id] = $(id).value;
+  for (const id of BOXES) state[id] = $(id).checked;
+  return state;
+}
+
+// Change the circuit, its settings or the probes. A different circuit starts with the probes off.
+function setCircuit(changes) {
+  if (changes.dut && changes.dut !== bench.dut) bench.red = bench.black = '';
+  for (const key of Object.keys(bench)) if (key in changes) bench[key] = changes[key];
+  for (const id of SELECTS) if (id in changes) $(id).value = changes[id];
+  for (const id of BOXES) if (id in changes) $(id).checked = changes[id];
+  sync();
+}
+
 accuracyTable();
 sync();
 renderTasks();
+createWalkthrough($('lessonList'), {
+  storageKey: 'bee200.bench.lessons.dmm',
+  lessons: dmmLessons({ dmm, get: circuitState, set: setCircuit }),
+});
 </script>
 </body>
 </html>

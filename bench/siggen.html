@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../lib/lab.css">
 <link rel="stylesheet" href="instruments/panel.css">
+<link rel="stylesheet" href="walkthrough.css">
 <style>
   .page{max-width:1100px}
   #monitor{width:100%;background:#0c1014;border-radius:8px}
@@ -22,12 +23,13 @@
   <div class="sub">A two-channel function generator with a monitor on its output · B EE 200 Winter 2027<span class="draft">draft</span></div>
 
   <section class="lead">
-    <p>The panel follows the control layout of entry-level bench generators; button and menu names on the bench units may differ. The monitor under it shows the voltage that really appears at the output connector of the selected channel, with the load you choose there.</p>
+    <p>The panel follows the control layout of entry-level bench generators; button and menu names on the bench units may differ. The monitor under it shows the voltage that really appears at the output connector of the selected channel, with the load you choose there. The lessons lead through the controls one step at a time on this panel; the practice tasks ask for a result without giving the steps.</p>
     <ul class="toc">
       <li><a href="#gen-h">1 · Generator</a></li>
       <li><a href="#mon-h">2 · Output monitor</a></li>
       <li><a href="#guide">3 · Controls</a></li>
-      <li><a href="#tasks-h">4 · Guided tasks</a></li>
+      <li><a href="#lessons-h">4 · Lessons</a></li>
+      <li><a href="#tasks-h">5 · Practice tasks</a></li>
     </ul>
   </section>
 
@@ -58,8 +60,14 @@
     </ul>
   </section>
 
+  <section class="tool">
+    <h2 id="lessons-h"><span class="kind">Lessons</span>4 · Lessons</h2>
+    <p class="dim">A lesson sets the generator to a starting state. The open step sits in a bar at the bottom of the window, and its control is ringed on the panel. Finished lessons are remembered in this browser.</p>
+    <div id="lessons"></div>
+  </section>
+
   <section class="check">
-    <h2 id="tasks-h"><span class="kind">Tasks</span>4 · Guided tasks</h2>
+    <h2 id="tasks-h"><span class="kind">Tasks</span>5 · Practice tasks</h2>
     <p class="dim">Set up puts the bench in the starting state of a task. Check reads the panel settings. Finished tasks are remembered in this browser.</p>
     <div id="tasks"></div>
   </section>
@@ -71,6 +79,8 @@
 import { formatEng, svgEl } from '../lib/ui.js';
 import { createTutorial } from './instruments/scope.js';
 import { createSiggen, openCircuitVoltage } from './instruments/siggen.js';
+import { createWalkthrough } from './walkthrough.js';
+import { siggenLessons } from './lessons/siggen.js';
 
 const R_OUT = 50;
 let connected = 'hiz';           // what is really on the output: 'hiz' or '50'
@@ -233,6 +243,12 @@ document.getElementById('loadHiz').addEventListener('click', () => connect('hiz'
 document.getElementById('load50').addEventListener('click', () => connect('50'));
 createTutorial(document.getElementById('tasks'), { storageKey: 'bee200.bench.siggen.tasks', tasks, onReset: () => setup() });
 drawMonitor();
+
+const lessons = siggenLessons({
+  panel: document.getElementById('siggen'), siggen, connect,
+  connected: () => connected,
+});
+createWalkthrough(document.getElementById('lessons'), { storageKey: 'bee200.bench.lessons.siggen', lessons });
 </script>
 </body>
 </html>

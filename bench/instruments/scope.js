@@ -897,7 +897,7 @@ export function createScope(element, { onChange } = {}) {
   const left = el('div', { class: 'sc-left' }, body);
   const scroller = el('div', { class: 'sc-scroll' }, left);
   const bezel = el('div', { class: 'pk-bezel sc-bezel' }, scroller);
-  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'pk-display sc-screen', role: 'img' }, bezel);
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'pk-display sc-screen', role: 'img', 'data-control': 'screen' }, bezel);
   const softColumn = el('div', { class: 'pk-softcol' }, bezel);
   const softKeys = [0, 1, 2, 3, 4].map((i) => {
     const key = createKey(softColumn, {
@@ -911,6 +911,7 @@ export function createScope(element, { onChange } = {}) {
       },
     });
     key.style.top = `${(GY + GH / 5 * (i + 0.5)) / H * 100}%`;
+    key.dataset.control = 'soft' + (i + 1);
     return key;
   });
   const live = el('div', { class: 'pk-sr', role: 'status' }, root);
@@ -934,7 +935,7 @@ export function createScope(element, { onChange } = {}) {
 
   const top = block(controls, 'sc-menus', 'Menus');
   const multiBox = el('div', { class: 'sc-multi' }, top);
-  knob(multiBox, {
+  const multiKnob = knob(multiBox, {
     label: 'Multipurpose knob', onStep: multi, onPush: multiPush,
     valueText: () => {
       if (s.menu === 'measure') return 'measurement type ' + MEAS_TYPES[s.measType];
@@ -943,60 +944,74 @@ export function createScope(element, { onChange } = {}) {
       return s.menu ? s.menu + ' menu' : 'no menu open';
     },
   });
+  multiKnob.el.dataset.control = 'multi';
   el('div', { class: 'pk-caption' }, multiBox, 'Multipurpose');
   const menuGrid = el('div', { class: 'sc-menugrid' }, top);
   const menuKeys = {};
   for (const [name, label] of [['measure', 'Measure'], ['cursor', 'Cursor'], ['acquire', 'Acquire'], ['math', 'Math'], ['display', 'Display']]) {
     menuKeys[name] = createKey(menuGrid, { label, onPress: () => openMenu(name) });
+    menuKeys[name].dataset.control = name;
   }
   const runGrid = el('div', { class: 'sc-rungrid' }, top);
   const runKey = createKey(runGrid, { label: 'Run/Stop', cls: 'sc-run', onPress: toggleRun });
   const singleKey = createKey(runGrid, { label: 'Single', onPress: single });
-  createKey(runGrid, { label: 'Auto', cls: 'sc-auto', title: 'Autoset', onPress: () => { startAutoset(); update(); } });
+  const autoKey = createKey(runGrid, { label: 'Auto', cls: 'sc-auto', title: 'Autoset', onPress: () => { startAutoset(); update(); } });
+  runKey.dataset.control = 'run';
+  singleKey.dataset.control = 'single';
+  autoKey.dataset.control = 'autoset';
 
   const vertical = block(controls, 'sc-vertical', 'Vertical');
   const columns = el('div', { class: 'sc-columns' }, vertical);
   const channelKeys = [0, 1].map((k) => {
     const col = el('div', { class: 'sc-column', style: `--lit:${COLORS[k]}` }, columns);
     const key = createKey(col, { label: 'CH' + (k + 1), cls: 'sc-chkey', onPress: () => channelKey(k) });
+    key.dataset.control = 'ch' + (k + 1);
     el('div', { class: 'pk-caption' }, col, 'Position');
-    knob(col, {
+    const posKnob = knob(col, {
       label: `Channel ${k + 1} vertical position`, size: 'pk-knob--sm',
       onStep: (n) => stepPosition(k, n),
       onPush: () => { s.ch[k].pos = 0; update(); },
       valueText: () => s.ch[k].pos.toFixed(2) + ' divisions',
     });
+    posKnob.el.dataset.control = 'pos' + (k + 1);
     el('div', { class: 'pk-caption' }, col, 'Volts/div');
-    knob(col, {
+    const scaleKnob = knob(col, {
       label: `Channel ${k + 1} volts per division`, size: 'pk-knob--lg',
       onStep: (n) => stepScale(k, n),
       valueText: () => scaleText(vdiv(k), 'V') + ' per division',
     });
+    scaleKnob.el.dataset.control = 'vdiv' + (k + 1);
     return key;
   });
 
   const horizontal = block(controls, 'sc-horizontal', 'Horizontal');
   el('div', { class: 'pk-caption' }, horizontal, 'Position');
-  knob(horizontal, {
+  const delayKnob = knob(horizontal, {
     label: 'Horizontal position', size: 'pk-knob--sm', onStep: stepDelay,
     onPush: () => { s.hpos = 0; update(); },
     valueText: () => formatEng(s.hpos, 's', 3) + ' after trigger at center',
   });
+  delayKnob.el.dataset.control = 'hpos';
   el('div', { class: 'pk-caption' }, horizontal, 'Time/div');
-  knob(horizontal, {
+  const timeKnob = knob(horizontal, {
     label: 'Time per division', size: 'pk-knob--lg', onStep: stepTime,
     valueText: () => scaleText(s.tdiv, 's') + ' per division',
   });
+  timeKnob.el.dataset.control = 'tdiv';
 
   const trigger = block(controls, 'sc-trigger', 'Trigger');
   el('div', { class: 'pk-caption' }, trigger, 'Level');
-  knob(trigger, {
+  const levelKnob = knob(trigger, {
     label: 'Trigger level', onStep: stepLevel, onPush: levelToMiddle,
     valueText: () => formatEng(s.trig.level, 'V', 3),
   });
   const trigMenuKey = createKey(trigger, { label: 'Menu', title: 'Trigger menu', onPress: () => openMenu('trigger') });
-  createKey(trigger, { label: 'Force', title: 'Force trigger', onPress: force });
-  createKey(trigger, { label: '50%', title: 'Set trigger level to 50%', onPress: levelToMiddle });
+  const forceKey = createKey(trigger, { label: 'Force', title: 'Force trigger', onPress: force });
+  const halfKey = createKey(trigger, { label: '50%', title: 'Set trigger level to 50%', onPress: levelToMiddle });
+  levelKnob.el.dataset.control = 'level';
+  trigMenuKey.dataset.control = 'trigger-menu';
+  forceKey.dataset.control = 'force';
+  halfKey.dataset.control = 'half';
 
   const inputs = el('div', { class: 'sc-inputs' }, left);
   for (let k = 0; k < 2; k++) {
