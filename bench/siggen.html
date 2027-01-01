@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual Function Generator · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="instruments/panel.css">
+<style>
+  .page{max-width:1100px}
+  #monitor{width:100%;background:#0c1014;border-radius:8px}
+  #monitor text{font:13px ui-monospace,Menlo,monospace}
+  @media (max-width:500px){ #monitor text{font-size:19px} }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="index.html">← virtual bench</a> · <a href="../index.html">course hub</a></div>
+  <h1>Virtual Function Generator</h1>
+  <div class="sub">A two-channel function generator with a monitor on its output · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>The panel follows the control layout of entry-level bench generators; button and menu names on the bench units may differ. The monitor under it shows the voltage that really appears at the output connector of the selected channel, with the load you choose there.</p>
+    <ul class="toc">
+      <li><a href="#gen-h">1 · Generator</a></li>
+      <li><a href="#mon-h">2 · Output monitor</a></li>
+      <li><a href="#guide">3 · Controls</a></li>
+      <li><a href="#tasks-h">4 · Guided tasks</a></li>
+    </ul>
+  </section>
+
+  <h2 id="gen-h">1 · Generator</h2>
+  <div id="siggen"></div>
+
+  <section class="tool">
+    <h2 id="mon-h"><span class="kind">Tool</span>2 · Output monitor</h2>
+    <div class="controls" role="radiogroup" aria-label="What is connected to the output">
+      <span>Connected load:</span>
+      <button type="button" role="radio" id="loadHiz">Scope input (High-Z)</button>
+      <button type="button" role="radio" id="load50">50 Ω resistor</button>
+    </div>
+    <svg id="monitor" viewBox="0 0 640 260" role="img" aria-label="Voltage at the generator output"></svg>
+    <dl class="readout" id="readout" role="status"></dl>
+    <p class="dim">Dashed lines: the levels the generator display claims. Solid trace: the voltage at the terminals. High-Z means high impedance, here an input of 1 MΩ (megohm; Ω is the Greek capital letter omega), which draws almost no current.</p>
+  </section>
+
+  <section class="read" id="guide">
+    <h2><span class="kind">Tutorial</span>3 · Controls</h2>
+    <ul>
+      <li><strong>Choose</strong> the channel (CH1 is channel 1) with its key, then a waveform. A ramp with 50% symmetry is a triangle. DC is direct current, a constant voltage.</li>
+      <li><strong>Enter a value</strong>: press the soft key under the parameter, type the number on the keypad (or your keyboard), then press the soft key with the unit: hertz (Hz), kilohertz (kHz), megahertz (MHz), volts peak-to-peak (Vpp) or millivolts peak-to-peak (mVpp). Enter applies it in Hz, Vpp, V, degrees or percent.</li>
+      <li><strong>Adjust a digit</strong>: the arrow keys move the highlighted digit, and the knob changes it. Drag the knob, use the mouse wheel, click its right or left half, or focus it and use the arrow keys.</li>
+      <li><strong>Output</strong>: a channel drives its connector only while its Output key is lit.</li>
+      <li><strong>Load setting</strong> (Utility): what the generator assumes is connected. It has a 50 Ω resistor inside. With the setting 50 Ω it doubles its internal voltage so that a 50 Ω load receives the displayed value. Changing the setting keeps the displayed numbers, and reduces them only if they exceed the new limit.</li>
+      <li><strong>Limits</strong>: 1 µHz (microhertz) to 25 MHz sine, 10 MHz square and pulse, 500 kHz ramp; up to 20 Vpp into High-Z (10 Vpp into 50 Ω), with the offset inside the same peak limit. An entry outside a limit is refused and the old value stays.</li>
+    </ul>
+  </section>
+
+  <section class="check">
+    <h2 id="tasks-h"><span class="kind">Tasks</span>4 · Guided tasks</h2>
+    <p class="dim">Set up puts the bench in the starting state of a task. Check reads the panel settings. Finished tasks are remembered in this browser.</p>
+    <div id="tasks"></div>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+
+<script type="module">
+import { formatEng, svgEl } from '../lib/ui.js';
+import { createTutorial } from './instruments/scope.js';
+import { createSiggen, openCircuitVoltage } from './instruments/siggen.js';
+
+const R_OUT = 50;
+let connected = 'hiz';           // what is really on the output: 'hiz' or '50'
+const siggen = createSiggen(document.getElementById('siggen'), { onChange: drawMonitor });
+
+// Resistance of the connected load.
+function loadResistance() {
+  return connected === '50' ? 50 : 1e6;
+}
+
+// Terminal voltage of an output with the connected load, by the voltage divider rule.
+function terminalVoltage(output, t) {
+  const r = loadResistance();
+  return openCircuitVoltage(output, t) * r / (r + R_OUT);
+}
+
+// Draw two cycles of the terminal voltage of the selected channel and list what is on it.
+function drawMonitor() {
+  const svg = document.getElementById('monitor');
+  svg.textContent = '';
+  const k = siggen.state().selected;
+  const output = siggen.outputs()[k];
+  const wave = output.wave;
+  const dc = wave.kind === 'dc';
+  const period = dc ? 1e-3 : 1 / wave.freq;
+  const claimed = dc ? [wave.offset] : [wave.offset + wave.vpp / 2, wave.offset - wave.vpp / 2];
+
+  const samples = [];
+  for (let i = 0; i <= 600; i++) samples.push(terminalVoltage(output, 2 * period * i / 600));
+  let min = Math.min(...samples), max = Math.max(...samples);
+  const reach = Math.max(...claimed.map(Math.abs), Math.abs(min), Math.abs(max), 1e-3) * 1.2;
+  const yOf = (v) => 120 - v / reach * 105;
+  const xOf = (i) => 20 + i;
+
+  svgEl('line', { x1: 20, x2: 620, y1: yOf(0), y2: yOf(0), stroke: '#6b7280' }, svg);
+  svgEl('text', { x: 24, y: yOf(0) + 15, fill: '#9ca3af' }, svg, '0 V');
+  if (output.on) {
+    for (const v of claimed) {
+      svgEl('line', { x1: 20, x2: 620, y1: yOf(v), y2: yOf(v), stroke: '#c4b5fd', 'stroke-dasharray': '7 5' }, svg);
+    }
+  }
+  const d = samples.map((v, i) => (i ? 'L' : 'M') + xOf(i) + ' ' + yOf(v).toFixed(1)).join('');
+  svgEl('path', { d, fill: 'none', stroke: k ? '#52b8ff' : '#f5d547', 'stroke-width': 2 }, svg);
+  svgEl('text', { x: 24, y: 252, fill: '#e8eaee' }, svg, `CH${k + 1} terminals, output ${output.on ? 'on' : 'off'}`);
+  svgEl('text', { x: 616, y: 252, fill: '#9ca3af', 'text-anchor': 'end' }, svg, dc ? 'constant' : `2 cycles = ${formatEng(2 * period, 's')}`);
+
+  const entries = [
+    ['Load setting on the panel', output.load === '50' ? '50 Ω' : 'High-Z'],
+    ['Display says', dc ? formatEng(wave.offset, 'V', 4) + ' DC' : `${formatEng(wave.vpp, 'Vpp', 4)}, offset ${formatEng(wave.offset, 'V', 4)}`],
+    ['At the terminals', dc ? formatEng(max, 'V', 4) + ' DC' : `${formatEng(max - min, 'Vpp', 4)}, offset ${formatEng(output.on ? wave.offset * (max - min) / (wave.vpp || 1) : 0, 'V', 4)}`],
+  ];
+  document.getElementById('readout').innerHTML = entries.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  document.getElementById('loadHiz').setAttribute('aria-checked', String(connected === 'hiz'));
+  document.getElementById('load50').setAttribute('aria-checked', String(connected === '50'));
+  document.getElementById('loadHiz').classList.toggle('on', connected === 'hiz');
+  document.getElementById('load50').classList.toggle('on', connected === '50');
+}
+
+// Change what is connected to the output.
+function connect(load) {
+  connected = load;
+  drawMonitor();
+}
+
+// Start a task from factory settings, with optional channel 1 settings and load.
+function setup(ch1 = {}, load = 'hiz') {
+  connected = load;
+  siggen.reset();
+  siggen.configure({ ch: [ch1] });
+}
+
+// True when a equals b within a part in ten thousand.
+function same(a, b) {
+  return Math.abs(a - b) <= Math.max(1e-9, Math.abs(b) * 1e-4);
+}
+
+// The first setting of an output that differs from `want`, as a message, or true.
+function compare(output, want) {
+  const w = output.wave;
+  if (want.kind && w.kind !== want.kind) return `The waveform is not ${want.kind}.`;
+  if (want.freq !== undefined && !same(w.freq, want.freq)) return `Frequency is ${formatEng(w.freq, 'Hz', 4)}.`;
+  if (want.vpp !== undefined && !same(w.vpp, want.vpp)) return `Amplitude is ${formatEng(w.vpp, 'Vpp', 4)}.`;
+  if (want.offset !== undefined && !same(w.offset, want.offset)) return `Offset is ${formatEng(w.offset, 'V', 4)}.`;
+  if (want.duty !== undefined && !same(w.duty, want.duty)) return `Duty cycle or symmetry is ${w.duty}%.`;
+  if (!output.on) return 'The settings are right. The output is still off.';
+  return true;
+}
+
+const tasks = [
+  {
+    id: 'set-square', title: 'Set a square wave',
+    goal: 'On CH1: square, 2.5 kHz (kilohertz), 3 volts peak-to-peak (V<sub>pp</sub>), 1 V offset, 30% duty cycle. Turn the output on.',
+    use: 'Square, parameter soft keys, keypad, unit soft keys, Output.',
+    setup: () => setup(),
+    check: () => compare(siggen.outputs()[0], { kind: 'square', freq: 2500, vpp: 3, offset: 1, duty: 30 }),
+  },
+  {
+    id: 'double', title: 'Twice the amplitude you set',
+    goal: 'The output feeds a scope input, and the display says 2 V<sub>pp</sub>, yet the monitor shows about 4 V<sub>pp</sub>. Make the terminals carry what the display says, keeping 2 V<sub>pp</sub>.',
+    use: 'Utility (load setting).',
+    setup: () => setup({ on: true, vpp: 2, load: '50' }),
+    check() {
+      const out = siggen.outputs()[0];
+      if (connected !== 'hiz') return 'Leave the monitor on the scope input: the circuit is what it is. Change the generator.';
+      if (out.load !== 'hiz') return 'The generator still assumes a 50 Ω load.';
+      return compare(out, { vpp: 2 });
+    },
+  },
+  {
+    id: 'fifty', title: 'Drive a 50 Ω load',
+    goal: 'A 50 Ω resistor is connected. Make it receive 2 V<sub>pp</sub>, with the display also reading 2 V<sub>pp</sub>.',
+    use: 'Utility (load setting), amplitude.',
+    setup: () => setup({ on: true, vpp: 2 }, '50'),
+    check() {
+      const out = siggen.outputs()[0];
+      if (connected !== '50') return 'Keep the 50 Ω resistor connected on the monitor.';
+      if (out.load !== '50') return 'With the setting High-Z, the display does not state what a 50 Ω load receives.';
+      return compare(out, { vpp: 2 });
+    },
+  },
+  {
+    id: 'triangle', title: 'A triangle wave',
+    goal: 'On CH1: a triangle wave, 500 Hz (hertz), 4 V<sub>pp</sub>, no offset, output on. There is no triangle key.',
+    use: 'Ramp and its symmetry.',
+    setup: () => setup(),
+    check: () => compare(siggen.outputs()[0], { kind: 'ramp', freq: 500, vpp: 4, offset: 0, duty: 50 }),
+  },
+  {
+    id: 'logic', title: 'A 0 V to 3.3 V clock',
+    goal: 'On CH1: a 10 kHz square wave, 50% duty cycle, that swings between 0 V and 3.3 V. Output on.',
+    use: 'Amplitude is high minus low; offset is the middle.',
+    setup: () => setup(),
+    check: () => compare(siggen.outputs()[0], { kind: 'square', freq: 10000, vpp: 3.3, offset: 1.65, duty: 50 }),
+  },
+  {
+    id: 'digit', title: 'Step a digit with the knob',
+    goal: 'CH1 is at 1.000000 kHz. Take it to 1.250000 kHz without using the keypad.',
+    use: 'Arrow keys to pick a digit, knob to change it.',
+    setup: () => setup({ on: true }),
+    check() {
+      const s = siggen.state();
+      if (s.lastSource !== 'knob') return 'Reach the value with the knob, not the keypad.';
+      return compare(siggen.outputs()[0], { freq: 1250 });
+    },
+  },
+  {
+    id: 'limit', title: 'Find a limit',
+    goal: 'Try to enter a 30 MHz (megahertz) sine on CH1 and read the message. Then set the highest sine frequency the generator accepts.',
+    use: 'Keypad and the MHz soft key.',
+    setup: () => setup({ on: true }),
+    check() {
+      const s = siggen.state();
+      if (!s.refused || s.refused.param !== 'freq' || s.refused.value <= 25e6) return 'Enter 30 MHz first and see that it is refused.';
+      return compare(siggen.outputs()[0], { kind: 'sine', freq: 25e6 });
+    },
+  },
+];
+
+document.getElementById('loadHiz').addEventListener('click', () => connect('hiz'));
+document.getElementById('load50').addEventListener('click', () => connect('50'));
+createTutorial(document.getElementById('tasks'), { storageKey: 'bee200.bench.siggen.tasks', tasks, onReset: () => setup() });
+drawMonitor();
+</script>
+</body>
+</html>

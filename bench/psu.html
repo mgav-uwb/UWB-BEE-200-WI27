@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual Bench: DC Power Supply · B EE 200</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="instruments/panel.css">
+<link rel="stylesheet" href="instruments/panel-b.css">
+<style>
+  .sch{width:100%;max-width:560px;margin:0 auto}
+  .sch text{font:13px "Source Sans 3",sans-serif}
+  select{width:auto;max-width:100%;padding:3px 6px}
+  .loadrow{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:6px 0}
+  .loadrow b{font:600 14px "Outfit",sans-serif;min-width:3em}
+  .loadrow input[type=range]{width:min(220px,60vw)}
+  .loadrow input[type=number]{width:6.5em}
+  .task{border-top:1px solid var(--line);padding:10px 0}
+  .task h3{margin:0 0 4px}
+  .task .mark{font:600 12px "Outfit",sans-serif;background:var(--mint);color:var(--mint-d);border-radius:7px;padding:1px 8px;margin-left:8px;display:none}
+  .task.done .mark{display:inline-block}
+  .task .fb{min-height:1.2em;margin:4px 0}
+  .task input[type=text]{width:8em}
+  .scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="index.html">← virtual bench</a> · <a href="../index.html">course hub</a></div>
+  <h1>Virtual DC power supply</h1>
+  <div class="sub">Front panel, loads and guided tasks · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>A linear direct-current (DC) power supply unit (PSU) of the bench class: two adjustable channels, CH1 and CH2, each 0 to 30 volts (V) and 0 to 3 amperes (A), and a third channel, CH3, fixed at 5 V, 3 A. Connect a load below, set the voltage and the current limit, and switch the output on.</p>
+    <ul class="toc">
+      <li><a href="#panel">1 · Supply and loads</a></li>
+      <li><a href="#guide">2 · Using the supply</a></li>
+      <li><a href="#tasks">3 · Tasks</a></li>
+    </ul>
+  </section>
+
+  <section class="tool" id="panel">
+    <h2><span class="kind">Tool</span>1 · Supply and loads</h2>
+    <div class="pb-scroll"><div id="psu"></div></div>
+
+    <h3>What is connected to the posts</h3>
+    <p class="controls">
+      <label><input type="radio" name="setup" value="separate" checked> a separate load on each channel</label>
+      <label><input type="radio" name="setup" value="dual"> a dual-supply load on CH1 and CH2</label>
+    </p>
+    <div id="separate"></div>
+    <div id="board" hidden>
+      <p class="controls"><span>Practice board: three branches in parallel. Connected:</span>
+        <label><input type="checkbox" data-branch="0" checked> branch A</label>
+        <label><input type="checkbox" data-branch="1" checked> branch B</label>
+        <label><input type="checkbox" data-branch="2" checked> branch C</label>
+      </p>
+    </div>
+    <div id="dual" hidden>
+      <div id="dualRows"></div>
+      <p><label><input type="checkbox" id="jumper"> external jumper from CH1 − to CH2 +</label></p>
+    </div>
+    <p id="note" class="dim" aria-live="polite"></p>
+    <div class="row">
+      <div class="panel">
+        <svg id="sch" class="sch" viewBox="0 0 460 260" role="img" aria-label="Loads connected to the supply"></svg>
+        <div class="scroll"><table id="out" aria-live="polite"></table></div>
+      </div>
+      <div class="panel">
+        <p class="controls"><span>Operating point of</span>
+          <label><input type="radio" name="plot" value="0" checked> CH1</label>
+          <label><input type="radio" name="plot" value="1"> CH2</label></p>
+        <svg id="vi" viewBox="0 0 420 270" role="img" aria-label="Voltage and current plot: the supply's limits, the load line and the operating point"></svg>
+      </div>
+    </div>
+    <p class="dim">Modelled: ideal constant-voltage and constant-current regulation, resistive loads, ideal wires. Not modelled: ripple, the time the output takes to rise, meter error, heating of the load.</p>
+  </section>
+
+  <section class="read" id="guide">
+    <h2><span class="kind">Tutorial</span>2 · Using the supply</h2>
+    <h3>Constant voltage and constant current</h3>
+    <p>Each adjustable channel has two settings, a voltage and a current limit, and obeys whichever is reached first. While the load draws less than the limit, the channel holds the set voltage: constant voltage (CV, green lamp). When the load would draw more, it holds the limit current and lets the voltage fall: constant current (CC, red lamp). For a resistor the changeover is at R = V<sub>set</sub> / I<sub>limit</sub>.</p>
+    <h3>Setting the current limit</h3>
+    <p>Set the limit before the circuit is connected. Two methods:</p>
+    <ol class="steps">
+      <li><strong>Limit view.</strong> Press <strong>Limit</strong>. The current displays show the limits instead of the measured currents; turn the current knobs until the wanted value appears.</li>
+      <li><strong>Shorting the output</strong>, for supplies with no limit key. With nothing else connected, set a few volts, join the + and − posts with one lead (choose "short" below), switch the output on, and turn the current knob until the display shows the limit. Switch off and remove the lead. This is safe only on a current-limited supply.</li>
+    </ol>
+    <p>With the output off, the displays show the set voltage and current limit on this model.</p>
+    <h3>Tracking and the dual supply</h3>
+    <ul>
+      <li><strong>Independent</strong>: CH1 and CH2 are separate, floating sources.</li>
+      <li><strong>Series</strong>: CH1 − is joined to CH2 + inside the supply and CH2 follows CH1's knobs. Taking the joined post as 0 V (common), CH1 + is +V and CH2 − is −V: the dual supply an operational amplifier (op amp) needs.</li>
+      <li><strong>Parallel</strong>: CH2 is joined across CH1. One voltage, up to 6 A, taken from the CH1 posts.</li>
+    </ul>
+    <h3>The green post</h3>
+    <p>The green GND (ground) post is the earth conductor of the mains plug, connected to the metal case. None of the outputs is connected to it: they float. An output becomes earth-referenced only if you run a wire from one of its posts to the green one.</p>
+    <h3>Knobs</h3>
+    <p>Drag up or right to increase, use the mouse wheel, click the right or left half of a knob for one step, or focus it and use the arrow keys (PageUp and PageDown move ten steps). Coarse: 1 V and 100 milliamperes (mA) a step. Fine: 10 millivolts (mV) and 1 mA a step.</p>
+  </section>
+
+  <section class="tool" id="tasks">
+    <h2><span class="kind">Tool</span>3 · Tasks</h2>
+    <p class="dim">Each task checks the supply's settings, the loads and, where asked, your answer. Progress is kept in this browser.</p>
+    <div id="taskList"></div>
+    <p class="controls"><button id="resetTasks">Reset all tasks</button> <span id="score" class="dim" aria-live="polite"></span></p>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+
+<script type="module">
+import { $, formatEng, parseEng } from '../lib/ui.js';
+import { schematic } from '../lib/schematic.js';
+import { plot } from '../lib/plot.js';
+import { createPsu } from './instruments/psu.js';
+
+const BRANCHES = [1000, 470, 2200];
+const SHORT_RESISTANCE = 0.2;
+const board = { fault: Math.floor(Math.random() * 3), sawLimit: false };
+const loads = [{ type: 'open', r: 100 }, { type: 'open', r: 100 }, { type: 'open', r: 10 }];
+const dualR = [1000, 1000];
+let results = [];
+let limitSetSafely = false;
+
+const psu = createPsu($('psu'), { onChange: refresh });
+
+/* ───────── load controls ───────── */
+
+// A resistance control: a logarithmic slider from 1 Ω to 1 kΩ with a number box for exact values.
+function resistanceControl(parent, name, initial, apply) {
+  const range = document.createElement('input');
+  range.type = 'range';
+  range.min = 0;
+  range.max = 3;
+  range.step = 0.005;
+  range.value = Math.log10(initial);
+  range.setAttribute('aria-label', name + ' resistance slider');
+  const number = document.createElement('input');
+  number.type = 'number';
+  number.min = 1;
+  number.max = 1000;
+  number.step = 'any';
+  number.value = initial;
+  number.setAttribute('aria-label', name + ' resistance in ohms');
+  const unit = document.createElement('span');
+  unit.textContent = 'Ω';
+  range.addEventListener('input', () => {
+    const r = Number(Math.pow(10, Number(range.value)).toPrecision(3));
+    number.value = r;
+    apply(r);
+  });
+  number.addEventListener('input', () => {
+    const r = Number(number.value);
+    if (!(r >= 1 && r <= 1000)) return;
+    range.value = Math.log10(r);
+    apply(r);
+  });
+  const wrap = document.createElement('span');
+  wrap.append(range, ' ', number, ' ', unit);
+  parent.appendChild(wrap);
+  return wrap;
+}
+
+function buildControls() {
+  loads.forEach((load, ch) => {
+    const row = document.createElement('div');
+    row.className = 'loadrow';
+    row.innerHTML = `<b>CH${ch + 1}</b><select id="type${ch}" aria-label="CH${ch + 1} load">` +
+      '<option value="open">open (nothing connected)</option><option value="resistor">resistor</option><option value="short">short</option>' +
+      (ch === 0 ? '<option value="board">practice board</option>' : '') + '</select>';
+    $('separate').appendChild(row);
+    const control = resistanceControl(row, 'CH' + (ch + 1), load.r, (r) => { load.r = r; refresh(); });
+    control.id = 'res' + ch;
+    $('type' + ch).addEventListener('change', () => { load.type = $('type' + ch).value; refresh(); });
+  });
+  ['R1, from +V to common', 'R2, from common to −V'].forEach((name, i) => {
+    const row = document.createElement('div');
+    row.className = 'loadrow';
+    row.innerHTML = `<b>R${i + 1}</b>`;
+    $('dualRows').appendChild(row);
+    resistanceControl(row, name, dualR[i], (r) => { dualR[i] = r; refresh(); });
+  });
+}
+
+/* ───────── circuit behavior ───────── */
+
+// The resistance of the practice board: its connected branches in parallel.
+function boardResistance() {
+  let conductance = 0;
+  document.querySelectorAll('[data-branch]').forEach((box, i) => {
+    if (box.checked) conductance += 1 / (i === board.fault ? SHORT_RESISTANCE : BRANCHES[i]);
+  });
+  return conductance ? 1 / conductance : Infinity;
+}
+
+function setupKind() {
+  return document.querySelector('input[name=setup]:checked').value;
+}
+
+// With a dual load, current flows only when the two channels share a common terminal.
+function linked() {
+  return psu.tracking() === 'series' || $('jumper').checked;
+}
+
+// The resistance across each channel.
+function resistances() {
+  if (setupKind() === 'dual' && psu.tracking() !== 'parallel') {
+    const open = [Infinity, Infinity];
+    const third = resistanceOf(loads[2]);
+    return [...(linked() ? dualR : open), third];
+  }
+  return loads.map(resistanceOf);
+}
+
+function resistanceOf(load) {
+  if (load.type === 'open') return Infinity;
+  if (load.type === 'short') return 0;
+  if (load.type === 'board') return boardResistance();
+  return load.r;
+}
+
+// Constant voltage until the load would draw more than the limit, then constant current.
+function operate(channel, r) {
+  if (!channel.on) return { mode: 'off', v: 0, i: 0 };
+  const demand = r === Infinity ? 0 : r === 0 ? (channel.vset > 0 ? Infinity : 0) : channel.vset / r;
+  if (demand <= channel.ilimit + 1e-9) return { mode: 'cv', v: channel.vset, i: demand };
+  return { mode: 'cc', v: channel.ilimit * r, i: channel.ilimit };
+}
+
+// Solve every channel and send the readings to the panel.
+function refresh() {
+  const channels = psu.channels();
+  const r = resistances();
+  const parallel = psu.tracking() === 'parallel';
+  results = channels.map((c, ch) => operate(c, r[ch]));
+  results.forEach((result, ch) => psu.setReadback(ch, result));
+
+  // was the 50 mA limit set while nothing that could draw current was powered?
+  const state = psu.state();
+  if (Math.abs(state.set[0].i - 0.05) > 5e-4) limitSetSafely = false;
+  else if (!state.output || r[0] === Infinity || r[0] === 0) limitSetSafely = true;
+  if (setupKind() === 'separate' && loads[0].type === 'board' && results[0].mode === 'cc') board.sawLimit = true;
+
+  const dual = setupKind() === 'dual' && !parallel;
+  $('dual').hidden = !dual;
+  $('separate').hidden = dual;
+  $('board').hidden = dual || loads[0].type !== 'board';
+  for (let ch = 0; ch < 3; ch++) {
+    $('res' + ch).style.display = loads[ch].type === 'resistor' ? '' : 'none';
+    // a paralleled CH2 has no load of its own
+    $('type' + ch).disabled = parallel && ch === 1;
+  }
+  let note = '';
+  if (parallel) note = 'Parallel tracking: CH2 is inside CH1, so the load on the CH1 posts is the one that counts.';
+  if (setupKind() === 'dual' && parallel) note = 'A dual-supply load needs two separate channels: choose Series or Independent.';
+  else if (dual && !linked()) note = 'No current can flow: the two channels have no common terminal. Use Series tracking or add the jumper.';
+  $('note').textContent = note;
+  draw(r);
+  table(r);
+  viPlot(r);
+}
+
+/* ───────── drawing ───────── */
+
+// A load between two posts at x: nothing, a wire or a resistor.
+function drawLoad(s, x, y1, y2, r, label) {
+  if (r === Infinity) {
+    s.text(x, (y1 + y2) / 2 + 4, 'open', 'middle');
+    return;
+  }
+  if (r === 0) s.wire([[x, y1], [x, y2]]);
+  else s.resistor(x, y1, x, y2, { label, value: formatEng(r, 'Ω') });
+}
+
+function draw(r) {
+  const svg = $('sch');
+  svg.textContent = '';
+  const s = schematic(svg);
+  if (setupKind() === 'dual' && psu.tracking() !== 'parallel') {
+    // two supplies stacked on the left, two resistors on the right, common in the middle
+    s.vsource(150, 125, 150, 35, { label: 'CH1', side: -1 });
+    s.vsource(150, 225, 150, 135, { label: 'CH2', side: -1 });
+    if (psu.tracking() === 'series') s.wire([[150, 125], [150, 135]]);
+    else if ($('jumper').checked) {
+      const wire = s.wire([[150, 125], [150, 135]]);
+      wire.setAttribute('stroke', '#b8521c');
+    }
+    s.wire([[150, 35], [300, 35]]);
+    s.wire([[150, 225], [300, 225]]);
+    s.wire([[150, 125], [300, 125]]);
+    if (!linked()) s.wire([[150, 135], [190, 135]]);
+    s.resistor(300, 35, 300, 125, { label: 'R1', value: formatEng(dualR[0], 'Ω') });
+    s.resistor(300, 135, 300, 225, { label: 'R2', value: formatEng(dualR[1], 'Ω') });
+    s.wire([[300, 125], [300, 135]]);
+    s.terminal(220, 35); s.terminal(220, 125); s.terminal(220, 225);
+    s.text(220, 24, 'CH1 + : +V', 'middle');
+    s.text(225, 116, linked() ? '0 V common' : 'CH1 −', 'middle');
+    if (!linked()) s.text(195, 150, 'CH2 +');
+    s.text(220, 248, 'CH2 − : −V', 'middle');
+    return;
+  }
+  const names = ['CH1', 'CH2', 'CH3'];
+  const parallel = psu.tracking() === 'parallel';
+  names.forEach((name, ch) => {
+    const x = 30 + ch * 150;
+    s.vsource(x + 15, 200, x + 15, 60, { label: parallel && ch === 0 ? 'CH1∥2' : name, side: 1, clear: 14 });
+    if (parallel && ch === 1) {
+      s.text(x + 60, 130, 'in parallel', 'middle');
+      s.text(x + 60, 148, 'with CH1', 'middle');
+      return;
+    }
+    s.wire([[x + 15, 60], [x + 85, 60]]);
+    s.wire([[x + 15, 200], [x + 85, 200]]);
+    s.terminal(x + 50, 60); s.terminal(x + 50, 200);
+    s.text(x + 50, 48, '+', 'middle');
+    s.text(x + 50, 220, '−', 'middle');
+    const load = loads[ch];
+    if (load.type === 'board') {
+      s.wire([[x + 85, 60], [x + 85, 100]]);
+      s.wire([[x + 85, 160], [x + 85, 200]]);
+      s.text(x + 85, 134, 'board', 'middle');
+    } else if (load.type === 'open') drawLoad(s, x + 85, 60, 200, Infinity);
+    else drawLoad(s, x + 85, 60, 200, r[ch], '');
+  });
+}
+
+function table(r) {
+  const rows = results.map((result, ch) => {
+    const mode = result.mode === 'off' ? 'off' : ch === 2 && result.mode === 'cc' ? 'overload' : result.mode.toUpperCase();
+    if (psu.tracking() === 'parallel' && ch === 1) return '<tr><td>CH2</td><td colspan="4">paralleled with CH1</td></tr>';
+    return `<tr><td>CH${ch + 1}</td><td>${mode}</td><td class="num">${result.v.toFixed(2)} V</td><td class="num">${result.i.toFixed(3)} A</td>` +
+      `<td class="num">${(result.v * result.i).toFixed(2)} W</td></tr>`;
+  });
+  $('out').innerHTML = '<tr><th>Output</th><th>Mode</th><th>V</th><th>I</th><th>Power</th></tr>' + rows.join('');
+}
+
+// The supply's characteristic, the load line and where they cross.
+function viPlot(r) {
+  const ch = Number(document.querySelector('input[name=plot]:checked').value);
+  const parallel = psu.tracking() === 'parallel';
+  const index = parallel ? 0 : ch;
+  const c = psu.channels()[index];
+  const load = r[index];
+  const result = results[index];
+  const xMax = Math.max(5, Math.ceil(c.vset * 1.25));
+  const yMax = Math.max(0.1, Number((c.ilimit * 1.35).toPrecision(2)));
+  const series = [{ points: [[0, c.ilimit], [c.vset, c.ilimit], [c.vset, 0]], color: '#2a62a8', label: 'supply limits', width: 3 }];
+  if (load !== Infinity) {
+    const points = load === 0 ? [[0, 0], [0, yMax]] : [[0, 0], [xMax, xMax / load]];
+    series.push({ points, color: '#b8521c', label: 'load', dash: '6 4' });
+  } else {
+    series.push({ points: [[0, 0], [xMax, 0]], color: '#b8521c', label: 'open load', dash: '6 4' });
+  }
+  plot($('vi'), {
+    x: { min: 0, max: xMax, label: `CH${index + 1} voltage (V)`, eng: false },
+    y: { min: 0, max: yMax, label: 'current (A)' },
+    series,
+    marks: result.mode === 'off' ? [] : [{ x: result.v, y: result.i, label: result.mode.toUpperCase() }],
+  });
+}
+
+for (const input of document.querySelectorAll('input[name=setup], input[name=plot], #jumper, [data-branch]')) {
+  input.addEventListener('change', refresh);
+}
+
+/* ───────── tasks ───────── */
+
+// A failed condition, or '' when all hold.
+function first(...conditions) {
+  const failed = conditions.find(([ok]) => !ok);
+  return failed ? failed[1] : '';
+}
+
+// Equal within half of the smallest knob step.
+function is(value, wanted) {
+  return Math.abs(value - wanted) < 5e-4;
+}
+
+const TASKS = [
+  { id: 'set9', title: 'Set 9.00 V',
+    goal: 'Set CH1 to 9.00 V in independent mode and switch the output on.',
+    controls: 'CH1 voltage knobs, Output.',
+    check() {
+      const s = psu.state();
+      return first(
+        [s.tracking === 'independent', 'Select Indep.'],
+        [is(s.set[0].v, 9), `CH1 is set to ${s.set[0].v.toFixed(2)} V, not 9.00 V.`],
+        [s.output, 'The output is off.'],
+        [results[0].mode === 'cv', 'CH1 is in current limit: raise the limit or lighten the load.']);
+    } },
+  { id: 'limit', title: 'Limit the current before connecting',
+    goal: 'With nothing connected to CH1 (or the output off), set a 50 mA current limit. Then connect a resistor to CH1 and switch on.',
+    controls: 'Limit key, CH1 current knobs, CH1 load, Output.',
+    check() {
+      const s = psu.state();
+      return first(
+        [is(s.set[0].i, 0.05), `The CH1 limit is ${(s.set[0].i * 1000).toFixed(0)} mA, not 50 mA.`],
+        [limitSetSafely, 'The limit was reached with a load already powered. Switch off or disconnect, move the limit away and set it again.'],
+        [setupKind() === 'separate' && loads[0].type === 'resistor', 'Now connect the CH1 resistor.'],
+        [s.output, 'Switch the output on.']);
+    } },
+  { id: 'cross', title: 'Find where CV becomes CC',
+    goal: 'With CH1 at 9.00 V and a 50 mA limit, predict the load resistance at which the channel changes from CV to CC and type it. Then lower the resistance until the red lamp lights.',
+    controls: 'CH1 resistor slider.', input: 'Predicted resistance (Ω)',
+    check(typed) {
+      const s = psu.state();
+      return first(
+        [s.tracking === 'independent' && is(s.set[0].v, 9) && is(s.set[0].i, 0.05), 'Set CH1 to 9.00 V and 50 mA, independent.'],
+        [setupKind() === 'separate' && loads[0].type === 'resistor' && s.output, 'Resistor on CH1 and output on.'],
+        [Math.abs(parseEng(typed) - 180) <= 1.8, 'The prediction is not right. At the changeover V = I R holds with both settings.'],
+        [results[0].mode === 'cc', 'Now lower the resistance below your prediction until CC lights.']);
+    } },
+  { id: 'dual', title: 'Make ±12 V',
+    goal: 'Use series tracking to make +12 V and −12 V, power the dual-supply load, and name the common terminal.',
+    controls: 'Series, CH1 voltage, dual-supply load, Output.',
+    choices: ['CH1 +', 'The joined pair CH1 − and CH2 +', 'CH2 −', 'The green GND post'],
+    check(typed, choice) {
+      const s = psu.state();
+      return first(
+        [s.tracking === 'series', 'Select Series.'],
+        [is(s.set[0].v, 12), `CH1 is set to ${s.set[0].v.toFixed(2)} V.`],
+        [setupKind() === 'dual', 'Select the dual-supply load.'],
+        [s.output, 'Switch the output on.'],
+        [results[0].mode === 'cv' && results[1].mode === 'cv', 'A channel is in current limit: raise the limit.'],
+        [choice === 1, 'The common terminal is the one both voltages are measured from.']);
+    } },
+  { id: 'earth', title: 'Why the earth post is separate',
+    goal: 'The GND post is not joined to either output. Why?',
+    controls: 'Section 2.',
+    choices: ['It carries the return current of all three outputs', 'So that the outputs float, and you choose which point of your circuit, if any, is earth', 'It is the negative output of CH3', 'It doubles the current limit'],
+    check(typed, choice) {
+      return choice === 1 ? '' : 'The outputs work with nothing on the green post. Read what "floating" allows.';
+    } },
+  { id: 'short', title: 'Find the short',
+    goal: 'Press "Set up" to connect a board with one shorted branch to CH1. Set 5 V and a 100 mA limit, switch on, watch the lamps, and disconnect branches until you know which one is shorted. Leave the faulty branch disconnected and answer.',
+    controls: 'Set up, CH1 knobs, Output, branch boxes.',
+    choices: ['Branch A', 'Branch B', 'Branch C'],
+    setup() {
+      document.querySelector('input[name=setup][value=separate]').checked = true;
+      loads[0].type = 'board';
+      $('type0').value = 'board';
+      board.fault = Math.floor(Math.random() * 3);
+      board.sawLimit = false;
+      document.querySelectorAll('[data-branch]').forEach((box) => { box.checked = true; });
+      refresh();
+      $('panel').scrollIntoView();
+    },
+    check(typed, choice) {
+      const s = psu.state();
+      const boxes = document.querySelectorAll('[data-branch]');
+      return first(
+        [setupKind() === 'separate' && loads[0].type === 'board', 'Press "Set up" to connect the board.'],
+        [board.sawLimit, 'Power the board first: a short shows as CC with almost no voltage.'],
+        [choice === board.fault, 'That branch is not the shorted one.'],
+        [!boxes[board.fault].checked && s.output && results[0].mode === 'cv', 'Confirm it: disconnect that branch, power the rest and see CV return.']);
+    } },
+  { id: 'parallel', title: 'More than 3 A',
+    goal: 'A 2.5 Ω load at 10 V needs 4 A, more than one channel gives. Supply it in CV.',
+    controls: 'Parallel, CH1 knobs, CH1 resistor (type 2.5), Output.',
+    check() {
+      const s = psu.state();
+      return first(
+        [s.tracking === 'parallel', 'Select Parallel.'],
+        [is(s.set[0].v, 10), 'Set 10.00 V on CH1.'],
+        [setupKind() === 'separate' && loads[0].type === 'resistor' && Math.abs(loads[0].r - 2.5) < 0.05, 'Put a 2.5 Ω resistor on CH1.'],
+        [s.output, 'Switch the output on.'],
+        [results[0].mode === 'cv', 'Still in CC: the CH1 current knobs set half of the combined limit.']);
+    } },
+];
+
+const STORE = 'bee200.bench.psu.tasks';
+
+// The ids of finished tasks, kept in the browser.
+function loadDone() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; }
+}
+
+function renderTasks() {
+  const done = loadDone();
+  const list = $('taskList');
+  list.textContent = '';
+  TASKS.forEach((task, n) => {
+    const box = document.createElement('div');
+    box.className = 'task' + (done[task.id] ? ' done' : '');
+    box.dataset.task = task.id;
+    box.innerHTML = `<h3>${n + 1}. ${task.title}<span class="mark">done</span></h3><p>${task.goal}</p>` +
+      `<p class="dim">Use: ${task.controls}</p>` +
+      (task.choices ? `<p><select aria-label="Your answer"><option value="">Choose an answer</option>${task.choices.map((c, i) => `<option value="${i}">${c}</option>`).join('')}</select></p>` : '') +
+      '<p class="controls">' + (task.input ? `<label>${task.input} <input type="text" autocomplete="off"></label>` : '') +
+      (task.setup ? '<button data-act="setup">Set up</button>' : '') + '<button data-act="check">Check</button></p><div class="fb" aria-live="polite"></div>';
+    box.querySelector('[data-act=check]').addEventListener('click', () => {
+      const typed = box.querySelector('input')?.value || '';
+      const picked = box.querySelector('select')?.value;
+      const problem = task.check(typed, picked ? Number(picked) : -1);
+      box.querySelector('.fb').innerHTML = problem ? `<span class="no">${problem}</span>` : '<span class="ok">Correct.</span>';
+      if (problem) return;
+      const now = loadDone();
+      now[task.id] = true;
+      localStorage.setItem(STORE, JSON.stringify(now));
+      box.classList.add('done');
+      score();
+    });
+    box.querySelector('[data-act=setup]')?.addEventListener('click', task.setup);
+    list.appendChild(box);
+  });
+  score();
+}
+
+function score() {
+  const done = loadDone();
+  $('score').textContent = `${TASKS.filter((t) => done[t.id]).length} of ${TASKS.length} tasks done.`;
+}
+
+$('resetTasks').addEventListener('click', () => { localStorage.removeItem(STORE); renderTasks(); });
+
+buildControls();
+refresh();
+renderTasks();
+</script>
+</body>
+</html>

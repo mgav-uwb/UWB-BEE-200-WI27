@@ -1,0 +1,63 @@
+/* B EE 200 virtual bench: schematic editor. Colours follow lib/lab.css, with fallbacks so the editor
+   also works on a page without it. */
+.bed{display:flex;flex-direction:column;gap:8px;min-width:0;font:14px/1.4 "Source Sans 3","Segoe UI",sans-serif;color:var(--ink,#26252e)}
+.bed button{font:600 13px "Outfit",system-ui,sans-serif;padding:4px 10px;border-radius:8px;border:1px solid #cfc9bc;background:#fff;color:inherit;cursor:pointer;white-space:nowrap}
+.bed button:hover:not(:disabled){border-color:var(--accent2,#2a62a8)}
+.bed button:disabled{opacity:.45;cursor:default}
+.bed button[aria-pressed="true"],.bed button.on{background:var(--sky,#cfe2f8);border-color:var(--sky-d,#2a62a8)}
+.bed button.placed{position:relative}
+.bed button.placed::after{content:"✓";position:absolute;top:-5px;right:-4px;font-size:11px;line-height:1;background:#fff;border:1px solid #cfc9bc;border-radius:50%;padding:1px 2px}
+.bed button:focus-visible,.bed input:focus-visible{outline:3px solid var(--accent2,#2a62a8);outline-offset:1px}
+.bed-toolbar{display:flex;flex-wrap:wrap;gap:5px}
+.bed-palette{display:flex;flex-direction:column;gap:5px;padding:6px 8px;background:#fff;border:1px solid var(--line,#e3ded4);border-radius:10px;min-width:0}
+.bed-group{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.bed-group-name{font:600 11px "Outfit",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.7px;color:var(--dim,#6a6975);width:8.6em;flex:none}
+
+.bed-stage{position:relative;height:clamp(380px,62vh,640px);border:1px solid var(--line,#e3ded4);border-radius:10px;background:#fff;overflow:hidden}
+.bed-stage svg.bed-svg{display:block;width:100%;height:100%;max-width:none;touch-action:none;user-select:none;-webkit-user-select:none;cursor:default}
+.bed-svg:focus{outline:none}
+.bed-svg:focus-visible{box-shadow:inset 0 0 0 3px var(--accent2,#2a62a8)}
+.bed-svg text{pointer-events:none}
+
+.bed-el{cursor:move;outline:none}
+.bed-part .bed-ring{fill:transparent;stroke:transparent;stroke-width:1.5}
+.bed-part.has-warning .bed-ring{stroke:#c98a12;stroke-dasharray:4 4}
+.bed-part.has-error .bed-ring{stroke:#b3261e;stroke-dasharray:6 3}
+.bed-part.selected .bed-ring{fill:#cfe2f855;stroke:#2a62a8;stroke-dasharray:none}
+.bed-part:focus-visible .bed-ring{stroke:#2a62a8;stroke-width:3;stroke-dasharray:none}
+.bed-wire .bed-ring{fill:none;stroke:transparent;stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
+.bed-wire.selected .bed-ring{stroke:#cfe2f8}
+.bed-wire:focus-visible .bed-ring{stroke:#6f9fd8}
+.bed-badge circle{fill:#c98a12}
+.bed-part.has-error .bed-badge circle{fill:#b3261e}
+.bed-badge text{fill:#fff;font:700 10px sans-serif;pointer-events:none}
+.bed-badge{cursor:help}
+.bed-pin{fill:#fff;stroke:#b33366;stroke-width:1.5}
+.bed-ghost{opacity:.5}
+.bed-preview{stroke:var(--sky-d,#2a62a8);stroke-dasharray:6 4}
+.bed-cursor{stroke:#b33366;stroke-width:1.5;fill:none}
+.bed-volt rect{fill:#cfe2f8;stroke:#2a62a8;stroke-width:1}
+.bed-volt text{fill:#173f72;font-weight:600}
+.bed-svg .bed-current{fill:#b8521c;font-weight:600}
+
+.bed-pot,.bed-form{position:absolute;background:#fff;border:1px solid #cfc9bc;border-radius:10px;box-shadow:0 4px 14px rgba(38,37,46,.18)}
+.bed-pot{display:flex;align-items:center;gap:8px;padding:5px 10px;white-space:nowrap}
+.bed-pot label{display:flex;align-items:center;gap:8px}
+.bed-pot input{width:110px}
+.bed-pot output{min-width:3em;text-align:right}
+.bed-form{display:flex;flex-direction:column;gap:6px;padding:10px 12px;width:min(230px,calc(100% - 8px));max-height:calc(100% - 8px);overflow:auto;z-index:2}
+.bed-form label{display:flex;flex-direction:column;gap:2px;font-size:13px}
+.bed-form input[type=text]{font:16px "Source Sans 3",sans-serif;width:100%;padding:3px 7px;border:1px solid #cfc9bc;border-radius:7px}
+.bed-form input[aria-invalid="true"]{border-color:#b3261e}
+.bed-form-error{color:#b3261e;font-size:13px}
+.bed-form-error:empty{display:none}
+.bed-form-buttons{display:flex;gap:8px}
+.bed-pot[hidden],.bed-form[hidden]{display:none}
+.bed-status{min-height:1.4em;color:var(--dim,#6a6975);font-size:13.5px}
+
+@media (max-width:560px){
+  /* the palette scrolls sideways so the drawing stays on screen */
+  .bed-group{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 4px}
+  .bed-group-name{width:auto}
+  .bed button{padding:6px 9px}
+}

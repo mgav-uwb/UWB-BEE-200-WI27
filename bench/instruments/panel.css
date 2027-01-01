@@ -1,0 +1,132 @@
+/* B EE 200 virtual bench: instrument front panels. Used after lib/lab.css.
+
+   Shared panel primitives (generic, usable by any instrument):
+     .pk-case       the instrument case (light gray molded body)
+     .pk-brand      the neutral name strip at the top of a case
+     .pk-bezel      dark surround of a display
+     .pk-display    the screen itself (an SVG or a block)
+     .pk-block      a group of controls with a thin outline
+     .pk-label      section label at the top of a block
+     .pk-caption    small caption under or over one control
+     .pk-knobwrap   holder of one knob (made by createKnob in scope.js)
+     .pk-knob       rotary knob; sizes .pk-knob--sm and .pk-knob--lg
+     .pk-key        push key; .is-lit lights it in the color of --lit; .is-open marks an open menu
+     .pk-soft       soft key beside a display, inside .pk-softcol (positioned) or .pk-softrow (equal columns)
+     .pk-jack       a connector with its caption; --lit colors its ring
+     .pk-bnc        BNC (coaxial) connector drawing
+     .pk-post       binding post; --post sets its color
+     .pk-led        round indicator; .is-lit lights it in the color of --lit
+     .pk-sr         text for screen readers only
+     .pk-tasks      tutorial task list (made by createTutorial in scope.js), with .pk-taskhead,
+                    .pk-task (.done), .pk-taskbar, .pk-taskout
+   Then: .sc- classes for the oscilloscope and .sg- classes for the function generator. */
+
+/* ───────── shared primitives ───────── */
+.pk-case{--lit:#f5d547;background:linear-gradient(#e9e7e2,#d6d3cc);border:1px solid #a7a39a;border-radius:14px;padding:10px 12px 14px;
+  box-shadow:inset 0 1px 0 #fff,inset 0 -3px 0 #bcb8ae,0 3px 10px rgba(38,37,46,.18);font-family:"Outfit",sans-serif;color:#26252e;
+  line-height:1.3;user-select:none;-webkit-user-select:none;min-width:0}
+.pk-brand{font-weight:700;font-size:14px;letter-spacing:.3px;border-bottom:1px solid #b4b0a6;padding-bottom:5px;margin-bottom:10px}
+.pk-bezel{background:#2c2e33;border-radius:10px;padding:8px;box-shadow:inset 0 2px 8px #000}
+.pk-display{display:block;width:100%;height:auto;border-radius:4px;background:#11151b}
+.pk-block{border:1px solid #bdb9af;border-radius:9px;padding:6px 6px 8px;background:#ffffff40;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.pk-label{font-weight:700;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#4f4e58}
+.pk-caption{font-size:11px;color:#4f4e58;text-align:center;line-height:1.2}
+.pk-knobwrap{display:flex;justify-content:center}
+.pk-knob{width:46px;height:46px;border-radius:50%;cursor:grab;touch-action:none}
+.pk-knob--sm{width:36px;height:36px}
+.pk-knob--lg{width:56px;height:56px}
+.pk-knob svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.pk-knob-skirt{fill:#bcb8ae;stroke:#8b877e}
+.pk-knob-cap{fill:#3a3c44;stroke:#1f2025}
+.pk-knob-rib{stroke:#6b6e78;stroke-width:1.5}
+.pk-knob-mark{stroke:#fff;stroke-width:3;stroke-linecap:round}
+.pk-knob-push{fill:#6b6e78;stroke:#1f2025}
+.pk-key{font:600 13px "Outfit",sans-serif;min-height:32px;min-width:32px;padding:3px 7px;border-radius:7px;border:1px solid #8b877e;
+  background:linear-gradient(#fdfdfc,#dedbd3);box-shadow:0 2px 0 #8b877e;color:#26252e;cursor:pointer;white-space:nowrap}
+.pk-key:hover{border-color:#2a62a8}
+.pk-key:active{transform:translateY(2px);box-shadow:none}
+.pk-key:disabled{cursor:default;opacity:.55}
+.pk-key.is-lit{background:var(--lit);border-color:#55524a;box-shadow:0 0 9px var(--lit),0 2px 0 #8b877e}
+.pk-key.is-open{background:linear-gradient(#d9ecff,#a9cdf5);border-color:#2a62a8}
+.pk-key:focus-visible,.pk-knob:focus-visible{outline:3px solid #b7791f;outline-offset:2px}
+.pk-soft{background:linear-gradient(#f3f2ee,#cfccc3)}
+.pk-softcol{position:relative;width:34px}
+.pk-softcol .pk-soft{position:absolute;left:0;width:34px;height:28px;min-height:0;margin-top:-14px;padding:0}
+.pk-softcol .pk-soft::before{content:"◀";font-size:10px;color:#4f4e58}
+.pk-softrow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:8px 6px 0}
+.pk-softrow .pk-soft{min-height:24px;font-size:10px;padding:0}
+.pk-jack{display:flex;flex-direction:column;align-items:center;gap:4px}
+.pk-bnc{display:block;width:34px;height:34px;border-radius:50%;flex:none;
+  background:radial-gradient(circle,#c9a227 0 2.5px,#23242a 3px 7px,#e9e9ee 7.5px 10px,#8d9098 10.5px 13px,#d8d9de 13.5px 16px,transparent 16.5px);
+  box-shadow:0 0 0 2px var(--lit,#8b877e)}
+.pk-post{display:block;width:30px;height:30px;border-radius:50%;flex:none;
+  background:radial-gradient(circle,#222 0 4px,#c9c9cf 4.5px 6px,var(--post,#c0392b) 6.5px 13px,#0004 13.5px 15px)}
+.pk-led{display:inline-block;width:10px;height:10px;border-radius:50%;background:#8b877e}
+.pk-led.is-lit{background:var(--lit);box-shadow:0 0 6px var(--lit)}
+.pk-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pk-taskhead{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600}
+.pk-tasks{padding-left:22px}
+.pk-task{border-top:1px solid var(--line);padding:10px 0;margin:0}
+.pk-task p{margin:4px 0}
+.pk-task.done > b::after{content:" ✓";color:var(--mint-d)}
+.pk-taskbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.pk-taskbar input[type=text]{width:7em}
+.pk-taskout{min-height:1.2em;margin-top:4px;font-size:14.5px}
+
+/* ───────── oscilloscope ───────── */
+.sc-case{position:relative}
+.sc-body{display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:12px;align-items:start}
+.sc-left{min-width:0}
+.sc-scroll{overflow-x:auto;padding:1px}
+.sc-bezel{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:6px}
+.sc-inputs{display:flex;justify-content:space-around;margin-top:12px}
+.sc-controls{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:stretch}
+.sc-menus{grid-column:1 / -1;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:8px}
+.sc-menus > .pk-label{display:none}
+.sc-multi{display:flex;flex-direction:column;align-items:center;gap:3px}
+.sc-menugrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.sc-menugrid .pk-key{padding:3px 2px;font-size:12px}
+.sc-rungrid{display:grid;gap:7px}
+.sc-run{font-weight:700}
+.sc-run.is-run{background:linear-gradient(#a7f3c0,#4ade80);border-color:#15803d}
+.sc-run.is-stop{background:linear-gradient(#fecaca,#f87171);border-color:#b91c1c}
+.sc-auto{background:linear-gradient(#f4efff,#d8cbfa)}
+.sc-columns{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+.sc-column{display:flex;flex-direction:column;align-items:center;gap:4px}
+.sc-chkey{width:100%;max-width:70px;border-bottom:4px solid var(--lit)}
+.sc-trigger .pk-key{width:100%;max-width:68px}
+@media (max-width:1000px){
+  .sc-body{grid-template-columns:1fr}
+  .sc-controls{max-width:440px;width:100%;margin:0 auto}
+}
+@media (max-width:560px){
+  .sc-case{padding:8px 7px 10px}
+  .sc-bezel{min-width:520px;padding:6px}
+  .sc-menus{grid-template-columns:auto 1fr;gap:7px;padding:6px 4px}
+  .sc-rungrid{grid-column:1 / -1;grid-template-columns:repeat(3,1fr)}
+}
+
+/* ───────── function generator ───────── */
+.sg-body{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}
+.sg-left{min-width:0}
+.sg-scroll{overflow-x:auto;padding:1px}
+.sg-controls{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px}
+.sg-waves{grid-column:1 / -1}
+.sg-wavegrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%}
+.sg-wavegrid .pk-key{padding:3px 0;font-size:12px;--lit:#9be7b0}
+.sg-padgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;width:100%}
+.sg-padgrid .sg-enter{grid-column:span 2}
+.sg-adjust{justify-content:flex-start;gap:12px}
+.sg-arrows{display:flex;gap:8px}
+.sg-outputs{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sg-output{display:grid;grid-template-columns:1fr 1fr;justify-items:center;align-items:center;gap:8px 6px;padding:8px}
+.sg-output .pk-key{width:100%}
+.sg-output .sg-outkey.is-lit{--lit:#7ee2a0}
+@media (max-width:860px){
+  .sg-body{grid-template-columns:1fr}
+  .sg-controls{max-width:420px;width:100%;margin:0 auto}
+}
+@media (max-width:560px){
+  .sg-case{padding:8px 7px 10px}
+  .sg-bezel{min-width:420px}
+}

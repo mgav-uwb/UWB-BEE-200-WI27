@@ -1,0 +1,116 @@
+/* B EE 200 virtual bench: layout of the bench page (bench.html). Used after lab.css, editor.css and
+   the two panel stylesheets. Wide screens: drawing on the left, instruments on the right, each column
+   scrolling by itself. Below 1200 px, or when chosen, the instruments go below the drawing. */
+
+body.bench{padding:10px 14px 24px;background-attachment:scroll}
+.bench-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-bottom:6px}
+.bench-title{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px}
+.bench-title .crumb{order:3;margin:0}
+.bench-title h1{font-size:22px}
+.bench-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;flex:1;justify-content:flex-end}
+.bench-tools select{width:auto;max-width:100%}
+.bench-status{width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#status{flex:1 1 260px;min-height:2.4em;display:flex;align-items:center;border:1px solid var(--line);border-left:6px solid var(--mint-d);
+  border-radius:9px;background:#fff;padding:4px 12px;font-size:14.5px}
+#status[data-level="warn"]{border-left-color:var(--accent)}
+#status[data-level="error"]{border-left-color:var(--rose-d);background:#fff3f6}
+
+.bench-main{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.bench-left,.bench-right{min-width:0}
+.bench-note{margin:4px 0;font-size:14.5px;color:var(--dim)}
+.bench-note:empty{display:none}
+.bench-hint{font-size:13px;margin:4px 0}
+.bench-foot{margin-top:16px;color:var(--dim);font-size:13px}
+
+.tabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;position:sticky;top:0;z-index:5;background:var(--paper);padding:5px 0;font-size:13.5px}
+.tabs button[aria-pressed="true"]{background:var(--sky);border-color:var(--sky-d)}
+.slot{container-type:inline-size;min-width:0;overflow-x:auto;margin-bottom:10px;padding:1px 1px 4px}
+.slot[hidden]{display:none}
+.probes{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:6px;font-size:13.5px}
+.probe{display:inline-flex;align-items:center;gap:5px}
+.probe button{padding:2px 10px}
+.probe button[aria-checked="true"]{background:var(--sky);border-color:var(--sky-d)}
+
+/* the editor's palette, compact enough to leave room for the drawing */
+.bench .bed{gap:5px}
+.bench .bed-palette{gap:3px;padding:4px 6px}
+.bench .bed-group{gap:3px}
+.bench .bed-group-name{width:auto;margin-right:2px;font-size:10px}
+.bench .bed button{padding:1px 5px;font-size:12px}
+.bench .bed-status:empty{display:none}
+.bench .bed-stage{height:clamp(360px,52vh,620px)}
+.app-badge rect{fill:#b3261e}
+.app-badge text{fill:#fff;font:700 11px "Outfit",sans-serif}
+
+/* guide strip */
+.guide{border:1px solid var(--line);border-left:6px solid var(--sec,#6446b9);border-radius:10px;background:#fff;padding:6px 10px;margin-bottom:6px;font-size:14.5px}
+.guide-head{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.guide-head select{width:auto;max-width:100%;min-width:0;padding:2px 6px}
+body.guided .bench-note{display:none}
+.guide-head button{padding:2px 9px;font-size:12.5px}
+.guide.folded .guide-body{display:none}
+.guide-body{max-height:34vh;overflow:auto;padding-top:4px}
+.guide-body h2{font-size:16px;margin:4px 0}
+.guide-body p{margin:4px 0}
+.guide-nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.guide-nav button{padding:1px 9px;font-size:12.5px}
+.guide-dots{display:inline-flex;gap:3px}
+.guide-dots button{width:26px;padding:1px 0}
+.guide-dots button.done{background:var(--mint)}
+.guide-dots button[aria-current="step"]{border-color:var(--lilac-d);box-shadow:0 0 0 2px var(--lilac-d)}
+.guide-count{color:var(--dim);font-size:13px}
+.guide-bar{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:6px;position:sticky;bottom:0;background:#fff;padding:3px 0}
+.guide-bar input[type=text]{width:7em}
+.guide-out{flex:1 1 12em;min-height:1.3em}
+
+/* ───── panels inside a column that may be narrower than the screen ───── */
+
+/* scope: screen above, controls in one row under it, so that the screen stays large */
+@container (min-width:600px) and (max-width:939px){
+  .slot .sc-body{grid-template-columns:minmax(0,1fr)}
+  .slot .sc-scroll,.slot .sc-inputs{width:100%;margin-inline:auto}
+  .slot .sc-controls{grid-template-columns:minmax(0,1.5fr) minmax(0,1.4fr) minmax(0,.8fr) minmax(0,.8fr);max-width:none;width:100%}
+  .slot .sc-menus{grid-column:auto;grid-template-columns:auto 1fr;align-content:start;gap:8px 6px;padding:6px}
+  .slot .sc-multi{grid-row:1;grid-column:1}
+  .slot .sc-rungrid{grid-row:1;grid-column:2;grid-template-columns:1fr;gap:6px}
+  .slot .sc-menugrid{grid-row:2;grid-column:1 / -1;gap:6px}
+  .slot .sc-inputs{margin-top:8px}
+  .slot .sc-controls{zoom:.86;width:100%;margin-top:-2px}
+}
+@container (min-width:600px) and (max-width:759px){
+  .slot .sg-body{grid-template-columns:minmax(0,1fr) 300px}
+}
+
+@media (min-width:1200px){
+  body.bench:not(.stacked){height:100vh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:6px}
+  body.bench:not(.stacked) .bench-main{flex:1;min-height:0;grid-template-columns:minmax(420px,2fr) minmax(0,3fr)}
+  body.bench:not(.stacked) .bench-left,body.bench:not(.stacked) .bench-right{overflow-y:auto;overflow-x:hidden;min-height:0;padding-right:4px}
+  body.bench:not(.stacked) .bench-foot{margin-top:4px}
+  /* the guide scrolls in a short box so that the drawing stays in view */
+  body.bench:not(.stacked) .guide-body{max-height:max(150px,calc(100vh - 610px))}
+  body.bench:not(.stacked) .bed-toolbar{gap:3px}
+  body.bench:not(.stacked) .bed-status{display:none}
+  /* the drawing takes whatever height the guide and the palette leave */
+  body.bench:not(.stacked) .bench-left{display:flex;flex-direction:column}
+  body.bench:not(.stacked) .bench-left > *{flex:none}
+  body.bench:not(.stacked) .bench-left #editor{flex:1 0 auto;display:flex;flex-direction:column}
+  body.bench:not(.stacked) #editor .bed{flex:1}
+  body.bench:not(.stacked) #editor .bed-stage{flex:1 1 280px;height:auto;min-height:280px}
+  /* leave the screen short enough that its knobs are in view with it */
+  body.bench:not(.stacked) .slot .sc-scroll{max-width:max(500px,calc((100vh - 400px) * 1.25 + 60px))}
+  body.bench:not(.stacked) .slot .sc-inputs{display:none}
+  body.bench:not(.stacked) .slot .sc-case{padding-top:6px;padding-bottom:8px}
+  body.bench:not(.stacked) .slot .sc-case .pk-brand{margin-bottom:6px}
+}
+@media (max-width:1199px){
+  #arrange{display:none}
+}
+.stacked .bench-right,.bench-right{scroll-margin-top:8px}
+@media (min-width:900px){
+  .stacked .slot{max-width:1100px}
+}
+@media (max-width:899px){
+  .bench-tools{justify-content:flex-start}
+  .guide-body{max-height:none}
+  .tabs{position:static}
+}

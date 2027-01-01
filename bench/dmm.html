@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual Bench: Digital Multimeter · B EE 200</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="instruments/panel.css">
+<link rel="stylesheet" href="instruments/panel-b.css">
+<style>
+  .sch{width:100%;max-width:520px;margin:0 auto}
+  .sch text{font:13px "Source Sans 3",sans-serif}
+  .node{cursor:pointer}
+  .node circle{fill:#fff;stroke:#2a62a8;stroke-width:2.5}
+  .node:hover circle,.node:focus-visible circle{fill:#cfe2f8}
+  .node circle.hit,.node:hover circle.hit,.node:focus-visible circle.hit{fill:transparent;stroke:none}
+  .node:focus{outline:none} .node:focus-visible circle{stroke:#b7791f;stroke-width:4}
+  .sch .node text{font:700 13px "Outfit",sans-serif;fill:#2a62a8}
+  .probe rect{stroke:#fff;stroke-width:1.5}
+  .sch .probe text{font:700 11px "Outfit",sans-serif;fill:#fff}
+  select{width:auto;max-width:100%;padding:3px 6px}
+  .task{border-top:1px solid var(--line);padding:10px 0}
+  .task h3{margin:0 0 4px}
+  .task .mark{font:600 12px "Outfit",sans-serif;background:var(--mint);color:var(--mint-d);border-radius:7px;padding:1px 8px;margin-left:8px;display:none}
+  .task.done .mark{display:inline-block}
+  .task .fb{min-height:1.2em;margin:4px 0}
+  .task input[type=text]{width:8em}
+  .scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="index.html">← virtual bench</a> · <a href="../index.html">course hub</a></div>
+  <h1>Virtual digital multimeter</h1>
+  <div class="sub">Front panel, test circuits and guided tasks · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>A digital multimeter (DMM) of the bench class: 4½ digits, direct current (DC) and alternating current (AC) ranges, resistance, continuity and frequency. Set it here as you would set the one at the bench: choose the function, move the red lead to the jack that function needs, then place the two probes on the circuit.</p>
+    <ul class="toc">
+      <li><a href="#panel">1 · Meter and circuit</a></li>
+      <li><a href="#guide">2 · Using the meter</a></li>
+      <li><a href="#tasks">3 · Tasks</a></li>
+    </ul>
+  </section>
+
+  <section class="tool" id="panel">
+    <h2><span class="kind">Tool</span>1 · Meter and circuit under test</h2>
+    <div class="pb-scroll"><div id="dmm"></div></div>
+    <p class="controls">
+      <span id="fuseState" aria-live="polite"></span>
+      <button id="fuseBtn" hidden>Replace fuse</button>
+    </p>
+
+    <h3>Circuit under test</h3>
+    <p class="controls" id="dutButtons">
+      <button data-dut="divider">Divider</button>
+      <button data-dut="resistor">Loose resistor</button>
+      <button data-dut="loop">Series loop</button>
+      <button data-dut="ac">AC source</button>
+    </p>
+    <p class="controls" data-for="divider">
+      <label>Resistors <select id="divSet"><option value="low">R1 10 kΩ, R2 2.2 kΩ</option><option value="high">R1 1 MΩ, R2 1 MΩ</option></select></label>
+      <label><input type="checkbox" id="divOn" checked> 9 V supply on</label>
+    </p>
+    <p class="controls" data-for="resistor">
+      <label>Part <select id="resPart">
+        <option value="4.7">4.7 Ω</option><option value="330">330 Ω</option><option value="3010" selected>3.01 kΩ</option>
+        <option value="47000">47 kΩ</option><option value="1000000">1 MΩ</option></select></label>
+    </p>
+    <div data-for="loop">
+      <p class="controls"><label><input type="checkbox" id="loopOn" checked> 5 V supply on (current limit 100 mA)</label></p>
+      <p class="controls">
+        <button data-break="top">Break between supply + and R1</button>
+        <button data-break="mid">Break between R1 and R2</button>
+        <button data-break="">Close the loop</button>
+        <button id="insert">Insert the meter in the gap</button>
+      </p>
+    </div>
+    <p class="controls" data-for="ac">
+      <label>Wave <select id="acKind"><option value="sine">sine</option><option value="square">square</option></select></label>
+      <label>Amplitude <select id="acVpp"><option value="1">1 Vpp</option><option value="2" selected>2 Vpp</option><option value="5">5 Vpp</option><option value="10">10 Vpp</option></select></label>
+      <label>Offset <select id="acOffset"><option value="0">0 V</option><option value="0.5">0.5 V</option><option value="1">1 V</option><option value="-2">−2 V</option></select></label>
+      <label>Frequency <select id="acFreq"><option value="60">60 Hz</option><option value="1000" selected>1 kHz</option><option value="10000">10 kHz</option><option value="100000">100 kHz</option><option value="500000">500 kHz</option></select></label>
+    </p>
+    <div class="panel">
+      <svg id="sch" class="sch" viewBox="0 0 460 250" role="group" aria-label="Circuit under test with probe points"></svg>
+    </div>
+    <p class="controls">
+      <span>A click on a node places the</span>
+      <label><input type="radio" name="probe" value="red" checked> red probe</label>
+      <label><input type="radio" name="probe" value="black"> black probe</label>
+    </p>
+    <p class="controls">
+      <label>Red probe on <select id="redSel"></select></label>
+      <label>Black probe on <select id="blackSel"></select></label>
+    </p>
+    <p id="status" class="dim" aria-live="polite"></p>
+    <p class="dim">Modelled: the meter's input resistance, burden and test current on the circuit; test leads of about 0.3 Ω for the pair; parts within 1% of their marked values; a supply with a current limit in the series loop; an ideal 9 V supply with 0.5 Ω in series on the divider; a generator with 50 Ω output resistance.</p>
+  </section>
+
+  <section class="read" id="guide">
+    <h2><span class="kind">Tutorial</span>2 · Using the meter</h2>
+    <h3>The jack decides the circuit</h3>
+    <p>The meter has one black jack, common (COM), and three places for the red lead. The function keys only choose what is displayed. What the circuit feels is set by the jack.</p>
+    <div class="scroll"><table>
+      <tr><th>Red lead in</th><th>Between the probes the circuit sees</th><th>Use for</th></tr>
+      <tr><td>V Ω Hz</td><td>10 MΩ (megohms; Ω is the Greek capital letter omega, the ohm), or the ohmmeter's test current</td><td>voltage, resistance, continuity, frequency</td></tr>
+      <tr><td>mA (milliamperes)</td><td>about 1 Ω, through a 400 mA fuse</td><td>current up to 400 mA</td></tr>
+      <tr><td>10 A</td><td>about 0.01 Ω</td><td>current up to 10 A</td></tr>
+    </table></div>
+    <div class="warn"><span class="tag">Caution</span>A red lead left in a current jack turns a voltage measurement into a short circuit, whatever the display is set to. The display then reads near zero, because the V Ω jack has nothing connected to it. The supply goes into current limit, or the meter's fuse blows. Move the lead back to V Ω Hz when a current measurement is done.</div>
+    <h3>Keys</h3>
+    <ul>
+      <li><strong>Auto, ▲, ▼</strong>: automatic or manual ranging. The lowest range that does not show OL (overload) gives the most digits.</li>
+      <li><strong>Hold</strong> freezes the reading. <strong>Rel</strong> (relative, or null) subtracts the present reading from those that follow and fixes the range. <strong>Min/Max</strong> shows the largest value since the first press, then the smallest, then returns to live readings.</li>
+      <li><strong>•)))</strong> (continuity) sounds below 30 Ω. <strong>Beeper</strong> mutes it; the symbol on the display still lights.</li>
+    </ul>
+    <h3>AC readings</h3>
+    <p>The AC functions remove the average (DC) part and report the root mean square (RMS) of what is left. For a sine wave of peak-to-peak amplitude Vpp that is Vpp / (2√2); for a square wave it is Vpp / 2. The reading falls off above about 100 kHz (−3 dB, decibels, at 200 kHz).</p>
+    <h3>Accuracy</h3>
+    <p>Each reading is within ±(percent of reading + counts), where one count is one step of the last digit. Every range has its own small fixed error inside that bound, plus one count of flicker. These are typical figures for this class of meter; for a real one, use its data sheet.</p>
+    <div class="scroll"><table id="accTable"></table></div>
+  </section>
+
+  <section class="tool" id="tasks">
+    <h2><span class="kind">Tool</span>3 · Tasks</h2>
+    <p class="dim">Each task checks the meter's settings, the probes and, where asked, what you type. Progress is kept in this browser.</p>
+    <div id="taskList"></div>
+    <p class="controls"><button id="resetTasks">Reset all tasks</button> <span id="score" class="dim" aria-live="polite"></span></p>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+
+<script type="module">
+import { $, svgEl, formatEng, parseEng } from '../lib/ui.js';
+import { schematic } from '../lib/schematic.js';
+import { createDmm, ACCURACY } from './instruments/dmm.js';
+
+// A value within 0.9% of nominal, as a 1% part is.
+function part(nominal) {
+  return nominal * (1 + (Math.random() * 2 - 1) * 0.009);
+}
+
+const values = {
+  low: { R1: part(10000), R2: part(2200) },
+  high: { R1: part(1e6), R2: part(1e6) },
+  resistors: {},
+  loop: { R1: part(220), R2: part(330) },
+  load: part(1000),
+  battery: 9 + (Math.random() * 2 - 1) * 0.05,
+  supply: 5 + (Math.random() * 2 - 1) * 0.01,
+  lead: 0.25 + Math.random() * 0.15,
+};
+for (const nominal of [4.7, 330, 3010, 47000, 1000000]) values.resistors[nominal] = part(nominal);
+
+const bench = { dut: 'divider', gap: '', red: '', black: '' };
+const dmm = createDmm($('dmm'), { onChange: refresh });
+
+/* ───────── circuit solver ───────── */
+
+// Node voltages of resistors, current sources and voltage sources (Norton form), by nodal analysis.
+// Every node has 1 pS to the reference so that an unconnected one still has a voltage.
+function nodal(elements) {
+  const index = {};
+  let n = 0;
+  for (const e of elements) for (const name of [e.a, e.b]) if (!(name in index)) index[name] = n++;
+  const G = Array.from({ length: n }, () => new Array(n + 1).fill(0));
+  for (let k = 0; k < n; k++) G[k][k] = 1e-12;
+  for (const e of elements) {
+    const a = index[e.a], b = index[e.b];
+    if (e.r !== undefined) {
+      const g = 1 / e.r;
+      G[a][a] += g; G[b][b] += g; G[a][b] -= g; G[b][a] -= g;
+    }
+    // a current source drives `i` through itself from b into a
+    if (e.i !== undefined) { G[a][n] += e.i; G[b][n] -= e.i; }
+  }
+  for (let col = 0; col < n; col++) {
+    let best = col;
+    for (let row = col + 1; row < n; row++) if (Math.abs(G[row][col]) > Math.abs(G[best][col])) best = row;
+    [G[col], G[best]] = [G[best], G[col]];
+    for (let row = 0; row < n; row++) {
+      if (row === col || !G[row][col]) continue;
+      const f = G[row][col] / G[col][col];
+      for (let k = col; k <= n; k++) G[row][k] -= f * G[col][k];
+    }
+  }
+  const v = {};
+  for (const name in index) v[name] = G[index[name]][n] / G[index[name]][index[name]];
+  return v;
+}
+
+// Solve with at most one source { p, n, v, rs, ilimit }; past its limit it becomes a current source.
+function solve(resistors, source, extra) {
+  if (!source) return { v: nodal([...resistors, ...extra]), current: 0, cc: false };
+  const norton = [{ a: source.p, b: source.n, r: source.rs }, { a: source.p, b: source.n, i: source.v / source.rs }];
+  let v = nodal([...resistors, ...norton, ...extra]);
+  let current = (source.v - (v[source.p] - v[source.n])) / source.rs;
+  const cc = source.ilimit !== undefined && Math.abs(current) > source.ilimit;
+  if (cc) {
+    current = Math.sign(current) * source.ilimit;
+    v = nodal([...resistors, { a: source.p, b: source.n, i: current }, ...extra]);
+  }
+  return { v, current, cc };
+}
+
+/* ───────── circuits under test ───────── */
+
+// The nodes, resistors and source of the selected circuit.
+function circuit() {
+  if (bench.dut === 'divider') {
+    const set = values[$('divSet').value];
+    return {
+      nodes: ['A', 'B', 'C'],
+      resistors: [{ a: 'A', b: 'B', r: set.R1 }, { a: 'B', b: 'C', r: set.R2 }],
+      source: $('divOn').checked ? { p: 'A', n: 'C', v: values.battery, rs: 0.5 } : null,
+    };
+  }
+  if (bench.dut === 'resistor') {
+    return { nodes: ['A', 'B'], resistors: [{ a: 'A', b: 'B', r: values.resistors[$('resPart').value] }], source: null };
+  }
+  if (bench.dut === 'loop') {
+    const r1From = bench.gap === 'top' ? 'X' : 'P';
+    const r2From = bench.gap === 'mid' ? 'N' : 'M';
+    const nodes = ['P', ...(bench.gap === 'top' ? ['X'] : []), 'M', ...(bench.gap === 'mid' ? ['N'] : []), 'G'];
+    return {
+      nodes,
+      resistors: [{ a: r1From, b: 'M', r: values.loop.R1 }, { a: r2From, b: 'G', r: values.loop.R2 }],
+      source: $('loopOn').checked ? { p: 'P', n: 'G', v: values.supply, rs: 0.01, ilimit: 0.1 } : null,
+    };
+  }
+  // the generator with its source voltage set to 1 V, to find the gain to each node
+  return {
+    nodes: ['S', 'G'],
+    resistors: [{ a: 'S', b: 'G', r: values.load }],
+    source: { p: 'S', n: 'G', v: 1, rs: 50 },
+  };
+}
+
+// The generator's settings.
+function generator() {
+  return { kind: $('acKind').value, vpp: Number($('acVpp').value), offset: Number($('acOffset').value), freq: Number($('acFreq').value) };
+}
+
+// Open-circuit generator voltage at time t.
+function wave(g, t) {
+  const phase = (t * g.freq) % 1;
+  const shape = g.kind === 'sine' ? Math.sin(2 * Math.PI * phase) : (phase < 0.5 ? 1 : -1);
+  return g.offset + g.vpp / 2 * shape;
+}
+
+// Connect the meter as input() describes it and return what arrives at its jacks.
+function measure(c) {
+  const input = dmm.input();
+  const ohms = input.kind === 'ohm' || input.kind === 'cont';
+  // on the running AC source the ohmmeter also picks up the generator's average voltage
+  if (bench.dut === 'ac' && ohms) c.source.v = generator().offset;
+  const half = values.lead / 2;
+  const leads = [];
+  // lead ends 'mr' and 'mk' are the meter's own terminals
+  leads.push(bench.red ? { a: bench.red, b: 'mr', r: half } : { a: 'mr', b: 'mk', r: 1e15 });
+  leads.push(bench.black ? { a: bench.black, b: 'mk', r: half } : { a: 'mk', b: 'mr', r: 1e15 });
+  const meter = ohms ? { a: 'mr', b: 'mk', i: input.itest } : { a: 'mr', b: 'mk', r: input.r };
+  const s = solve(c.resistors, c.source, [...leads, meter]);
+  const across = s.v.mr - s.v.mk;
+  let quantity = across;
+  if (ohms) quantity = across / input.itest;
+  if (input.kind === 'amp') quantity = across / input.r;
+  return { input, quantity, cc: s.cc, current: s.current, v: s.v };
+}
+
+let last = null;
+
+// Solve the circuit with the meter on it and give the meter its reading.
+function refresh() {
+  const c = circuit();
+  const m = measure(c);
+  const ohms = m.input.kind === 'ohm' || m.input.kind === 'cont';
+  const g = bench.dut === 'ac' ? generator() : null;
+  last = m;
+
+  // a current above the fuse rating opens the fuse; blow() calls refresh again
+  const size = g ? Math.abs(m.quantity) * Math.max(Math.abs(g.offset + g.vpp / 2), Math.abs(g.offset - g.vpp / 2)) : Math.abs(m.quantity);
+  if (m.input.kind === 'amp' && m.input.jack === 'mA' && !m.input.blown && size > dmm.fuse().rating) {
+    dmm.blow();
+    return;
+  }
+
+  if (ohms) {
+    dmm.show({ r: m.quantity });
+  } else if (dmm.needs().ac) {
+    const samples = new Float64Array(g ? 4000 : 1000);
+    const dt = g ? 1 / (g.freq * 400) : 1e-4;
+    for (let n = 0; n < samples.length; n++) samples[n] = g ? m.quantity * wave(g, n * dt) : m.quantity;
+    dmm.show({ samples, dt });
+  } else {
+    dmm.show({ dc: g ? m.quantity * g.offset : m.quantity });
+  }
+  describe(c, m);
+}
+
+// The words under the circuit and beside the fuse.
+function describe(c, m) {
+  let text = '';
+  if (bench.dut === 'loop') {
+    if (!$('loopOn').checked) text = 'Supply off.';
+    else if (m.cc) text = 'Supply in constant current (CC): it is limiting at 100 mA and its voltage has dropped.';
+    else text = 'Supply in constant voltage (CV), delivering ' + formatEng(Math.abs(m.current), 'A', 3) + '.';
+  }
+  if (!bench.red || !bench.black) text += ' Place both probes on the circuit.';
+  $('status').textContent = text.trim();
+  const blown = dmm.fuse().blown;
+  $('fuseState').innerHTML = blown ? '<span class="no">The 400 mA fuse has blown. The mA jack is open and current readings are zero.</span>' : 'mA fuse: intact.';
+  $('fuseBtn').hidden = !blown;
+}
+
+/* ───────── drawing the circuit and the probes ───────── */
+
+// Draw a clickable node and, beside it, any probe on it.
+function drawNode(svg, name, x, y, labelDx, labelDy) {
+  const g = svgEl('g', { class: 'node', tabindex: 0, role: 'button', 'data-node': name, 'aria-label': 'Node ' + name + ': place probe' }, svg);
+  // a generous invisible target around the drawn point, for fingers
+  svgEl('circle', { cx: x, cy: y, r: 17, class: 'hit' }, g);
+  svgEl('circle', { cx: x, cy: y, r: 7 }, g);
+  svgEl('text', { x: x + labelDx, y: y + labelDy, 'text-anchor': 'middle' }, g, name);
+  g.addEventListener('click', () => place(name));
+  g.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    ev.preventDefault();
+    place(name);
+    svg.querySelector(`[data-node="${name}"]`).focus();
+  });
+  const markers = [];
+  if (bench.red === name) markers.push(['red', '#c6362c']);
+  if (bench.black === name) markers.push(['COM', '#26252e']);
+  markers.forEach(([text, color], i) => {
+    // probe tags sit on the side of the node away from its name
+    const dir = labelDy < 0 ? 1 : -1;
+    const py = y + dir * (24 + 18 * i);
+    const p = svgEl('g', { class: 'probe' }, svg);
+    svgEl('line', { x1: x, y1: y + dir * 7, x2: x, y2: py - dir * 8, stroke: color, 'stroke-width': 2.5 }, p);
+    svgEl('rect', { x: x - 19, y: py - 8, width: 38, height: 16, rx: 5, fill: color }, p);
+    svgEl('text', { x, y: py + 4, 'text-anchor': 'middle' }, p, text);
+  });
+}
+
+function draw() {
+  const svg = $('sch');
+  svg.textContent = '';
+  const s = schematic(svg);
+  if (bench.dut === 'divider') {
+    const high = $('divSet').value === 'high';
+    s.vsource(80, 200, 80, 40, { label: $('divOn').checked ? '9 V' : '9 V (off)', side: -1 });
+    s.wire([[80, 40], [280, 40]]);
+    s.resistor(280, 40, 280, 125, { label: 'R1', value: high ? '1 MΩ' : '10 kΩ' });
+    s.resistor(280, 125, 280, 200, { label: 'R2', value: high ? '1 MΩ' : '2.2 kΩ' });
+    s.wire([[280, 200], [80, 200]]);
+    s.wire([[280, 125], [200, 125]]);
+    s.dot(280, 125);
+    s.ground(80, 200);
+    drawNode(svg, 'A', 180, 40, 0, -14);
+    drawNode(svg, 'B', 200, 125, -17, -4);
+    drawNode(svg, 'C', 180, 200, 0, 24);
+  } else if (bench.dut === 'resistor') {
+    s.resistor(110, 110, 350, 110, { label: 'R', value: $('resPart').selectedOptions[0].textContent });
+    s.text(230, 220, 'Not connected to any supply', 'middle');
+    drawNode(svg, 'A', 110, 110, 0, -16);
+    drawNode(svg, 'B', 350, 110, 0, -16);
+  } else if (bench.dut === 'loop') {
+    s.vsource(80, 200, 80, 60, { label: '5 V', value: $('loopOn').checked ? '100 mA' : 'off', side: -1 });
+    s.wire([[80, 60], [110, 60]]);
+    if (bench.gap !== 'top') s.wire([[110, 60], [160, 60]]);
+    s.resistor(160, 60, 270, 60, { label: 'R1 220 Ω' });
+    if (bench.gap === 'mid') {
+      s.wire([[270, 60], [305, 60]]);
+      s.wire([[360, 60], [390, 60], [390, 90]]);
+    } else {
+      s.wire([[270, 60], [390, 60], [390, 90]]);
+    }
+    s.resistor(390, 90, 390, 170, { label: 'R2', value: '330 Ω' });
+    s.wire([[390, 170], [390, 200], [80, 200]]);
+    s.ground(80, 200);
+    drawNode(svg, 'P', 110, 60, 0, -16);
+    if (bench.gap === 'top') drawNode(svg, 'X', 160, 60, 0, -16);
+    drawNode(svg, 'M', 305, 60, 0, -16);
+    if (bench.gap === 'mid') drawNode(svg, 'N', 360, 60, 0, -16);
+    drawNode(svg, 'G', 225, 200, 0, 24);
+  } else {
+    const g = generator();
+    s.acsource(70, 190, 70, 70, { label: g.vpp + ' Vpp', value: 'offset ' + g.offset + ' V' });
+    s.resistor(70, 70, 210, 70, { label: 'inside generator: 50 Ω' });
+    s.wire([[210, 70], [330, 70]]);
+    s.resistor(330, 70, 330, 190, { label: 'R', value: '1 kΩ' });
+    s.wire([[330, 190], [70, 190]]);
+    s.ground(70, 190);
+    drawNode(svg, 'S', 270, 70, 0, -14);
+    drawNode(svg, 'G', 200, 190, 0, 24);
+  }
+}
+
+// Put the selected probe on a node, then pass to the other probe.
+function place(name) {
+  const which = document.querySelector('input[name=probe]:checked').value;
+  bench[which] = name;
+  document.querySelector(`input[name=probe][value=${which === 'red' ? 'black' : 'red'}]`).checked = true;
+  sync();
+}
+
+// Bring the controls, the drawing and the reading up to date with the bench state.
+function sync() {
+  const nodes = circuit().nodes;
+  for (const side of ['red', 'black']) {
+    if (!nodes.includes(bench[side])) bench[side] = '';
+    const sel = $(side + 'Sel');
+    sel.textContent = '';
+    for (const name of ['', ...nodes]) sel.add(new Option(name ? 'node ' + name : 'nothing', name));
+    sel.value = bench[side];
+  }
+  for (const b of document.querySelectorAll('[data-dut]')) b.classList.toggle('on', b.dataset.dut === bench.dut);
+  for (const box of document.querySelectorAll('[data-for]')) box.style.display = box.dataset.for === bench.dut ? '' : 'none';
+  for (const b of document.querySelectorAll('[data-break]')) b.classList.toggle('on', b.dataset.break === bench.gap);
+  $('insert').disabled = !bench.gap;
+  draw();
+  refresh();
+}
+
+for (const b of document.querySelectorAll('[data-dut]')) {
+  b.addEventListener('click', () => { bench.dut = b.dataset.dut; bench.red = bench.black = ''; sync(); });
+}
+for (const b of document.querySelectorAll('[data-break]')) {
+  b.addEventListener('click', () => { bench.gap = b.dataset.break; sync(); });
+}
+$('insert').addEventListener('click', () => {
+  [bench.red, bench.black] = bench.gap === 'top' ? ['P', 'X'] : ['M', 'N'];
+  sync();
+});
+for (const id of ['divSet', 'divOn', 'resPart', 'loopOn', 'acKind', 'acVpp', 'acOffset', 'acFreq']) $(id).addEventListener('change', sync);
+$('redSel').addEventListener('change', () => { bench.red = $('redSel').value; sync(); });
+$('blackSel').addEventListener('change', () => { bench.black = $('blackSel').value; sync(); });
+$('fuseBtn').addEventListener('click', () => dmm.replaceFuse());
+
+/* ───────── accuracy table ───────── */
+
+function accuracyTable() {
+  const text = ([pct, counts]) => `±(${pct}% + ${counts})`;
+  const ohmNames = ['200 Ω', '2 kΩ', '20 kΩ', '200 kΩ', '2 MΩ', '20 MΩ'];
+  const currents = ['1 mA', '1 mA', '100 µA', '10 µA', '1 µA', '0.1 µA'];
+  const rows = [
+    ['DC V', '200 mV to 1000 V', text(ACCURACY.dcv)],
+    ['AC V', '200 mV to 750 V, 45 Hz to 20 kHz', text(ACCURACY.acv)],
+    ['DC I', 'mA jack: 2, 20, 200, 400 mA', text(ACCURACY.dcimA)],
+    ['DC I', '10 A jack: 2, 10 A', text(ACCURACY.dci10A)],
+    ['AC I', 'mA jack', text(ACCURACY.acimA)],
+    ['AC I', '10 A jack', text(ACCURACY.aci10A)],
+    ...ACCURACY.ohm.map((a, i) => ['Ω', `${ohmNames[i]}, test current ${currents[i]}`, text(a)]),
+    ['Continuity', '200 Ω, test current 1 mA', text(ACCURACY.cont)],
+    ['Frequency', '200 Hz to 1 MHz', text(ACCURACY.freq)],
+  ];
+  $('accTable').innerHTML = '<tr><th>Function</th><th>Ranges</th><th>Accuracy</th></tr>' +
+    rows.map((r) => '<tr>' + r.map((c) => `<td>${c}</td>`).join('') + '</tr>').join('');
+}
+
+/* ───────── tasks ───────── */
+
+// A failed condition, or '' when all hold.
+function first(...conditions) {
+  const failed = conditions.find(([ok]) => !ok);
+  return failed ? failed[1] : '';
+}
+
+// True when the two probes sit on nodes a and b, in either order.
+function across(a, b) {
+  return (bench.red === a && bench.black === b) || (bench.red === b && bench.black === a);
+}
+
+// Does the typed text agree with `truth` (base units) within the display's own resolution?
+function agrees(typed, truth, res, fraction = 0.005) {
+  const value = parseEng(typed.replace('−', '-'));
+  return Math.abs(value - truth) <= Math.max(fraction * Math.abs(truth), 3 * res);
+}
+
+const TASKS = [
+  { id: 'dcv', title: 'Measure a DC voltage',
+    goal: 'Measure the voltage across R2 of the divider (R1 10 kΩ, R2 2.2 kΩ), red probe on B, and type the reading.',
+    controls: 'Divider, DC V, red lead in V Ω, probes on B and C.', input: 'Reading (V)',
+    check(typed) {
+      const s = dmm.state();
+      return first(
+        [bench.dut === 'divider' && $('divSet').value === 'low' && $('divOn').checked, 'Select the divider with 10 kΩ and 2.2 kΩ and switch its supply on.'],
+        [s.fn === 'dcv' && s.red === 'V', 'Use DC V with the red lead in V Ω.'],
+        [bench.red === 'B' && bench.black === 'C', 'Red probe on B, black probe on C.'],
+        [!s.overload, 'The meter shows overload: pick a higher range or Auto.'],
+        [agrees(typed, s.value, s.resolution), 'The typed number does not match the display. Type it in volts.']);
+    } },
+  { id: 'range', title: 'Pick the range with the most digits',
+    goal: 'Still on the voltage across R2, set the range by hand so that the display shows as many digits of the value as it can without overload.',
+    controls: '▲ and ▼.',
+    check() {
+      const s = dmm.state();
+      const size = Math.abs(last.quantity);
+      const best = size > 1.9999 ? '20 V' : size > 0.19999 ? '2 V' : '200 mV';
+      return first(
+        [bench.dut === 'divider' && $('divSet').value === 'low' && s.fn === 'dcv' && s.red === 'V' && across('B', 'C') && size > 0.5, 'Measure across R2 on DC V, with the supply on.'],
+        [!s.auto, 'The meter is still on Auto: use ▲ or ▼.'],
+        [!s.overload, 'OL: this range is too low.'],
+        [s.range === best, 'A lower range still holds this value and gives one more digit.']);
+    } },
+  { id: 'ohm', title: 'Measure a resistor out of circuit',
+    goal: 'Measure the loose 3.01 kΩ resistor and type the reading. Compare it with the 1% tolerance: 2.980 kΩ to 3.040 kΩ.',
+    controls: 'Loose resistor 3.01 kΩ, Ω, red lead in V Ω, probes on A and B.', input: 'Reading (for example 3.01k)',
+    check(typed) {
+      const s = dmm.state();
+      return first(
+        [bench.dut === 'resistor' && $('resPart').value === '3010', 'Select the loose resistor, 3.01 kΩ.'],
+        [s.fn === 'ohm' && s.red === 'V', 'Use Ω with the red lead in V Ω.'],
+        [across('A', 'B'), 'Probes on A and B.'],
+        [!s.overload, 'OL: the range is too low.'],
+        [agrees(typed, s.value, s.resolution, 0.001), 'The typed value does not match the display. "k" stands for thousand.']);
+    } },
+  { id: 'rel', title: 'Null the lead resistance',
+    goal: 'The leads add a fraction of an ohm. Touch both probes to node A, press Rel, then measure the 4.7 Ω resistor and type the reading.',
+    controls: 'Loose resistor 4.7 Ω, Ω, 200 Ω range, Rel.', input: 'Reading (Ω)',
+    check(typed) {
+      const s = dmm.state();
+      return first(
+        [bench.dut === 'resistor' && $('resPart').value === '4.7', 'Select the loose resistor, 4.7 Ω.'],
+        [s.fn === 'ohm' && s.red === 'V' && s.range === '200 Ω', 'Use Ω on the 200 Ω range.'],
+        [s.rel && s.relRef > 0.1 && s.relRef < 1, 'Press Rel while both probes are on A, so that the leads are the thing nulled.'],
+        [across('A', 'B'), 'Now move the probes to A and B.'],
+        [agrees(typed, s.value, s.resolution), 'The typed number does not match the display.']);
+    } },
+  { id: 'load', title: 'See the meter load a circuit',
+    goal: 'With R1 = R2 = 1 MΩ the divider rule gives half the supply, 4.5 V. Measure across R2, type the reading, and say why it is lower.',
+    controls: 'Divider with 1 MΩ resistors, DC V, probes on B and C.', input: 'Reading (V)',
+    choices: ['The supply sags under the meter', 'The meter\'s 10 MΩ is in parallel with R2', 'The test leads drop the missing voltage'],
+    check(typed, choice) {
+      const s = dmm.state();
+      return first(
+        [bench.dut === 'divider' && $('divSet').value === 'high' && $('divOn').checked, 'Select the divider with 1 MΩ resistors and switch its supply on.'],
+        [s.fn === 'dcv' && s.red === 'V' && across('B', 'C'), 'DC V across R2.'],
+        [!s.overload && agrees(typed, s.value, s.resolution), 'The typed number does not match the display.'],
+        [choice === 1, 'Not that reason. Ask what is now connected between B and C.']);
+    } },
+  { id: 'current', title: 'Measure a current by breaking the loop',
+    goal: 'Open the series loop, put the meter in the gap and type the current.',
+    controls: 'Series loop, break it, red lead in mA, DC I, "Insert the meter in the gap".', input: 'Current (for example 9.1m)',
+    check(typed) {
+      const s = dmm.state();
+      return first(
+        [bench.dut === 'loop' && $('loopOn').checked, 'Select the series loop with its supply on.'],
+        [!!bench.gap, 'The loop is closed: break it. An ammeter must be in the path.'],
+        [s.red === 'mA' && s.fn === 'dci', 'Red lead in mA, function DC I.'],
+        [bench.gap === 'top' ? across('P', 'X') : across('M', 'N'), 'The probes must bridge the gap.'],
+        [!s.blown, 'Replace the fuse first.'],
+        [agrees(typed, s.value, s.resolution), 'The typed value does not match the display. "m" stands for milli.']);
+    } },
+  { id: 'fault', title: 'Near zero volts and a supply in current limit',
+    goal: 'Press "Set up". The meter is set to DC V across the 5 V supply, yet it reads nearly zero and the supply has gone into current limit. Say what is wrong, fix it, and read the supply voltage.',
+    controls: 'Set up, then the jacks.',
+    choices: ['The supply is broken', 'The red lead is in the mA jack, which puts about 1 Ω across the supply', 'The meter is on too high a range', 'The black probe should be on M'],
+    setup() {
+      $('loopOn').checked = true;
+      bench.dut = 'loop';
+      bench.gap = '';
+      if (dmm.state().fn !== 'dcv') document.querySelector('#dmm [data-fn=dcv]').click();
+      document.querySelector('#dmm [data-jack=mA]').click();
+      bench.red = 'P';
+      bench.black = 'G';
+      sync();
+      $('panel').scrollIntoView();
+    },
+    check(typed, choice) {
+      const s = dmm.state();
+      return first(
+        [choice === 1, 'Look at the jacks: where is the red lead?'],
+        [bench.dut === 'loop' && $('loopOn').checked && across('P', 'G'), 'Keep the series loop powered and the probes on P and G.'],
+        [s.red === 'V' && s.fn === 'dcv', 'Now fix it: move the red lead to the jack a voltage needs.'],
+        [!s.overload && s.value > 4.5, 'The meter should now read the supply voltage.']);
+    } },
+  { id: 'rms', title: 'Measure an AC voltage',
+    goal: 'Measure the sine wave (no offset) on the AC source and type the reading. Say what the number means.',
+    controls: 'AC source, sine, 0 V offset, AC V, probes on S and G.', input: 'Reading (V)',
+    choices: ['The peak of the sine wave', 'The average of the sine wave', 'The DC voltage that would heat a resistor as much as this wave does'],
+    check(typed, choice) {
+      const s = dmm.state();
+      const g = generator();
+      return first(
+        [bench.dut === 'ac' && g.kind === 'sine' && g.offset === 0 && g.freq <= 10000, 'AC source: sine, offset 0 V, 10 kHz or lower.'],
+        [s.fn === 'acv' && s.red === 'V' && across('S', 'G'), 'AC V across S and G.'],
+        [!s.overload && agrees(typed, s.value, s.resolution), 'The typed number does not match the display.'],
+        [choice === 2, 'A sine wave averages zero and its peak is larger than the reading. RMS compares heating.']);
+    } },
+  { id: 'offset', title: 'A sine wave on a DC offset',
+    goal: 'Give the sine wave an offset. Read DC V, then AC V, and type the RMS value of the whole signal: √(DC² + AC²).',
+    controls: 'AC source with an offset, DC V and AC V.', input: 'Total RMS (V)',
+    check(typed) {
+      const s = dmm.state();
+      const g = generator();
+      const gain = last.quantity;
+      return first(
+        [bench.dut === 'ac' && g.kind === 'sine' && g.offset !== 0 && g.freq <= 10000, 'AC source: sine with an offset, 10 kHz or lower.'],
+        [(s.fn === 'acv' || s.fn === 'dcv') && s.red === 'V' && across('S', 'G'), 'Measure across S and G with DC V and AC V.'],
+        [agrees(typed, gain * Math.hypot(g.offset, g.vpp / (2 * Math.SQRT2)), 0.001, 0.01), 'Not yet. Square both readings, add, take the square root.']);
+    } },
+  { id: 'cont', title: 'Check the leads with continuity',
+    goal: 'Before trusting a continuity test, touch the probes together and confirm the meter responds.',
+    controls: '•))) and both probes on one node.',
+    check() {
+      const s = dmm.state();
+      return first(
+        [s.fn === 'cont' && s.red === 'V', 'Select continuity, red lead in V Ω.'],
+        [bench.red && bench.red === bench.black, 'Put both probes on the same node.'],
+        [s.beeping, 'The continuity symbol is not lit.']);
+    } },
+];
+
+const STORE = 'bee200.bench.dmm.tasks';
+
+// The ids of finished tasks, kept in the browser.
+function loadDone() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; }
+}
+
+function renderTasks() {
+  const done = loadDone();
+  const list = $('taskList');
+  list.textContent = '';
+  TASKS.forEach((task, n) => {
+    const box = document.createElement('div');
+    box.className = 'task' + (done[task.id] ? ' done' : '');
+    box.dataset.task = task.id;
+    box.innerHTML = `<h3>${n + 1}. ${task.title}<span class="mark">done</span></h3><p>${task.goal}</p>` +
+      `<p class="dim">Use: ${task.controls}</p>` +
+      (task.choices ? `<p><select aria-label="Your answer"><option value="">Choose an answer</option>${task.choices.map((c, i) => `<option value="${i}">${c}</option>`).join('')}</select></p>` : '') +
+      '<p class="controls">' + (task.input ? `<label>${task.input} <input type="text" autocomplete="off"></label>` : '') +
+      (task.setup ? '<button data-act="setup">Set up</button>' : '') + '<button data-act="check">Check</button></p><div class="fb" aria-live="polite"></div>';
+    box.querySelector('[data-act=check]').addEventListener('click', () => {
+      const typed = box.querySelector('input')?.value || '';
+      const picked = box.querySelector('select')?.value;
+      const problem = task.check(typed, picked ? Number(picked) : -1);
+      box.querySelector('.fb').innerHTML = problem ? `<span class="no">${problem}</span>` : '<span class="ok">Correct.</span>';
+      if (problem) return;
+      const now = loadDone();
+      now[task.id] = true;
+      localStorage.setItem(STORE, JSON.stringify(now));
+      box.classList.add('done');
+      score();
+    });
+    box.querySelector('[data-act=setup]')?.addEventListener('click', task.setup);
+    list.appendChild(box);
+  });
+  score();
+}
+
+function score() {
+  const done = loadDone();
+  $('score').textContent = `${TASKS.filter((t) => done[t.id]).length} of ${TASKS.length} tasks done.`;
+}
+
+$('resetTasks').addEventListener('click', () => { localStorage.removeItem(STORE); renderTasks(); });
+
+accuracyTable();
+sync();
+renderTasks();
+</script>
+</body>
+</html>

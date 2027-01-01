@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/bench/bench.html</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/bench/dmm.html</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/bench/</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/bench/psu.html</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/bench/scope.html</loc></url>
+  <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/bench/siggen.html</loc></url>
   <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/guides/ltspice.html</loc></url>
   <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/</loc></url>
   <url><loc>https://mgav-uwb.github.io/UWB-BEE-200-WI27/labs/E1-equipment/</loc></url>

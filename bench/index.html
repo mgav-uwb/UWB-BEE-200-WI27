@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual Bench · B EE 200</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/lab.css">
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="../index.html">← course hub</a></div>
+  <h1>Virtual Bench</h1>
+  <div class="sub">Draw a circuit, connect bench instruments to it and operate them from their front panels · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>The virtual bench is practice for the real bench: a schematic editor, a power supply unit (PSU), a function generator, a digital multimeter (DMM) and a two-channel oscilloscope (scope), connected to a circuit simulator. The front panels follow the layout of entry-level instruments; names on the bench units may differ. It runs in the browser and stores the drawing and the progress in that browser only.</p>
+    <ul class="toc">
+      <li><a href="#start">Start</a></li>
+      <li><a href="#guides">Guides</a></li>
+      <li><a href="#circuits">Example circuits</a></li>
+      <li><a href="#models">What is modelled</a></li>
+    </ul>
+  </section>
+
+  <h2 id="start">Bench and instruments</h2>
+  <div class="cards">
+    <a href="bench.html"><b>The bench</b><span>Schematic editor with all four instruments, example circuits and guided exercises. Best on a screen at least 1200 pixels wide.</span></a>
+    <a href="psu.html"><b>Power supply</b><span>Voltage and current limit, constant voltage and constant current, series and parallel tracking. With tutorial tasks.</span></a>
+    <a href="dmm.html"><b>Multimeter</b><span>Functions, jacks, ranges, loading and burden, on built-in test circuits. With tutorial tasks.</span></a>
+    <a href="siggen.html"><b>Function generator</b><span>Waveforms, value entry, output load setting, with a monitor on the output. With tutorial tasks.</span></a>
+    <a href="scope.html"><b>Oscilloscope</b><span>Scales, trigger, measurements, cursors, probes, aliasing, on the generator's signals. With tutorial tasks.</span></a>
+  </div>
+
+  <h2 id="guides">Guided exercises on the bench</h2>
+  <div class="cards" id="guideCards"></div>
+
+  <h2 id="circuits">Example circuits</h2>
+  <div id="circuitCards"></div>
+
+  <section class="read">
+    <h2 id="models"><span class="kind">Reference</span>What is and is not modelled</h2>
+    <div class="tw"><table>
+      <thead><tr><th>Item</th><th>Modelled</th><th>Not modelled</th></tr></thead>
+      <tbody>
+        <tr><td>Resistors, capacitors, inductors</td><td>Ideal values; inductor winding resistance</td><td>Tolerance, parasitics, ratings, heating, breadboard capacitance</td></tr>
+        <tr><td>Op amp</td><td>Finite gain, 1 MHz (megahertz) gain-bandwidth product, output 1.5 V inside each supply, 25 mA (milliamperes) output limit, supply current</td><td>Slew rate, offset voltage, bias current, noise, damage</td></tr>
+        <tr><td>Diodes, transistors, digital parts</td><td>None</td><td>Everything</td></tr>
+        <tr><td>Power supply</td><td>Constant voltage up to the current limit, then constant current; floating outputs; series and parallel tracking</td><td>Ripple, noise, transient response, meter error</td></tr>
+        <tr><td>Function generator</td><td>50 Ω (ohm, Greek capital omega) output resistance; High-Z and 50 Ω load settings; return to earth ground. An output that is off is disconnected (open), not 50 Ω to ground</td><td>Noise, distortion, the sync output, sweep and modulation</td></tr>
+        <tr><td>Oscilloscope</td><td>Probe loading: 1 MΩ with 100 pF (picofarads) at 1×, 10 MΩ with 15 pF at 10×; ground clips are earth; 8-bit display, limited sample rate</td><td>Noise, probe compensation, ground lead inductance</td></tr>
+        <tr><td>Multimeter</td><td>10 MΩ voltage input; 1 Ω mA jack with 400 mA fuse; 0.01 Ω 10 A jack; ohms test current; 0.15 Ω per test lead; reading error within a typical specification</td><td>Battery, autoranging delay, diode test, capacitance</td></tr>
+        <tr><td>Time</td><td>The repeating steady state of the circuit with its generators running</td><td>What happens once, when a supply or output is switched on</td></tr>
+        <tr><td>DC values on the drawing</td><td>Direct current (DC) operating point with every generator held at its offset</td><td>Alternating current (AC) amplitudes: use the instruments</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+<script type="module">
+import { CIRCUITS } from './circuits.js';
+import { GUIDES } from './guides.js';
+import { $ } from '../lib/ui.js';
+
+// A card that links to the bench.
+function card(parent, href, title, text) {
+  const link = document.createElement('a');
+  link.href = href;
+  const name = document.createElement('b');
+  name.textContent = title;
+  const note = document.createElement('span');
+  note.textContent = text;
+  link.append(name, note);
+  parent.appendChild(link);
+}
+
+for (const guide of GUIDES) card($('guideCards'), 'bench.html?guide=' + guide.id, guide.title, `${guide.blurb} ${guide.steps.length} steps.`);
+
+const groups = {};
+for (const circuit of CIRCUITS.filter((c) => !c.hidden)) {
+  if (!groups[circuit.group]) {
+    const heading = document.createElement('h3');
+    heading.textContent = circuit.group;
+    groups[circuit.group] = document.createElement('div');
+    groups[circuit.group].className = 'cards';
+    $('circuitCards').append(heading, groups[circuit.group]);
+  }
+  card(groups[circuit.group], 'bench.html?circuit=' + circuit.key, circuit.title, circuit.note);
+}
+</script>
+</body>
+</html>

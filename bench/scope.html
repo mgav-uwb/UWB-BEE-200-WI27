@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual Oscilloscope · B EE 200</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="instruments/panel.css">
+<style>
+  .page{max-width:1200px}
+  .wiring{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:10px;margin:10px 0}
+  .lead-wire{display:flex;align-items:center;flex-wrap:wrap;gap:6px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px 10px;font-size:14px}
+  .cable{flex:1 1 14px;height:4px;min-width:10px;background:#3a3c44;border-radius:2px}
+  .probe{display:flex;align-items:center;gap:6px;background:#3a3c44;color:#fff;border-radius:16px 5px 5px 16px;padding:4px 10px;border-right:6px solid var(--lit)}
+  .probe button{min-width:44px;padding:2px 6px;background:#d9d7d0;border-color:#8b877e}
+  .probe button[aria-checked="true"]{background:var(--lit);border-color:#fff}
+  h3.sub3{margin-top:18px}
+  .below{padding:0}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb"><a href="index.html">← virtual bench</a> · <a href="../index.html">course hub</a></div>
+  <h1>Virtual Oscilloscope</h1>
+  <div class="sub">A two-channel function generator wired to a two-channel digital oscilloscope · B EE 200 Winter 2027<span class="draft">draft</span></div>
+
+  <section class="lead">
+    <p>The two panels below follow the control layout of entry-level bench instruments; button and menu names on the bench units may differ. Each generator output drives one scope channel through a probe whose 1×/10× switch is set here. Guided tasks follow the panels.</p>
+    <ul class="toc">
+      <li><a href="#scope-h">1 · Oscilloscope</a></li>
+      <li><a href="#gen-h">2 · Probes and generator</a></li>
+      <li><a href="#guide">3 · Controls</a></li>
+      <li><a href="#tasks-h">4 · Guided tasks</a></li>
+    </ul>
+  </section>
+
+  <h2 id="scope-h">1 · Oscilloscope</h2>
+  <div id="scope"></div>
+
+  <h2 id="gen-h">2 · Probes and generator</h2>
+  <div class="wiring" id="wiring"></div>
+  <div id="siggen"></div>
+
+  <section class="read" id="guide">
+    <h2><span class="kind">Tutorial</span>3 · Controls</h2>
+    <ul>
+      <li><strong>Knobs</strong>: drag up or right, use the mouse wheel, or click the right or left half. Click the center to push. With the keyboard, Tab to a knob, then use the arrow keys (Page Up and Page Down for ten steps) and Enter to push. Turning right (clockwise) gives a more sensitive scale, moves a trace up or right, or raises the level.</li>
+      <li><strong>Soft keys</strong> beside the screen act on the menu labels next to them. A channel key (CH1 is channel 1) opens its menu: coupling, probe setting, bandwidth limit (BW limit) and invert. Press it again to turn the channel off.</li>
+      <li><strong>Coupling</strong>: direct current (DC) coupling shows the whole signal; alternating current (AC) coupling removes the constant part; GND (ground) shows 0 V.</li>
+      <li><strong>Trigger</strong>: <em>Auto</em> sweeps even without a trigger, so an untriggered trace moves; <em>Normal</em> keeps the last trace and shows Wait; <em>Single</em> stops after one capture. Force captures at once, and 50% puts the level halfway up the signal.</li>
+      <li><strong>Readings</strong>: Measure, Cursor (Δt, delta t, and 1/Δt for time; ΔV, delta V, for voltage), Math (CH1 − CH2) and Display (XY). The measurements include root mean square (RMS). A measurement shows ? when the trace is clipped or less than one cycle is on the screen.</li>
+      <li><strong>Inputs</strong>: each channel input is about 1 MΩ (megohm; Ω, the Greek capital letter omega, is the ohm) in parallel with 20 pF (picofarads).</li>
+      <li><strong>Modeled</strong>: 8-bit vertical resolution over the height of the screen, a 2500-point record (so the sample rate, in samples per second, Sa/s, falls as the time per division grows, and a fast signal can alias), probe attenuation, AC coupling and a 20 MHz (megahertz) bandwidth limit. <strong>Not modeled</strong>: noise, probe and input capacitance loading the source, and the 100 MHz analog bandwidth.</li>
+    </ul>
+  </section>
+
+  <section class="check">
+    <h2 id="tasks-h"><span class="kind">Tasks</span>4 · Guided tasks</h2>
+    <p class="dim">Set up puts the bench in the starting state of a task. Check reads the panel settings and, where asked, your reading. Finished tasks are remembered in this browser.</p>
+    <div id="tasks"></div>
+  </section>
+
+  <footer>B EE 200 · Winter 2027 · Dr. Marcel Gavriliu. Content licensed <a href="../LICENSE">CC BY-NC-SA 4.0</a>.</footer>
+</div>
+
+<script type="module">
+import { el, createScope, createTutorial } from './instruments/scope.js';
+import { createSiggen, openCircuitVoltage } from './instruments/siggen.js';
+
+const probeSwitches = [1, 1];
+let pending = false;
+
+// Feed the scope once on the next frame, however many settings changed.
+function schedule() {
+  if (pending) return;
+  pending = true;
+  requestAnimationFrame(() => {
+    pending = false;
+    feedScope();
+  });
+}
+
+const scope = createScope(document.getElementById('scope'), { onChange: schedule });
+const siggen = createSiggen(document.getElementById('siggen'), { onChange: schedule });
+
+/* ───────── wiring: generator outputs to scope inputs ───────── */
+
+// Draw the two leads, each with the 1×/10× switch on its probe.
+function buildWiring() {
+  const box = document.getElementById('wiring');
+  for (let k = 0; k < 2; k++) {
+    const row = el('div', { class: 'lead-wire', style: `--lit:${k ? '#52b8ff' : '#f5d547'}` }, box);
+    el('span', {}, row, `Generator CH${k + 1}`);
+    el('span', { class: 'cable', 'aria-hidden': 'true' }, row);
+    const probe = el('span', { class: 'probe', role: 'radiogroup', 'aria-label': `Switch on the CH${k + 1} probe` }, row);
+    el('span', {}, probe, 'Probe');
+    for (const factor of [1, 10]) {
+      const key = el('button', { type: 'button', role: 'radio', 'data-probe': `${k}-${factor}` }, probe, factor + '×');
+      key.addEventListener('click', () => setProbe(k, factor));
+    }
+    el('span', { class: 'cable', 'aria-hidden': 'true' }, row);
+    el('span', {}, row, `Scope CH${k + 1}`);
+    setProbe(k, probeSwitches[k]);
+  }
+}
+
+// Move the switch on probe k.
+function setProbe(k, factor) {
+  probeSwitches[k] = factor;
+  for (const f of [1, 10]) {
+    document.querySelector(`[data-probe="${k}-${f}"]`).setAttribute('aria-checked', String(f === factor));
+  }
+  scope.setPhysicalProbe(k, factor);
+}
+
+/* ───────── the signals the scope asks for ───────── */
+
+// Average of an output over one cycle.
+function cycleMean(output) {
+  if (output.wave.kind === 'dc') return openCircuitVoltage(output, 0);
+  let sum = 0;
+  for (let i = 0; i < 1000; i++) sum += openCircuitVoltage(output, (i + 0.5) / 1000 / output.wave.freq);
+  return sum / 1000;
+}
+
+// First instant at or after `from` at which the output crosses `level`, or null if it never does.
+function crossingTime(output, level, rising, from) {
+  if (!output.on || output.wave.kind === 'dc') return null;
+  const sign = rising ? 1 : -1;
+  const above = (t) => sign * (openCircuitVoltage(output, t) - level) >= 0;
+  const period = 1 / output.wave.freq, n = 2000;
+  let before = above(from);
+  for (let i = 1; i <= n; i++) {
+    const t = from + period * i / n;
+    const now = above(t);
+    if (now && !before) {
+      let lo = t - period / n, hi = t;
+      for (let j = 0; j < 40; j++) {
+        const mid = (lo + hi) / 2;
+        if (above(mid)) hi = mid;
+        else lo = mid;
+      }
+      return hi;
+    }
+    before = now;
+  }
+  return null;
+}
+
+// Build the record the scope wants. The probes load the 50 Ω source so little that it is ignored.
+function feedScope() {
+  const need = scope.needs();
+  const outputs = siggen.outputs();
+  const means = outputs.map(cycleMean);
+  const clock = (performance.now() / 1000) % 10;
+  let start = clock;
+  const trig = need.trigger;
+  if (trig) {
+    const level = trig.level + (trig.ac ? means[trig.channel] : 0);
+    const T = crossingTime(outputs[trig.channel], level, trig.rising, clock);
+    if (T !== null) start = T - need.pre;
+  }
+  const n = Math.round(need.span / need.dt) + 1;
+  const t = new Float64Array(n);
+  for (let i = 0; i < n; i++) t[i] = start + i * need.dt;
+  const ch = outputs.map((output) => t.map((time) => openCircuitVoltage(output, time)));
+  scope.feed({ t, ch, mean: means });
+}
+
+/* ───────── guided tasks ───────── */
+
+// Start a task from known settings: generator, scope and probe switches.
+function setup({ ch1 = {}, ch2 = {}, view = {}, probe1 = 1 } = {}) {
+  siggen.reset();
+  siggen.configure({
+    ch: [
+      { on: true, freq: 1000, vpp: 2, ...ch1 },
+      { on: true, freq: 1000, vpp: 1, phaseDeg: -60, ...ch2 },
+    ],
+  });
+  scope.reset();
+  setProbe(0, probe1);
+  setProbe(1, 1);
+  scope.configure(view);
+}
+
+// True when `value` is within `percent` of `truth`.
+function near(value, truth, percent) {
+  return value !== null && Math.abs(value - truth) <= Math.abs(truth) * percent / 100;
+}
+
+// A random member of a list.
+function pick(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+const tasks = [
+  {
+    id: 'stable', title: 'A stable display',
+    goal: 'Show the 1 kHz (kilohertz) sine on CH1, standing still, with two to three cycles across the screen.',
+    use: 'Time/div knob, trigger Level knob and Menu.',
+    setup: () => setup(),
+    check() {
+      const s = scope.state(), out = siggen.outputs()[0];
+      const cycles = out.wave.freq * 10 * s.tdiv;
+      if (!s.ch[0].on || !out.on) return 'CH1 of the scope and of the generator must be on.';
+      if (cycles < 1.99 || cycles > 3.01) return `The screen holds ${cycles.toFixed(1)} cycles. Change the time per division.`;
+      if (!s.run || s.status !== "Trig'd") return `The trigger status is ${s.status}, not Trig'd.`;
+      if (s.trigger.source !== 0) return 'Trigger on the signal you are looking at: source CH1.';
+      if (Math.abs(s.trigger.level - out.wave.offset) >= out.wave.vpp / 2) return 'The trigger level is outside the waveform.';
+      if (s.ch[0].clipped) return 'The trace is clipped.';
+      return true;
+    },
+  },
+  {
+    id: 'auto-vpp', title: 'Fill the screen, then measure',
+    goal: 'The sine is small on the screen. Make it at least four divisions tall without clipping, add the peak-to-peak voltage (V<sub>pp</sub>) measurement for CH1, and enter the reading in volts.',
+    use: 'CH1 Volts/div, Measure menu (source, type, Add).',
+    input: 'Vpp (V)',
+    setup: () => setup({ ch1: { vpp: 0.4 }, view: { tdiv: 2e-4 } }),
+    check(value) {
+      const s = scope.state();
+      if (s.ch[0].clipped) return 'The trace is clipped: use more volts per division.';
+      if (s.ch[0].divisions < 3.9) return `The trace is ${s.ch[0].divisions.toFixed(1)} divisions tall. Use fewer volts per division.`;
+      if (!s.shown.some((m) => m.ch === 0 && m.type === 'Vpp')) return 'Add the CH1 Vpp measurement to the screen (Measure menu).';
+      return near(value, siggen.outputs()[0].wave.vpp, 3) ? true : 'That is not the CH1 peak-to-peak voltage.';
+    },
+  },
+  {
+    id: 'cursor-volts', title: 'Peak-to-peak voltage with cursors',
+    goal: 'Place the two voltage cursors on the crest and the trough of CH1 and enter the peak-to-peak voltage in volts.',
+    use: 'Cursor menu (Cursors: Voltage), Multipurpose knob; push it to change cursor.',
+    input: 'Vpp (V)',
+    setup: () => setup({ ch1: { vpp: 3 }, view: { tdiv: 2e-4, ch: [{ vdiv: 0.5 }] } }),
+    check(value) {
+      const s = scope.state(), vpp = siggen.outputs()[0].wave.vpp;
+      if (s.cursors.type !== 'volts' && s.cursors.type !== 'both') return 'Turn the voltage cursors on.';
+      if (s.cursors.source !== 0) return 'Set the cursor voltage source to CH1.';
+      if (!near(Math.abs(s.cursors.dv), vpp, 5)) return `ΔV is ${Math.abs(s.cursors.dv).toFixed(2)} V: the cursors are not on the crest and trough.`;
+      return near(value, vpp, 5) ? true : 'Check the number against the ΔV readout.';
+    },
+  },
+  {
+    id: 'cursor-time', title: 'Frequency from time cursors',
+    goal: 'The generator frequency has been changed. Put the time cursors one period apart and enter the frequency in hertz (Hz). Do not read it off the generator.',
+    use: 'Time/div, Cursor menu (Cursors: Time), Multipurpose knob.',
+    input: 'Frequency (Hz)',
+    setup: () => setup({ ch1: { freq: pick([400, 800, 1250, 2500]) } }),
+    check(value) {
+      const s = scope.state(), f = siggen.outputs()[0].wave.freq;
+      if (s.cursors.type !== 'time' && s.cursors.type !== 'both') return 'Turn the time cursors on.';
+      if (!near(Math.abs(s.cursors.dt), 1 / f, 4)) return 'The cursors are not one period apart. A larger trace in time gives finer readings.';
+      return near(value, f, 4) ? true : 'Check the number: f = 1/Δt.';
+    },
+  },
+  {
+    id: 'unstable', title: 'The trace is unstable: fix it',
+    goal: 'The sine will not stand still. Find out why and correct it.',
+    use: 'Trigger Level, 50%, Menu.',
+    setup: () => setup({ view: { tdiv: 5e-4, trigger: { level: 3 } } }),
+    check() {
+      const s = scope.state(), w = siggen.outputs()[s.trigger.source].wave;
+      if (!s.run || s.status !== "Trig'd") return `Status ${s.status}: the level is ${s.trigger.level.toFixed(2)} V and the signal never reaches it.`;
+      if (s.trigger.source !== 0 && w.freq !== siggen.outputs()[0].wave.freq) return 'Trigger on a signal with the same frequency as CH1.';
+      return true;
+    },
+  },
+  {
+    id: 'probe', title: 'Ten times too large',
+    goal: 'The generator is set to 2 V<sub>pp</sub> but the scope reads about 20 V<sub>pp</sub>. Find the setting that is wrong, correct it, and enter the corrected reading in volts.',
+    use: 'CH1 menu (Probe), the probe switch above the generator, Measure or cursors.',
+    input: 'Vpp (V)',
+    setup: () => setup({ view: { tdiv: 2e-4, menu: null, ch: [{ probe: 10, vdiv: 5 }], measures: [{ ch: 0, type: 'Vpp' }] } }),
+    check(value) {
+      const s = scope.state();
+      if (s.ch[0].probe !== s.ch[0].physical) return `The probe switch is at ${s.ch[0].physical}× and the channel menu says ${s.ch[0].probe}×.`;
+      return near(value, siggen.outputs()[0].wave.vpp, 5) ? true : 'The settings agree now; read the peak-to-peak voltage again.';
+    },
+  },
+  {
+    id: 'ac', title: 'A small signal on a large offset',
+    goal: 'CH1 carries a small sine riding on 2 V of DC. Show the sine at least two divisions tall and stable, and enter its peak-to-peak value in millivolts (mV).',
+    use: 'CH1 menu (Coupling), Volts/div, trigger level.',
+    input: 'Vpp (mV)',
+    setup: () => setup({ ch1: { vpp: 0.1, offset: 2 }, view: { tdiv: 5e-4 } }),
+    check(value) {
+      const s = scope.state();
+      if (s.ch[0].coupling !== 'AC') return 'With DC coupling the offset pushes the trace off the screen before the sine gets large enough. Change the coupling.';
+      if (s.ch[0].clipped || s.ch[0].divisions < 2) return 'Make the sine at least two divisions tall without clipping.';
+      if (s.status !== "Trig'd" && s.run) return 'Make the display stable: the level must be inside the AC-coupled waveform.';
+      return near(value, siggen.outputs()[0].wave.vpp * 1000, 8) ? true : 'That is not the peak-to-peak value in millivolts.';
+    },
+  },
+  {
+    id: 'phase', title: 'Phase between two channels',
+    goal: 'Both channels carry 1 kHz sines with an unknown phase difference. Measure the phase of CH2 relative to CH1 in degrees: positive when CH2 leads (is farther left). Do not read it off the generator.',
+    use: 'CH2 key, time cursors (phase = 360° × Δt / T) or the Phase measurement.',
+    input: 'Phase (degrees)',
+    setup: () => setup({ ch2: { phaseDeg: pick([-135, -60, -45, 30, 45, 90]) }, view: { tdiv: 2e-4 } }),
+    check(value) {
+      const s = scope.state();
+      const out = siggen.outputs();
+      let phase = out[1].wave.phaseDeg - out[0].wave.phaseDeg;
+      phase = ((phase + 180) % 360 + 360) % 360 - 180;
+      if (!s.ch[0].on || !s.ch[1].on) return 'Turn both scope channels on.';
+      return Math.abs(value - phase) <= 4 ? true : 'Not within 4°. Check the sign: the trace farther left leads.';
+    },
+  },
+  {
+    id: 'alias', title: 'A reading that cannot be right',
+    goal: 'The scope shows a slow sine of a few hundred hertz, but the generator is producing something much faster. Choose a time base with a high enough sample rate and enter the true frequency in kilohertz (kHz).',
+    use: 'Time/div (watch the sample rate at the top right), Measure (Freq) or cursors.',
+    input: 'Frequency (kHz)',
+    setup: () => setup({ ch1: { freq: 125200 }, view: { tdiv: 2e-3, measures: [{ ch: 0, type: 'Freq' }] } }),
+    check(value) {
+      const s = scope.state(), f = siggen.outputs()[0].wave.freq;
+      if (s.sampleRate < 5 * f) return 'The sample rate is still too low for this signal: it aliases. Use less time per division.';
+      return near(value, f / 1000, 2) ? true : 'That is not the frequency the faster time base shows.';
+    },
+  },
+  {
+    id: 'twice', title: 'Twice the amplitude you set',
+    goal: 'The generator says 2 V<sub>pp</sub>. The scope reads 4 V<sub>pp</sub>. The probe and channel settings are right. Make the scope agree with the generator display without changing the amplitude entry.',
+    use: 'Generator Utility key: the output load setting. High-Z means high impedance.',
+    setup: () => setup({ ch1: { load: '50' }, view: { tdiv: 2e-4, measures: [{ ch: 0, type: 'Vpp' }] } }),
+    check() {
+      const out = siggen.outputs()[0];
+      if (out.load !== 'hiz') return 'The generator still assumes a 50 Ω (ohm, Greek capital omega) load. The scope input is 1 MΩ.';
+      if (Math.abs(out.wave.vpp - 2) > 0.01) return 'Leave the amplitude at 2 Vpp.';
+      return true;
+    },
+  },
+  {
+    id: 'math', title: 'The difference of two signals',
+    goal: 'Both channels are 2 V<sub>pp</sub> sines, 90° apart. Display CH1 − CH2 and enter its peak-to-peak voltage in volts.',
+    use: 'Math menu; voltage cursors with V source Math, or divisions × the math scale.',
+    input: 'Vpp (V)',
+    setup: () => setup({ ch2: { vpp: 2, phaseDeg: -90 }, view: { tdiv: 2e-4, ch: [{ vdiv: 0.5 }, { on: true, vdiv: 0.5 }] } }),
+    check(value) {
+      const s = scope.state();
+      const [a, b] = siggen.outputs().map((o) => o.wave);
+      const angle = (b.phaseDeg - a.phaseDeg) * Math.PI / 180;
+      const vpp = Math.sqrt(a.vpp * a.vpp + b.vpp * b.vpp - 2 * a.vpp * b.vpp * Math.cos(angle));
+      if (!s.math.on) return 'Turn the math trace on.';
+      return near(value, vpp, 5) ? true : 'That is not the peak-to-peak value of CH1 − CH2. Note that it is not the difference of the two amplitudes.';
+    },
+  },
+  {
+    id: 'xy', title: 'Draw a circle',
+    goal: 'Show CH2 against CH1 (XY) and change the generator so that the figure is a circle.',
+    use: 'Display menu (Format: XY), generator CH2 Phase, both Volts/div.',
+    setup: () => setup({ ch2: { vpp: 2, phaseDeg: 0 }, view: { tdiv: 5e-4, ch: [{ vdiv: 0.5 }, { on: true, vdiv: 0.5 }] } }),
+    check() {
+      const s = scope.state();
+      const [a, b] = siggen.outputs().map((o) => o.wave);
+      if (!s.xy) return 'Switch the display format to XY.';
+      if (!s.ch[0].on || !s.ch[1].on) return 'Turn both channels on.';
+      const diff = Math.abs(((b.phaseDeg - a.phaseDeg) % 180 + 180) % 180 - 90);
+      if (a.freq !== b.freq || diff > 2) return 'Equal frequencies and a 90° phase difference make a circle (or an ellipse).';
+      if (Math.abs(s.ch[0].divisions - s.ch[1].divisions) > 0.3) return 'The figure is an ellipse: make both traces the same number of divisions.';
+      return true;
+    },
+  },
+  {
+    id: 'single', title: 'Catch one event',
+    goal: 'The generator output is off. Arm the scope for a single capture, then switch the CH1 output on, and see the scope stop on the signal.',
+    use: 'Single, then the generator CH1 Output key.',
+    setup: () => setup({ ch1: { on: false }, view: { tdiv: 5e-4, trigger: { level: 0.5 } } }),
+    check() {
+      const s = scope.state();
+      if (s.mode !== 'single') return 'Press Single.';
+      if (s.run) return `The scope is still waiting (${s.status}). Turn the CH1 output on.`;
+      return siggen.outputs()[0].on ? true : 'The capture must be of the generator signal: turn the output on after pressing Single.';
+    },
+  },
+];
+
+buildWiring();
+siggen.configure({ ch: [{ on: true, vpp: 2 }, { on: true, vpp: 1, phaseDeg: -60 }] });
+createTutorial(document.getElementById('tasks'), { storageKey: 'bee200.bench.scope.tasks', tasks, onReset: () => setup() });
+setInterval(feedScope, 250);
+feedScope();
+</script>
+</body>
+</html>
